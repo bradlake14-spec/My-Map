@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Map</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d6fd6">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js"></script>
@@ -91,6 +95,21 @@ li button{padding:3px 8px;font-size:12px}
 #nomap>div{max-width:440px;border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--panel)}
 #nomap>div>b{font-size:17px}
 @media(max-width:700px){#nomap{inset:0}}
+.maplibregl-map #tools{position:absolute;top:10px;left:10px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 70px)}
+#tools button{background:var(--bg);box-shadow:0 1px 4px #0003;padding:6px 10px;font-size:13px;min-height:34px}
+#tools button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+#tools button:disabled{opacity:.45;cursor:default}
+#coords{position:absolute;left:10px;bottom:10px;z-index:3;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);box-shadow:0 1px 4px #0003;padding:4px 8px}
+#modebar{top:60px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+#modebar span{display:flex;gap:6px;flex-wrap:wrap}
+#modebar .pri{background:#fff;color:var(--acc);border-color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.plrow{display:flex;gap:6px;margin-bottom:6px}.plrow button{flex:none}
+li input{flex:1}
+.rcl{padding:6px 0;border-bottom:1px solid var(--line)}
+.rw{display:flex!important;align-items:center;gap:6px;flex:1;margin:0!important}.rw input{flex:1}
+.steps{padding-left:18px;margin:6px 0}.steps li{display:list-item;border:0;padding:2px 0}
 .foot{margin-top:auto;padding:12px 16px;color:var(--mute);font-size:12px}
 @media(max-width:700px){
  #app{grid-template-columns:1fr;grid-template-rows:1fr auto}
@@ -113,16 +132,20 @@ li button{padding:3px 8px;font-size:12px}
   <div id="results"></div>
   <div id="ed"></div>
   <details open><summary>My labels <span id="npins"></span></summary><div><button id="addpin" class="pri">+ Add a label</button><ul id="pins"></ul></div></details>
+  <details><summary>My shapes <span id="nshapes"></span></summary><div><div class="btns" style="margin:0 0 6px"><button id="addLine" class="pri">+ Line or route</button><button id="addArea" class="pri">+ Area</button></div><ul id="shapes"></ul></div></details>
+  <details><summary>Saved places <span id="nplaces"></span></summary><div><div class="plrow"><input id="plname" placeholder="Name this view" aria-label="Name for this view"><button id="plsave" class="pri">Save view</button></div><ul id="places"></ul></div></details>
   <details open><summary>Changed map labels <span id="nrules"></span></summary><div><ul id="rules"></ul></div></details>
   <details><summary>Base map &amp; language</summary><div>
    <label class="muted" for="sty">Base style</label><select id="sty"></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="solid"> Solid roads at every zoom</label>
    <div id="satopts" hidden></div>
+   <div id="terrain"></div>
    <label class="muted" for="lang">Label language</label>
    <select id="lang">
     <option value="default">Style default</option><option value="local">Local names</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option>
    </select>
   </div></details>
+  <details><summary>Roads</summary><div id="roads"></div></details>
   <details><summary>Label hierarchy</summary><div id="hier"></div></details>
   <details><summary>Label ranks</summary><div id="ranks"></div></details>
   <details><summary>Colors</summary><div id="colors"></div></details>
@@ -131,6 +154,9 @@ li button{padding:3px 8px;font-size:12px}
    <p class="muted">Changes save automatically in this browser. Export a backup to move them to another browser or computer.</p>
    <div class="btns"><button id="exp">Export backup</button><label class="btn"><button type="button" id="impb">Import backup</button><input type="file" id="imp" accept=".json,application/json" hidden></label><button id="wipe" class="danger">Reset everything</button></div>
   </div></details>
+  <details><summary>Sync across devices</summary><div id="sync"></div></details>
+  <details><summary>Picture of the map</summary><div><p class="muted">Saves what's on screen now, including your labels and shapes, as a PNG image.</p><div class="btns"><button id="imgStd">Save picture</button><button id="imgHi">Save high resolution (2×)</button></div></div></details>
+  <details><summary>Install as an app</summary><div id="install"></div></details>
   <details id="share"><summary>Preview &amp; other devices</summary><div>
    <p class="muted">Each browser keeps its own saved map. Use these to see this map on your phone, or to move it between devices.</p>
    <div class="btns"><button id="pvopen" class="pri">Open preview</button><button id="pvfile">Download preview file</button></div>
@@ -143,11 +169,14 @@ li button{padding:3px 8px;font-size:12px}
   </div></details>
   <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri</div>
  </aside>
- <div id="map"></div>
+ <div id="map"><div id="tools" role="toolbar" aria-label="Map tools">
+  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
+  <button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <button id="coords" hidden title="Copy coordinates"></button></div>
  <div id="nomap" hidden><div><b>The map can't load here.</b><p>This page is being shown somewhere that blocks map servers — for example the file preview inside Claude. Download <b>My Map.html</b> and open it directly in your browser (Firefox, Chrome, Edge…), where the map and all your settings work.</p><p class="muted" id="nomapwhy"></p></div></div>
 </div>
 <div id="pvbar" hidden><span id="pvtxt"><b>Preview</b> · exploring a copy, changes here aren't saved</span><span class="pvb"><button id="pvkeep">Keep on this device</button><button id="pvexit">Exit preview</button></span></div>
-<div id="modebar" hidden>Click the map to place your label <button id="cancel">Cancel</button></div>
+<div id="modebar" hidden><span id="modetxt"></span><span id="modebtns"></span></div>
 
 <script>
 {
@@ -176,14 +205,14 @@ const KEY='myOsmMap.v1';
 const TIERS_DEF=[
  {k:'country',label:'Country',size:18,font:'bold',upper:true,color:''},
  {k:'region',label:'State / region',size:13,font:'regular',upper:true,color:''},
- {k:'major',label:'Major city',size:17,font:'bold',upper:false,color:''},
- {k:'city',label:'City',size:14,font:'bold',upper:false,color:''},
- {k:'town',label:'Town',size:12,font:'regular',upper:false,color:''},
+ {k:'major',label:'Major city',size:19,font:'bold',upper:false,color:''},
+ {k:'city',label:'City',size:15,font:'bold',upper:false,color:''},
+ {k:'town',label:'Town',size:12.5,font:'regular',upper:false,color:''},
  {k:'minor',label:'Village / neighborhood',size:10.5,font:'regular',upper:false,color:''},
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -197,10 +226,15 @@ S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();
 function fixTiers(){ // keep tiers complete even after imports of older backups
  const old=Array.isArray(S.tiers)?S.tiers:[];
  S.tiers=TIERS_DEF.map(d=>({...d,...(old.find(t=>t.k===d.k)||{})}));
+ if(!S.tierV){const OLD={major:17,city:14,town:12};for(const t of S.tiers)if(OLD[t.k]===t.size)t.size=TIERS_DEF.find(d=>d.k===t.k).size;S.tierV=2}
  S.layerScale=S.layerScale||{};S.rankOv=S.rankOv||{};S.rankSize=Object.assign({on:true,pct:20},S.rankSize);
+ // give this state its own copies of default objects (never share them with DEF)
+ for(const [k,v] of Object.entries(DEF))if(v&&typeof v==='object'&&(S[k]===v||S[k]==null))S[k]=JSON.parse(JSON.stringify(v));
+ S.terrain=Object.assign({},DEF.terrain,S.terrain);
+ if(!Array.isArray(S.shapes))S.shapes=[];if(!Array.isArray(S.places))S.places=[];
 }
 const tierOf=k=>S.tiers.find(t=>t.k===k);
-const save=()=>{if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{hist();if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncSoon()};
 let ORIG={},mode=null,drag=null,justDragged=false;
 const ed=$('#ed');
 
@@ -294,11 +328,16 @@ function densityFilter(f,RANK){ // hide labels whose rank is too low for the cur
  for(let z=1;z<=22;z++){e.push(z,out(z));if(S.density+1.1*z>=20)break}
  return e;
 }
+function zoomStep(base,extra){ // a filter that is a step on whole zoom levels; extra(z) adds conditions for that zoom
+ const out=z=>{const c=[...(base?[base]:[]),...extra(z)];return c.length?(c.length===1?c[0]:['all',...c]):true};
+ const e=['step',['zoom'],out(0)];for(let z=1;z<=22;z++)e.push(z,out(z));return e;
+}
+const zr=z=>[['<=',['get','minz'],z],['>=',['get','maxz'],z]];
 function applyPinRanks(){
  if(!map.getLayer('my-pins-text'))return;
- const R=['get','rank'];
- map.setFilter('my-pins-text',S.density?densityFilter(null,R):null);
- map.setFilter('my-pins-dot',S.density?densityFilter(['==',['get','dot'],true],R):['==',['get','dot'],true]);
+ const R=['get','rank'],dens=z=>S.density&&S.density+1.1*z<20?[['<=',R,+(S.density+1.1*z).toFixed(1)]]:[];
+ map.setFilter('my-pins-text',zoomStep(null,z=>[...zr(z),...dens(z)]));
+ map.setFilter('my-pins-dot',zoomStep(['==',['get','dot'],true],z=>[...zr(z),...dens(z)]));
 }
 
 const cityBase=()=>{const c=rankCfg('place').map.city;return Array.isArray(c)?c[0]:+c||6};
@@ -312,14 +351,21 @@ function tierRange(k){ // the ranks a tier covers by default: [most important, l
  else for(const [cls,v] of Object.entries(pc))if(CLASS_TIER[cls]===k)add(v);
  return vs.length?[Math.min(...vs),Math.max(...vs)]:[1,20];
 }
+const SETTLE=['minor','town','city','major'],TIER_GAP=1.15;
+function tierPct(k){ // how much the most important rank in a tier may grow, kept 15% below the next tier up
+ const p=S.rankSize.on?S.rankSize.pct/100:0,i=SETTLE.indexOf(k);
+ if(!p||i<0||i===SETTLE.length-1)return p;
+ const t=tierOf(k),up=tierOf(SETTLE[i+1]);
+ return Math.max(0,Math.min(p,up.size/TIER_GAP/t.size-1));
+}
 function rankFac(k,RANK){ // 1 at the tier's least important rank, up to 1+pct at its most important
- if(!S.rankSize.on||!S.rankSize.pct)return 1;
- const [lo,hi]=tierRange(k),p=S.rankSize.pct/100;
+ const p=tierPct(k);if(!p)return 1;
+ const [lo,hi]=tierRange(k);
  return['+',1,['*',p,['min',1,['max',0,['/',['-',hi,RANK],Math.max(1,hi-lo)]]]]];
 }
 function rankFacJS(k,rank){
- if(!S.rankSize.on||!S.rankSize.pct)return 1;
- const [lo,hi]=tierRange(k);return 1+S.rankSize.pct/100*Math.min(1,Math.max(0,(hi-rank)/Math.max(1,hi-lo)));
+ const p=tierPct(k);if(!p)return 1;
+ const [lo,hi]=tierRange(k);return 1+p*Math.min(1,Math.max(0,(hi-rank)/Math.max(1,hi-lo)));
 }
 function autoTier(sl,RANK){
  if(!S.autoTiers)return null;
@@ -405,7 +451,9 @@ function satKeeps(L){ // which non-label layers stay drawn over the imagery
 function applyVisibility(){
  for(const L of Object.values(ORIG)){const sl=L['source-layer'];
   if(!sl&&!(isSat()&&L.type!=='background'))continue;
-  const off=(sl&&S.hidden[sl])||(isSat()&&!satKeeps(L));
+  if(L.id.startsWith('my-'))continue;
+  const rk=roadClass(L);
+  const off=(sl&&S.hidden[sl])||(isSat()&&!satKeeps(L))||(rk&&S.roads[rk]&&S.roads[rk].hide)||(S.shields===false&&/shield/.test(L.id));
   try{map.setLayoutProperty(L.id,'visibility',off?'none':((L.layout||{}).visibility||'visible'))}catch(e){}}
 }
 function addSat(){
@@ -429,7 +477,7 @@ function pinProps(p){
  return t?{pid:p.pid,text:p.text,color:t.color||p.color,halo:p.halo,size:+(t.size*rankFacJS(t.k,+p.rank||6)).toFixed(2),font:t.font,dot:!!p.dot,grow:true,tf:t.upper?'uppercase':'none',ls:t.upper?0.1:(t.font==='italic'?0.04:0),rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text}
   :{pid:p.pid,text:p.text,color:p.color,halo:p.halo,size:+p.size,font:p.font,dot:!!p.dot,grow:false,tf:'none',ls:0,rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text};
 }
-const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:pinProps(p),geometry:{type:'Point',coordinates:p.c}}))});
+const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:+(p.minz||0),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
 function addPinLayers(){
  map.addSource('my-pins',{type:'geojson',data:pinGeo()});
  map.addLayer({id:'my-pins-dot',type:'circle',source:'my-pins',filter:['==',['get','dot'],true],paint:{'circle-radius':5,'circle-color':['get','color'],'circle-stroke-width':2,'circle-stroke-color':['get','halo']}});
@@ -450,25 +498,36 @@ function lowZoom(w,stops){ // keep the style's own widths from zoom 14 up, repla
  for(let i=3;i<w.length;i+=2)if(w[i]>=14)o.push(w[i],w[i+1]);
  return o;
 }
+const ROADC=[['motorway','Motorways',/motorway/],['major','Major roads (trunk, primary)',/trunk|primary|major|link/],['secondary','Secondary & tertiary',/secondary|tertiary/],
+ ['minor','Streets',/minor|street/],['service','Service roads & tracks',/service|track/],['path','Paths & footways',/path|pedestrian|footway|cycle|steps/],['rail','Railways',/rail/]];
+function roadClass(L){
+ if(L.type!=='line'||L['source-layer']!=='transportation'||/ferry|cable|aerialway|arrow/.test(L.id))return null;
+ const c=ROADC.find(([,,re])=>re.test(L.id));return c?c[0]:null;
+}
 function applyRoads(){
  const hasCasing=Object.values(ORIG).some(L=>MINOR_CASE.test(L.id));
+ const roadsGroup=GROUPS.find(g=>g[0]==='roads')[3];
  for(const L of Object.values(ORIG)){
-  if(!isRoadLine(L))continue;
-  const pt=L.paint||{},set=(k,v)=>{try{map.setPaintProperty(L.id,k,v)}catch(e){}};
-  if(!S.solidRoads){set('line-opacity',pt['line-opacity']);set('line-width',pt['line-width']);continue}
-  set('line-opacity',1);
-  let w=null;
-  if(MINOR_CASE.test(L.id))w=lowZoom(pt['line-width'],[11,0.8,12,1.4,13,2.2]);
-  else if(hasCasing&&MINOR_FILL.test(L.id))w=lowZoom(pt['line-width'],[11,0.3,12,0.7,13,1.2]);
-  if(w)set('line-width',w);
+  const k=roadClass(L);if(!k)continue;
+  const pt=L.paint||{},rc=S.roads[k]||{},set=(p,v)=>{try{map.setPaintProperty(L.id,p,v)}catch(e){}};
+  const solid=S.solidRoads&&isRoadLine(L);
+  set('line-opacity',solid?1:pt['line-opacity']);
+  let w=pt['line-width'];
+  if(solid){
+   if(MINOR_CASE.test(L.id))w=lowZoom(w,[11,0.8,12,1.4,13,2.2])||w;
+   else if(hasCasing&&MINOR_FILL.test(L.id))w=lowZoom(w,[11,0.3,12,0.7,13,1.2])||w;
+  }
+  const sc=+rc.scale||1;
+  set('line-width',sc!==1&&w!=null?wrap(norm(w,'n'),v=>['*',v,sc]):w);
+  if(!/casing/.test(L.id))set('line-color',rc.color||(roadsGroup(L)&&S.colors.roads)||pt['line-color']);
  }
 }
-function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();updatePins()}
+function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();updatePins();updateShapes();applyShapeFilters();applyTerrain()}
 
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addPinLayers();applyAll();renderLayers();renderSat();renderHier();renderRanks();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();applyAll();renderLayers();renderSat();renderHier();renderRanks();renderRoads();
 });
 
 /* ---------- picking ---------- */
@@ -482,17 +541,24 @@ const labelAt=p=>map.queryRenderedFeatures(box(p)).find(f=>f.layer.type==='symbo
 const pinAt=p=>map.getLayer('my-pins-text')?map.queryRenderedFeatures(box(p),{layers:PINL})[0]:null;
 
 map.on('click',e=>{
+ showCoords(e.lngLat,true);
  if(mode==='add'){addPin(e.lngLat);return}
+ if(mode==='line'||mode==='area'){addDraftPoint(e);return}
+ if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
  if(justDragged)return;
  const pf=pinAt(e.point);if(pf){openPin(pf.properties.pid);return}
+ const sh=shapeAt(e.point,false);if(sh){openShape(sh);return}
  const f=labelAt(e.point);
+ if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
  if(f){const p=f.properties;openLabel({sl:f.sourceLayer,id:f.id??null,name:p.name??null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
 map.on('mousemove',e=>{
- if(drag||raf)return;
+ showCoords(e.lngLat,false);
+ if(mode==='line'||mode==='area'||mode==='measure'){cursorLL=[e.lngLat.lng,e.lngLat.lat];updTools();if(mode==='measure')updMode()}
+ if(drag||vdrag||raf)return;
  raf=requestAnimationFrame(()=>{raf=0;const c=map.getCanvas();
-  c.style.cursor=mode?'crosshair':pinAt(e.point)?'move':labelAt(e.point)?'pointer':''});
+  c.style.cursor=mode?'crosshair':(pinAt(e.point)||vertAt(e.point))?'move':(shapeAt(e.point,false)||labelAt(e.point))?'pointer':''});
 });
 function startDrag(e){
  if(mode)return;e.preventDefault();
@@ -555,7 +621,36 @@ const closeEd=()=>{ed.innerHTML=''};
 function commit(){save();applyLabels();renderLists()}
 
 /* ---------- your own labels ---------- */
-function setMode(m){mode=m;$('#modebar').hidden=!m;map.getCanvas().style.cursor=m?'crosshair':''}
+function setMode(m){
+ if(mode&&mode!==m){draft=[];meas=[];cursorLL=null}
+ mode=m;$('#modebar').hidden=!m;map.getCanvas().style.cursor=m?'crosshair':'';
+ if(m==='line'||m==='area'||m==='measure')map.doubleClickZoom.disable();else map.doubleClickZoom.enable();
+ document.querySelectorAll('#tools [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ updTools();updMode();
+}
+function updMode(){
+ if(!mode)return;
+ const t=$('#modetxt'),b=$('#modebtns');
+ if(mode==='add'){t.textContent='Click the map to place your label';b.innerHTML='<button data-a="x">Cancel</button>'}
+ else if(mode==='line'||mode==='area'){
+  const n=draft.length,need=mode==='line'?2:3;
+  t.textContent=n?`${n} point${n>1?'s':''} · ${n<need?'add '+(need-n)+' more':(matchMedia('(hover:none)').matches?'double-tap':'double-click')+' or Finish'}`:`Click the map to start your ${mode==='line'?'line':'area'}`;
+  b.innerHTML=`${n?'<button data-a="back">Undo point</button>':''}${n>=need?'<button data-a="ok" class="pri">Finish</button>':''}<button data-a="x">Cancel</button>`;
+ }else if(mode==='measure'){
+  const pts=cursorLL&&meas.length?[...meas,cursorLL]:meas;
+  const d=lineKm(pts),a=meas.length>2?areaKm2(meas):0;
+  t.textContent=meas.length?`Distance ${fmtDist(d)}${a?' · Area '+fmtArea(a):''}`:'Click the map to start measuring';
+  b.innerHTML=`${meas.length?'<button data-a="back">Undo point</button><button data-a="clr">Clear</button>':''}<button data-a="u">${S.units==='km'?'Miles':'Kilometers'}</button><button data-a="x">Done</button>`;
+ }
+ b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>modeAction(x.dataset.a));
+}
+function modeAction(a){
+ if(a==='x'){setMode(null);return}
+ if(a==='back'){(mode==='measure'?meas:draft).pop();updTools();updMode();return}
+ if(a==='clr'){meas=[];updTools();updMode();return}
+ if(a==='ok'){finishDraw();return}
+ if(a==='u'){S.units=S.units==='km'?'mi':'km';save();updMode();return}
+}
 function addPin(ll){
  const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:[ll.lng,ll.lat],text:'New label',color:'#1d3557',halo:'#ffffff',size:16,font:'bold',dot:true};
  S.pins.push(p);setMode(null);updatePins();save();renderLists();openPin(p.pid);
@@ -571,11 +666,13 @@ function openPin(pid){
  <label>Font<select id="pf"><option value="regular">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option></select></label></div>
  <label>Rank (1 = most important)<input type="number" id="prank" min="1" max="20" step="1" value="${p.rank||''}" placeholder="Automatic: 6"></label>
  <label class="chk"><input type="checkbox" id="pd" ${p.dot?'checked':''}> Show a dot under it</label>
- <p class="muted">Drag the label on the map to move it.</p>
+ <div class="two"><label>Show from zoom<input type="number" id="pmin" min="0" max="22" step="1" value="${p.minz||''}" placeholder="0"></label>
+ <label>Hide above zoom<input type="number" id="pmax" min="0" max="22" step="1" value="${p.maxz??''}" placeholder="never"></label></div>
+ <p class="muted">Drag the label on the map to move it. Now at zoom ${Math.floor(map.getZoom())}.</p>
  <div class="btns"><button id="pok" class="pri">Done</button><button id="pdel" class="danger">Delete</button></div></div>`;
  $('#pf').value=p.font;$('#ptier').value=p.tier||'';$('#pcustom').hidden=!!p.tier;
- const upd=()=>{p.tier=$('#ptier').value;$('#pcustom').hidden=!!p.tier;p.text=$('#pt').value;p.color=$('#pc').value;p.halo=$('#ph').value;p.size=+$('#ps').value;p.font=$('#pf').value;p.dot=$('#pd').checked;p.rank=(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#prank').value);$('#pso').textContent=p.size+'px';updatePins();save();renderLists()};
- ['#pt','#pc','#ph','#ps','#pf','#pd','#ptier','#prank'].forEach(s=>{$(s).oninput=upd;$(s).onchange=upd});
+ const upd=()=>{p.tier=$('#ptier').value;$('#pcustom').hidden=!!p.tier;p.text=$('#pt').value;p.color=$('#pc').value;p.halo=$('#ph').value;p.size=+$('#ps').value;p.font=$('#pf').value;p.dot=$('#pd').checked;p.rank=(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#prank').value);p.minz=$('#pmin').value===''?0:Math.min(22,Math.max(0,Math.round(+$('#pmin').value)));p.maxz=$('#pmax').value===''?null:Math.min(22,Math.max(0,Math.round(+$('#pmax').value)));$('#pso').textContent=p.size+'px';updatePins();save();renderLists()};
+ ['#pt','#pc','#ph','#ps','#pf','#pd','#ptier','#prank','#pmin','#pmax'].forEach(s=>{$(s).oninput=upd;$(s).onchange=upd});
  $('#edx').onclick=closeEd;$('#pok').onclick=closeEd;
  $('#pdel').onclick=()=>{S.pins=S.pins.filter(x=>x!==p);updatePins();save();renderLists();closeEd()};
  $('#pt').select();
@@ -593,21 +690,23 @@ function renderLists(){
  $('#npins').textContent=S.pins.length?`(${S.pins.length})`:'';
  $('#pins').innerHTML=S.pins.map((p,i)=>`<li><span class="t" data-e="${i}" style="color:${esc(p.color)}">${esc(p.text||'(empty)')}</span><button data-g="${i}">Go</button></li>`).join('');
  $('#pins').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openPin(S.pins[b.dataset.e].pid));
- $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8)});openPin(p.pid)});
+ $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8,p.minz||0)});openPin(p.pid)});
+ renderShapes();renderPlaces();
 }
 function renderColors(){
  $('#colors').innerHTML=GROUPS.map(([k,label,def])=>`<div class="row"><span>${label}</span><span style="display:flex;gap:6px;align-items:center">${S.colors[k]?`<button data-r="${k}">Default</button>`:'<span class="muted">default</span>'}<input type="color" data-k="${k}" value="${esc(S.colors[k]||def)}" aria-label="${label} color"></span></div>`).join('');
  $('#colors').querySelectorAll('[data-k]').forEach(i=>{
-  i.oninput=()=>{S.colors[i.dataset.k]=i.value;applyColors();if(i.dataset.k==='labels')applyLabels();save()};
+  i.oninput=()=>{S.colors[i.dataset.k]=i.value;applyColors();applyRoads();if(i.dataset.k==='labels')applyLabels();save()};
   i.onchange=renderColors});
- $('#colors').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{delete S.colors[b.dataset.r];applyColors();applyLabels();save();renderColors()});
+ $('#colors').querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{delete S.colors[b.dataset.r];applyColors();applyRoads();applyLabels();save();renderColors()});
 }
 function renderLayers(){
  const sls=[...new Set(Object.values(ORIG).map(L=>L['source-layer']).filter(Boolean))].sort((a,b)=>nm(a).localeCompare(nm(b)));
- $('#layers').innerHTML=sls.map(sl=>`<label class="chk"><input type="checkbox" data-sl="${esc(sl)}" ${S.hidden[sl]?'':'checked'}> ${esc(nm(sl))}</label>`).join('')+`<label class="chk"><input type="checkbox" id="mine" ${S.hideMine?'':'checked'}> My labels</label>`;
+ $('#layers').innerHTML=sls.map(sl=>`<label class="chk"><input type="checkbox" data-sl="${esc(sl)}" ${S.hidden[sl]?'':'checked'}> ${esc(nm(sl))}</label>`).join('')+`<label class="chk"><input type="checkbox" id="mine" ${S.hideMine?'':'checked'}> My labels</label><label class="chk"><input type="checkbox" id="mineS" ${S.hideShapes?'':'checked'}> My shapes</label>`;
  $('#layers').querySelectorAll('[data-sl]').forEach(c=>c.onchange=()=>{if(c.checked)delete S.hidden[c.dataset.sl];else S.hidden[c.dataset.sl]=true;applyVisibility();save()});
  const mine=()=>PINL.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',S.hideMine?'none':'visible'));
  $('#mine').onchange=e=>{S.hideMine=!e.target.checked;mine();save()};mine();
+ $('#mineS').onchange=e=>{S.hideShapes=!e.target.checked;applyShapeFilters();save()};
 }
 
 /* ---------- hierarchy panel ---------- */
@@ -640,7 +739,7 @@ function renderHier(){
  <label class="muted" ${S.rankSize.on?'':'hidden'}>Top rank bigger by <output id="hpo">${S.rankSize.pct}%</output><input type="range" id="hp" min="0" max="50" step="5" value="${S.rankSize.pct}"></label>
  <p class="muted">Each tier has one look. Map labels and your own labels can be put in a tier from their editor. Sizes are at mid zoom and grow a little as you zoom in.</p>
  ${S.tiers.map((t,i)=>`<div class="tier">
-  <div class="tprev" style="font-size:${Math.min(t.size,22)}px;font-weight:${t.font==='bold'?700:400};font-style:${t.font==='italic'?'italic':'normal'};${t.upper?'text-transform:uppercase;letter-spacing:.1em;':''}${t.color?'color:'+esc(t.color):''}">${esc(t.label)}<small class="trng">ranks ${tierRange(t.k).join('–')}${S.rankSize.on&&S.rankSize.pct?` · ${t.size}–${+(t.size*(1+S.rankSize.pct/100)).toFixed(1)}px`:''}</small></div>
+  <div class="tprev" style="font-size:${Math.min(t.size,22)}px;font-weight:${t.font==='bold'?700:400};font-style:${t.font==='italic'?'italic':'normal'};${t.upper?'text-transform:uppercase;letter-spacing:.1em;':''}${t.color?'color:'+esc(t.color):''}">${esc(t.label)}<small class="trng">ranks ${tierRange(t.k).join('–')}${tierPct(t.k)?` · ${t.size}–${+(t.size*(1+tierPct(t.k))).toFixed(1)}px`:` · ${t.size}px`}</small></div>
   <div class="tctl"><label class="sr" for="tz${i}">Size</label><input type="number" id="tz${i}" data-i="${i}" data-f="size" min="6" max="40" step="0.5" value="${t.size}" title="Size (px)">
   <select data-i="${i}" data-f="font" aria-label="Font"><option value="regular">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option></select>
   <label class="chk" title="Capitals"><input type="checkbox" data-i="${i}" data-f="upper" ${t.upper?'checked':''}>AA</label>
@@ -673,8 +772,16 @@ $('#sty').onchange=e=>{S.style=e.target.value;save();map.setStyle(STYLES[S.style
 $('#solid').onchange=e=>{S.solidRoads=e.target.checked;save();applyRoads()};
 $('#lang').onchange=e=>{S.lang=e.target.value;save();applyLabels()};
 $('#addpin').onclick=()=>{closeEd();setMode('add');if(innerWidth<=700)$('#side').classList.add('min')};
-$('#cancel').onclick=()=>setMode(null);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){setMode(null);closeEd()}});
+document.addEventListener('keydown',e=>{
+ const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+ if(e.key==='Escape'){setMode(null);closeEd();return}
+ if(e.key==='Enter'&&!typing&&(mode==='line'||mode==='area')){finishDraw();return}
+ if(e.key==='Backspace'&&!typing&&(mode==='line'||mode==='area'||mode==='measure')){e.preventDefault();modeAction('back');return}
+ if(typing||!(e.ctrlKey||e.metaKey))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}
+ else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}
+});
 $('#tog').onclick=()=>$('#side').classList.toggle('min');
 $('#search').onsubmit=async e=>{
  e.preventDefault();const q=$('#q').value.trim(),res=$('#results');if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';
@@ -689,13 +796,12 @@ $('#impb').onclick=()=>$('#imp').click();
 $('#imp').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.rules)||!Array.isArray(d.pins))throw 0;
-  const old=S.style;S=Object.assign({},DEF,d);save();boot();$('#lnmsg').textContent='JSON loaded.';
-  if(S.style!==old)map.setStyle(STYLES[S.style][1],{diff:false});else{applyAll();renderLayers()}
+  reloadState(d,true);save();$('#lnmsg').textContent='JSON loaded.';
  }catch(err){alert('That file is not a My Map backup.')}
  e.target.value='';
 };
-$('#wipe').onclick=()=>{if(!confirm('Remove all your label changes, your own labels, colors and hidden layers?'))return;
- const st=S.style;S={...DEF,style:st,view:S.view,tiers:null,layerScale:{},rankOv:{}};save();boot();applyAll();renderLayers()};
+$('#wipe').onclick=()=>{if(!confirm('Remove all your label changes, labels, shapes, saved places, colors and settings? (Undo can bring them back.)'))return;
+ reloadState({style:S.style},true);save()};
 /* ---------- preview & other devices ---------- */
 function copyText(t,msg,out){
  out=out||$('#pvmsg');
@@ -786,15 +892,404 @@ if(LIVE){ // follow edits made in the editor tab, keeping this tab's own view
  $('#pvkeep').hidden=true;
  addEventListener('storage',e=>{
   if(e.key!==KEY||!e.newValue)return;
-  const v=S.view,st=S.style;let n;try{n=JSON.parse(e.newValue)}catch(_){return}
-  S=Object.assign({},DEF,n);S.view=v;boot();
-  if(S.style!==st)map.setStyle(STYLES[S.style][1],{diff:false});
-  else if(Object.keys(ORIG).length){applyAll();renderLayers();renderSat()}
+  let n;try{n=JSON.parse(e.newValue)}catch(_){return}
+  reloadState(n,true);
  });
 }
 
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();closeEd()}
+/* ================= undo / redo ================= */
+var H={undo:[],redo:[],snap:null,pend:null,t:0,restoring:false};
+function content(){const o={...S};delete o.view;return JSON.stringify(o)}
+function hist(){
+ if(H.restoring||H.snap===null)return;
+ const c=content();if(c===H.snap)return;
+ if(H.pend===null)H.pend=H.snap;
+ H.snap=c;clearTimeout(H.t);H.t=setTimeout(commitHist,500);
+}
+function commitHist(){
+ clearTimeout(H.t);if(H.pend===null)return;
+ if(H.pend!==H.snap){H.undo.push(H.pend);if(H.undo.length>100)H.undo.shift();H.redo.length=0}
+ H.pend=null;updUndo();
+}
+function restore(c){
+ H.restoring=true;try{reloadState(JSON.parse(c),true);H.snap=content()}finally{H.restoring=false}
+ save();updUndo();
+}
+function undo(){commitHist();if(!H.undo.length)return;H.redo.push(H.snap);restore(H.undo.pop())}
+function redo(){commitHist();if(!H.redo.length)return;H.undo.push(H.snap);restore(H.redo.pop())}
+function updUndo(){const u=$('#tUndo'),r=$('#tRedo');if(u){u.disabled=!H.undo.length&&H.pend===null;r.disabled=!H.redo.length}}
+function reloadState(n,keepView){
+ const v=S.view,st=S.style;
+ S=Object.assign({},DEF,n);if(keepView)S.view=v;
+ if(!S.style||!STYLES[S.style])S.style='liberty';
+ boot();
+ if(S.style!==st)map.setStyle(STYLES[S.style][1],{diff:false});
+ else if(Object.keys(ORIG).length){applyAll();renderLayers();renderSat();renderRoads()}
+}
+
+/* ================= shapes: lines, routes, borders, areas ================= */
+var draft=[],meas=[],cursorLL=null,selSid=null,vdrag=null;
+const SH_LINES=[['solid',null],['dash',[3,2]],['dot',[0.6,1.6]],['border',[4,1.5,1,1.5]]];
+const SH_LAYERS=['my-shapes-fill','my-shapes-halo',...SH_LINES.map(([k])=>'my-shapes-'+k),'my-shapes-label-line','my-shapes-label-area'];
+const shapeById=id=>S.shapes.find(x=>x.sid===id);
+const ring=c=>c.length?[...c,c[0]]:c;
+function shapeGeo(){
+ const f=[],labels=[];
+ for(const x of S.shapes){
+  if(!x.c||x.c.length<(x.type==='area'?3:2))continue;
+  const p={sid:x.sid,type:x.type,name:x.name||'',color:x.color,width:+x.width||3,dash:x.dash||'solid',fill:x.fill||x.color,fop:x.fop??0.25,lsize:+x.lsize||14,minz:+(x.minz||0),maxz:x.maxz==null||x.maxz===''?24:+x.maxz};
+  f.push({type:'Feature',properties:p,geometry:x.type==='area'?{type:'Polygon',coordinates:[ring(x.c)]}:{type:'LineString',coordinates:x.c}});
+  if(x.type==='area'&&x.name){const n=x.c.length;labels.push({type:'Feature',properties:p,geometry:{type:'Point',coordinates:[x.c.reduce((a,q)=>a+q[0],0)/n,x.c.reduce((a,q)=>a+q[1],0)/n]}})}
+ }
+ return[{type:'FeatureCollection',features:f},{type:'FeatureCollection',features:labels}];
+}
+function addShapeLayers(){
+ const [g,l]=shapeGeo();
+ map.addSource('my-shapes',{type:'geojson',data:g});
+ map.addSource('my-shape-labels',{type:'geojson',data:l});
+ const before=(Object.values(ORIG).find(L=>L.type==='symbol')||{}).id;
+ map.addLayer({id:'my-shapes-fill',type:'fill',source:'my-shapes',filter:['==',['get','type'],'area'],paint:{'fill-color':['get','fill'],'fill-opacity':['get','fop']}},before);
+ map.addLayer({id:'my-shapes-halo',type:'line',source:'my-shapes',filter:['==',['get','dash'],'border'],layout:{'line-join':'round'},paint:{'line-color':['get','color'],'line-width':['*',['get','width'],3.5],'line-opacity':0.22}},before);
+ for(const [k,d] of SH_LINES)map.addLayer({id:'my-shapes-'+k,type:'line',source:'my-shapes',filter:['==',['get','dash'],k],layout:{'line-join':'round','line-cap':k==='solid'?'round':'butt'},paint:{'line-color':['get','color'],'line-width':['get','width'],...(d?{'line-dasharray':d}:{})}},before);
+ const txt={'text-field':['get','name'],'text-font':['literal',['Noto Sans Bold']],'text-size':['get','lsize'],'text-max-width':12};
+ const tp={'text-color':['get','color'],'text-halo-color':isSat()?'rgba(0,0,0,0.8)':'#ffffff','text-halo-width':1.6};
+ map.addLayer({id:'my-shapes-label-line',type:'symbol',source:'my-shapes',filter:['all',['==',['get','type'],'line'],['!=',['get','name'],'']],layout:{...txt,'symbol-placement':'line','text-offset':[0,-0.9]},paint:tp});
+ map.addLayer({id:'my-shapes-label-area',type:'symbol',source:'my-shape-labels',layout:{...txt,'text-allow-overlap':true},paint:tp});
+}
+function updateShapes(){
+ const [g,l]=shapeGeo(),a=map.getSource('my-shapes'),b=map.getSource('my-shape-labels');
+ if(a)a.setData(g);if(b)b.setData(l);
+ updVerts();
+}
+function applyShapeFilters(){
+ const base={'my-shapes-fill':['==',['get','type'],'area'],'my-shapes-halo':['==',['get','dash'],'border'],'my-shapes-label-line':['all',['==',['get','type'],'line'],['!=',['get','name'],'']],'my-shapes-label-area':null};
+ for(const [k] of SH_LINES)base['my-shapes-'+k]=['==',['get','dash'],k];
+ for(const [id,f] of Object.entries(base)){if(!map.getLayer(id))continue;
+  try{map.setFilter(id,zoomStep(f,zr));map.setLayoutProperty(id,'visibility',S.hideShapes?'none':'visible')}catch(e){console.warn(id,e)}}
+}
+function shapeAt(pt,area){
+ const ids=(area?['my-shapes-fill']:SH_LAYERS.filter(x=>x!=='my-shapes-fill')).filter(x=>map.getLayer(x));
+ if(!ids.length||S.hideShapes)return null;
+ const f=map.queryRenderedFeatures(box(pt),{layers:ids})[0];return f?f.properties.sid:null;
+}
+function startShape(type){closeEd();selSid=null;updVerts();setMode(type);if(innerWidth<=700)$('#side').classList.add('min')}
+function addDraftPoint(e){
+ const q=[e.lngLat.lng,e.lngLat.lat],last=draft[draft.length-1];
+ if(last){const a=map.project(last);if(Math.hypot(a.x-e.point.x,a.y-e.point.y)<4)return}
+ draft.push(q);updTools();updMode();
+}
+function finishDraw(){
+ const type=mode;if(type!=='line'&&type!=='area')return;
+ if(draft.length<(type==='line'?2:3))return;
+ const area=type==='area';
+ const x={sid:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type,c:draft.slice(),name:'',
+  color:area?'#1d6fd6':'#d6336c',fill:area?'#1d6fd6':'',fop:0.25,width:area?2:4,dash:'solid',lsize:14,minz:0,maxz:null};
+ S.shapes.push(x);draft=[];setMode(null);updateShapes();applyShapeFilters();save();renderShapes();openShape(x.sid);
+}
+function openShape(sid){
+ const x=shapeById(sid);if(!x)return;selSid=sid;updVerts();
+ const area=x.type==='area';
+ ed.innerHTML=`<div class="card"><div class="cardh"><b>Your ${area?'area':'line'}</b><button class="x" id="edx" aria-label="Close">×</button></div>
+ <label>Name (shown on the map)<input id="sn" value="${esc(x.name)}" placeholder="${area?'e.g. My county':'e.g. Commute route'}"></label>
+ <label>Style<select id="sdash"><option value="solid">Solid line</option><option value="dash">Dashed (route)</option><option value="dot">Dotted (trail)</option><option value="border">Border (dash-dot with halo)</option></select></label>
+ <div class="row"><span class="muted">${area?'Outline color':'Line color'}</span><input type="color" id="sc" value="${esc(x.color)}"></div>
+ <label>${area?'Outline width':'Line width'} <output id="swo">${x.width}px</output><input type="range" id="sw" min="0" max="16" step="0.5" value="${x.width}"></label>
+ ${area?`<div class="row"><span class="muted">Fill color</span><input type="color" id="sf" value="${esc(x.fill||x.color)}"></div>
+ <label>Fill strength <output id="sfo">${Math.round((x.fop??0.25)*100)}%</output><input type="range" id="sfop" min="0" max="1" step="0.05" value="${x.fop??0.25}"></label>`:''}
+ <label>Name size <output id="slo">${x.lsize||14}px</output><input type="range" id="sls" min="9" max="32" step="1" value="${x.lsize||14}"></label>
+ <div class="two"><label>Show from zoom<input type="number" id="smin" min="0" max="22" step="1" value="${x.minz||''}" placeholder="0"></label>
+ <label>Hide above zoom<input type="number" id="smax" min="0" max="22" step="1" value="${x.maxz??''}" placeholder="never"></label></div>
+ <p class="muted">Drag the white points to reshape it. Drag a small point to add a corner; tap a white point to remove it.</p>
+ <div class="btns"><button id="sok" class="pri">Done</button><button id="sgo">Zoom to it</button><button id="sdel" class="danger">Delete</button></div></div>`;
+ $('#sdash').value=x.dash||'solid';
+ const upd=()=>{x.name=$('#sn').value;x.dash=$('#sdash').value;x.color=$('#sc').value;x.width=+$('#sw').value;$('#swo').textContent=x.width+'px';
+  if(area){x.fill=$('#sf').value;x.fop=+$('#sfop').value;$('#sfo').textContent=Math.round(x.fop*100)+'%'}
+  x.lsize=+$('#sls').value;$('#slo').textContent=x.lsize+'px';
+  x.minz=$('#smin').value===''?0:Math.min(22,Math.max(0,Math.round(+$('#smin').value)));x.maxz=$('#smax').value===''?null:Math.min(22,Math.max(0,Math.round(+$('#smax').value)));
+  updateShapes();save();renderShapes()};
+ ed.querySelectorAll('input,select').forEach(i=>{i.oninput=upd;i.onchange=upd});
+ const close=()=>{selSid=null;updVerts();closeEd()};
+ $('#edx').onclick=close;$('#sok').onclick=close;
+ $('#sgo').onclick=()=>fitTo(x.c);
+ $('#sdel').onclick=()=>{S.shapes=S.shapes.filter(y=>y!==x);close();updateShapes();save();renderShapes()};
+ if(innerWidth<=700)$('#side').classList.remove('min');
+}
+function fitTo(c){if(!c.length)return;const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15})}
+function renderShapes(){
+ $('#nshapes').textContent=S.shapes.length?`(${S.shapes.length})`:'';
+ $('#shapes').innerHTML=S.shapes.map((x,i)=>`<li><span class="sw" style="background:${esc(x.color)}"></span><span class="t" data-e="${i}">${esc(x.name||(x.type==='area'?'Unnamed area':'Unnamed line'))}<small>${x.type==='area'?'Area':'Line'} · ${x.c.length} points</small></span><button data-g="${i}">Go</button></li>`).join('');
+ $('#shapes').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openShape(S.shapes[b.dataset.e].sid));
+ $('#shapes').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const x=S.shapes[b.dataset.g];fitTo(x.c);openShape(x.sid)});
+}
+// editing handles for the selected shape
+function vertGeo(){
+ const x=selSid&&shapeById(selSid),f=[];
+ if(x&&!S.hideShapes){
+  x.c.forEach((q,i)=>f.push({type:'Feature',properties:{i,mid:false},geometry:{type:'Point',coordinates:q}}));
+  const n=x.c.length,segs=x.type==='area'?n:n-1;
+  for(let i=0;i<segs;i++){const a=x.c[i],b=x.c[(i+1)%n];f.push({type:'Feature',properties:{i,mid:true},geometry:{type:'Point',coordinates:[(a[0]+b[0])/2,(a[1]+b[1])/2]}})}
+ }
+ return{type:'FeatureCollection',features:f};
+}
+const updVerts=()=>{const s=map.getSource('my-verts');if(s)s.setData(vertGeo())};
+const vertAt=p=>map.getLayer('my-verts')&&selSid?map.queryRenderedFeatures(box(p),{layers:['my-verts']})[0]:null;
+function startVert(e,touch){
+ if(mode||!selSid)return;if(touch&&(!e.points||e.points.length!==1))return;
+ e.preventDefault();
+ const x=shapeById(selSid);if(!x)return;
+ const pr=e.features[0].properties;let i=+pr.i;const mid=pr.mid===true||pr.mid==='true';
+ if(mid){x.c.splice(i+1,0,[e.lngLat.lng,e.lngLat.lat]);i++}
+ vdrag={i,moved:mid};
+ const mv=ev=>{vdrag.moved=true;x.c[vdrag.i]=[ev.lngLat.lng,ev.lngLat.lat];updateShapes()};
+ const end=()=>{map.off(touch?'touchmove':'mousemove',mv);
+  if(vdrag&&!vdrag.moved&&!mid&&x.c.length>(x.type==='area'?3:2))x.c.splice(vdrag.i,1);
+  vdrag=null;updateShapes();save();renderShapes();justDragged=true;setTimeout(()=>justDragged=false,60)};
+ map.on(touch?'touchmove':'mousemove',mv);map.once(touch?'touchend':'mouseup',end);
+}
+map.on('dblclick',e=>{if(mode==='line'||mode==='area'){e.preventDefault();finishDraw()}});
+map.on('mousedown','my-verts',e=>startVert(e,false));
+map.on('touchstart','my-verts',e=>startVert(e,true));
+
+/* ================= drafts, measuring and coordinates ================= */
+function addToolLayers(){
+ map.addSource('my-draft',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'my-draft-fill',type:'fill',source:'my-draft',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':'#1d6fd6','fill-opacity':0.15}});
+ map.addLayer({id:'my-draft-line',type:'line',source:'my-draft',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':['coalesce',['get','c'],'#1d6fd6'],'line-width':2.5,'line-dasharray':[2,1.5]}});
+ map.addLayer({id:'my-draft-pt',type:'circle',source:'my-draft',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':4.5,'circle-color':'#ffffff','circle-stroke-color':['coalesce',['get','c'],'#1d6fd6'],'circle-stroke-width':2}});
+ map.addSource('my-verts',{type:'geojson',data:vertGeo()});
+ map.addLayer({id:'my-verts',type:'circle',source:'my-verts',paint:{'circle-radius':['case',['get','mid'],4,6.5],'circle-color':['case',['get','mid'],'rgba(255,255,255,0.75)','#ffffff'],'circle-stroke-color':'#1d6fd6','circle-stroke-width':2}});
+ updTools();
+}
+function updTools(){
+ const s=map.getSource('my-draft');if(!s)return;
+ const f=[],pts=mode==='measure'?meas:draft,col=mode==='measure'?'#e8590c':'#1d6fd6';
+ const live=cursorLL&&pts.length?[...pts,cursorLL]:pts;
+ if(mode==='area'&&live.length>=3)f.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[ring(live)]}});
+ if(live.length>=2)f.push({type:'Feature',properties:{c:col},geometry:{type:'LineString',coordinates:mode==='area'&&live.length>=3?ring(live):live}});
+ if(mode==='measure'&&meas.length>2)f.push({type:'Feature',properties:{c:col},geometry:{type:'LineString',coordinates:[meas[meas.length-1],meas[0]]}});
+ pts.forEach(q=>f.push({type:'Feature',properties:{c:col},geometry:{type:'Point',coordinates:q}}));
+ s.setData({type:'FeatureCollection',features:f});
+}
+const R_KM=6371.0088,rad=d=>d*Math.PI/180;
+function hav(a,b){const dl=rad(b[1]-a[1]),dn=rad(b[0]-a[0]),h=Math.sin(dl/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dn/2)**2;return 2*R_KM*Math.asin(Math.min(1,Math.sqrt(h)))}
+const lineKm=p=>p.reduce((t,q,i)=>i?t+hav(p[i-1],q):0,0);
+function areaKm2(p){ // spherical polygon area
+ let t=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];t+=rad(b[0]-a[0])*(2+Math.sin(rad(a[1]))+Math.sin(rad(b[1])))}
+ return Math.abs(t*R_KM*R_KM/2);
+}
+function fmtDist(km){if(S.units==='mi'){const mi=km*0.621371;return mi<0.1?Math.round(mi*5280)+' ft':(mi<10?mi.toFixed(2):mi.toFixed(1))+' mi'}return km<1?Math.round(km*1000)+' m':(km<10?km.toFixed(2):km.toFixed(1))+' km'}
+function fmtArea(k){if(S.units==='mi'){const m=k*0.386102;return m<1?Math.round(m*640)+' acres':(m<10?m.toFixed(2):Math.round(m).toLocaleString())+' sq mi'}return k<1?Math.round(k*100)+' ha':(k<10?k.toFixed(2):Math.round(k).toLocaleString())+' km²'}
+let coordLL=null;
+function showCoords(ll,tap){
+ if(!tap&&matchMedia('(hover:none)').matches)return;
+ coordLL=[ll.lat,ll.lng];
+ $('#coords').textContent=`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`;
+ $('#coords').hidden=false;
+}
+$('#coords').onclick=()=>{if(coordLL){const t=coordLL.map(v=>v.toFixed(5)).join(', ');copyText(t,'Coordinates copied: '+t,$('#lnmsg'))}};
+
+/* ================= saved places ================= */
+function renderPlaces(){
+ $('#nplaces').textContent=S.places.length?`(${S.places.length})`:'';
+ $('#places').innerHTML=S.places.map((p,i)=>`<li><span class="t" data-g="${i}">${esc(p.name)}<small>zoom ${p.z.toFixed(1)}</small></span><button data-r="${i}" aria-label="Rename">Rename</button><button data-d="${i}" aria-label="Delete">✕</button></li>`).join('')||'<p class="muted">None yet.</p>';
+ const L=$('#places');
+ L.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.places[b.dataset.g];map.flyTo({center:p.c,zoom:p.z,bearing:p.b||0,pitch:p.p||0})});
+ L.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.places.splice(+b.dataset.d,1);save();renderPlaces()});
+ L.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.r,li=b.closest('li');
+  li.innerHTML=`<input value="${esc(S.places[i].name)}" aria-label="Place name"><button class="pri">Save</button>`;
+  const inp=li.querySelector('input'),ok=()=>{S.places[i].name=inp.value.trim()||S.places[i].name;save();renderPlaces()};
+  li.querySelector('button').onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};inp.focus();inp.select();
+ });
+}
+$('#plsave').onclick=()=>{
+ const c=map.getCenter(),n=$('#plname').value.trim()||`Place ${S.places.length+1}`;
+ S.places.push({id:Date.now().toString(36),name:n,c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()});
+ $('#plname').value='';save();renderPlaces();
+};
+$('#plname').onkeydown=e=>{if(e.key==='Enter')$('#plsave').click()};
+
+/* ================= roads panel ================= */
+function renderRoads(){
+ const have=new Set(Object.values(ORIG).map(roadClass).filter(Boolean));
+ const hasShield=Object.values(ORIG).some(L=>/shield/.test(L.id));
+ $('#roads').innerHTML=`<p class="muted">Color, width and visibility for each kind of road. Road name sizes are under Label hierarchy.</p>
+ ${ROADC.filter(([k])=>have.has(k)).map(([k,label])=>{const rc=S.roads[k]||{};return`<div class="rcl">
+  <label class="chk"><input type="checkbox" data-h="${k}" ${rc.hide?'':'checked'}> ${esc(label)}</label>
+  <div class="tctl"><input type="color" data-c="${k}" value="${esc(rc.color||'#ffcc88')}" aria-label="${esc(label)} color">${rc.color?`<button data-x="${k}" title="Use the style's color">×</button>`:'<span class="muted">style color</span>'}
+  <label class="muted rw">Width <output>${(+rc.scale||1).toFixed(1)}×</output><input type="range" data-w="${k}" min="0.3" max="3" step="0.1" value="${+rc.scale||1}"></label></div></div>`}).join('')}
+ ${hasShield?`<label class="chk"><input type="checkbox" id="shld" ${S.shields===false?'':'checked'}> Route shields (highway numbers)</label>`:''}
+ <div class="btns"><button id="rdreset">Reset roads</button></div>`;
+ const R=$('#roads'),rc=k=>S.roads[k]||(S.roads[k]={});
+ R.querySelectorAll('[data-h]').forEach(c=>c.onchange=()=>{rc(c.dataset.h).hide=!c.checked;applyVisibility();save()});
+ R.querySelectorAll('[data-c]').forEach(c=>{c.oninput=()=>{rc(c.dataset.c).color=c.value;applyRoads();save()};c.onchange=renderRoads});
+ R.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{delete rc(b.dataset.x).color;applyRoads();save();renderRoads()});
+ R.querySelectorAll('[data-w]').forEach(i=>i.oninput=()=>{rc(i.dataset.w).scale=+i.value;i.previousElementSibling.textContent=(+i.value).toFixed(1)+'×';applyRoads();save()});
+ if($('#shld'))$('#shld').onchange=e=>{S.shields=e.target.checked;applyVisibility();save()};
+ $('#rdreset').onclick=()=>{S.roads={};S.shields=true;applyRoads();applyVisibility();save();renderRoads()};
+}
+
+/* ================= terrain ================= */
+const DEM='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const DEM_ATTR='Terrain: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen / AWS Terrain Tiles</a>';
+function addTerrain(){
+ for(const id of ['dem-shade','dem-3d'])map.addSource(id,{type:'raster-dem',tiles:[DEM],tileSize:256,maxzoom:15,encoding:'terrarium',attribution:DEM_ATTR});
+ const before=(Object.values(ORIG).find(L=>L['source-layer']==='transportation'||L.type==='symbol')||{}).id;
+ map.addLayer({id:'my-hillshade',type:'hillshade',source:'dem-shade',layout:{visibility:'none'},paint:{'hillshade-shadow-color':'#473b24','hillshade-highlight-color':'#ffffff','hillshade-accent-color':'#5a4b33'}},before);
+}
+function applyTerrain(){
+ const T=S.terrain;if(!map.getLayer('my-hillshade'))return;
+ map.setLayoutProperty('my-hillshade','visibility',T.shade?'visible':'none');
+ map.setPaintProperty('my-hillshade','hillshade-exaggeration',+T.int);
+ try{map.setTerrain(T.threeD?{source:'dem-3d',exaggeration:+T.exag}:null)}catch(e){console.warn(e)}
+}
+function renderTerrain(){
+ const T=S.terrain;
+ $('#terrain').innerHTML=`<label class="chk"><input type="checkbox" id="tsh" ${T.shade?'checked':''}> Terrain shading (hills and mountains)</label>
+ <label class="muted" ${T.shade?'':'hidden'}>Shading strength <output id="tio">${Math.round(T.int*100)}%</output><input type="range" id="tint" min="0.1" max="1" step="0.05" value="${T.int}"></label>
+ <label class="chk"><input type="checkbox" id="t3d" ${T.threeD?'checked':''}> 3D terrain</label>
+ <label class="muted" ${T.threeD?'':'hidden'}>Height <output id="teo">${(+T.exag).toFixed(1)}×</output><input type="range" id="texag" min="0.5" max="4" step="0.1" value="${T.exag}"></label>
+ <p class="muted" ${T.threeD?'':'hidden'}>Tilt the map with right-drag, Ctrl+drag, or two fingers.</p>`;
+ $('#tsh').onchange=e=>{T.shade=e.target.checked;applyTerrain();save();renderTerrain()};
+ $('#tint').oninput=e=>{T.int=+e.target.value;$('#tio').textContent=Math.round(T.int*100)+'%';applyTerrain();save()};
+ $('#t3d').onchange=e=>{T.threeD=e.target.checked;applyTerrain();save();renderTerrain();if(T.threeD&&map.getPitch()<20)map.easeTo({pitch:55,duration:800})};
+ $('#texag').oninput=e=>{T.exag=+e.target.value;$('#teo').textContent=T.exag.toFixed(1)+'×';applyTerrain();save()};
+}
+
+/* ================= export picture ================= */
+function exportPNG(scale){
+ const msg=t=>{$('#lnmsg').textContent=t};
+ msg('Making the picture…');
+ const old=map.getPixelRatio();
+ if(scale>1)map.setPixelRatio(old*scale);
+ map.once('idle',()=>{
+  map.once('render',()=>{
+   try{
+    const c=map.getCanvas(),o=document.createElement('canvas');o.width=c.width;o.height=c.height;
+    const g=o.getContext('2d');g.drawImage(c,0,0);
+    const fs=Math.round(11*map.getPixelRatio()),txt='© OpenStreetMap contributors · OpenFreeMap'+(isSat()?' · Esri':'')+(S.terrain.shade||S.terrain.threeD?' · Mapzen/AWS':'');
+    g.font=`${fs}px system-ui,sans-serif`;const w=g.measureText(txt).width;
+    g.fillStyle='rgba(255,255,255,0.8)';g.fillRect(o.width-w-fs*1.4,o.height-fs*1.9,w+fs*1.4,fs*1.9);
+    g.fillStyle='#333';g.fillText(txt,o.width-w-fs*0.7,o.height-fs*0.6);
+    o.toBlob(b=>{
+     if(scale>1)map.setPixelRatio(old);
+     if(!b){msg("Couldn't make the picture.");return}
+     const a=document.createElement('a');a.href=URL.createObjectURL(b);
+     const d=new Date();a.download=`My Map ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.png`;
+     document.body.appendChild(a);a.click();a.remove();msg(`Saved ${a.download} (${o.width}×${o.height}).`);
+    },'image/png');
+   }catch(e){if(scale>1)map.setPixelRatio(old);msg("Couldn't make the picture: "+e.message)}
+  });
+  map.triggerRepaint();
+ });
+ map.triggerRepaint();
+}
+
+/* ================= sync with a private GitHub Gist ================= */
+const SYNCK='myOsmMap.sync',GFILE='my-map.json';
+var SY=(()=>{try{return JSON.parse(localStorage.getItem(SYNCK)||'{}')}catch(e){return{}}})();
+var syT=0,syBusy=false;
+const sySave=()=>{try{localStorage.setItem(SYNCK,JSON.stringify(SY))}catch(e){}};
+const canSync=()=>SY.token&&SY.gist&&!PREVIEW&&SY.auto!==false;
+function syMsg(t){const m=$('#symsg');if(m)m.textContent=t}
+async function gh(path,opt={}){
+ const r=await fetch('https://api.github.com'+path,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+SY.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
+ if(r.status===401)throw new Error('GitHub rejected the token. Check it and its Gists permission.');
+ if(!r.ok)throw new Error('GitHub answered '+r.status);
+ return r.json();
+}
+async function gistContent(g){const f=g.files&&g.files[GFILE];if(!f)return null;return f.truncated?await (await fetch(f.raw_url)).text():f.content}
+function syncSoon(){if(!canSync()||H.restoring)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),2500)}
+async function syncNow(manual){
+ if(!SY.token||!SY.gist||PREVIEW||syBusy)return;
+ syBusy=true;
+ try{
+  const g=await gh('/gists/'+SY.gist),remote=await gistContent(g),local=content();
+  const dirty=local!==SY.lastContent;
+  if(remote!=null&&g.updated_at!==SY.last&&remote!==local){
+   // the cloud copy changed since this device last synced
+   if(!dirty||confirm('Your map changed on another device and on this one.\n\nOK: use the other device\'s version (Undo brings this one back)\nCancel: keep this device\'s version and upload it')){
+    reloadState(JSON.parse(remote),true);save();
+    SY.last=g.updated_at;SY.lastContent=content();sySave();syMsg('Updated from the cloud '+new Date().toLocaleTimeString());syBusy=false;renderSync();return;
+   }
+  }
+  if(local!==remote){
+   const u=await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:local}}})});
+   SY.last=u.updated_at;
+  }else SY.last=g.updated_at;
+  SY.lastContent=local;SY.when=Date.now();sySave();syMsg('Synced '+new Date().toLocaleTimeString());
+ }catch(e){syMsg(navigator.onLine===false?'Offline — will sync when you are back online.':e.message)}
+ syBusy=false;
+}
+async function syConnect(token){
+ SY.token=token.trim();if(!SY.token)return;
+ syMsg('Connecting…');
+ try{
+  let found=null;
+  for(let page=1;page<=5&&!found;page++){const list=await gh('/gists?per_page=100&page='+page);found=list.find(g=>g.files&&g.files[GFILE]);if(list.length<100)break}
+  if(found){
+   const g=await gh('/gists/'+found.id),remote=await gistContent(g);SY.gist=found.id;
+   if(remote&&remote!==content()&&confirm('A synced map already exists in your GitHub account.\n\nOK: load it on this device (Undo brings this one back)\nCancel: replace it with this device\'s map')){
+    reloadState(JSON.parse(remote),true);save();SY.last=g.updated_at;SY.lastContent=content();
+   }else{const u=await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:content()}}})});SY.last=u.updated_at;SY.lastContent=content()}
+  }else{
+   const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'My Map sync (private)',public:false,files:{[GFILE]:{content:content()}}})});
+   SY.gist=g.id;SY.last=g.updated_at;SY.lastContent=content();
+  }
+  SY.auto=true;SY.when=Date.now();sySave();renderSync();syMsg('Connected. This device now syncs automatically.');
+ }catch(e){SY.token='';SY.gist='';sySave();renderSync();syMsg(e.message)}
+}
+function renderSync(){
+ const b=$('#sync');
+ if(PREVIEW){b.innerHTML='<p class="muted">Sync is off while you look at a preview.</p>';return}
+ if(!SY.token||!SY.gist){
+  b.innerHTML=`<p class="muted">Keep the same map on every device automatically. It's saved in a private Gist in your GitHub account.</p>
+  <ol class="muted steps"><li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
+  <li>Give it a name and expiry. Under <b>Permissions</b>, add <b>Gists</b> and set it to <b>Read and write</b>. Nothing else is needed.</li>
+  <li>Generate it, copy it, and paste it below. Do the same on each device (you can reuse the token).</li></ol>
+  <input type="password" id="sytok" placeholder="Paste your GitHub token" autocomplete="off" aria-label="GitHub token">
+  <div class="btns"><button id="syconn" class="pri">Connect</button></div><p class="muted" id="symsg"></p>`;
+  $('#syconn').onclick=()=>syConnect($('#sytok').value);
+  return;
+ }
+ b.innerHTML=`<p class="muted">Connected to a private Gist. Changes upload a few seconds after you make them, and other devices pick them up when you open or return to the map.</p>
+ <label class="chk"><input type="checkbox" id="syauto" ${SY.auto!==false?'checked':''}> Sync automatically</label>
+ <div class="btns"><button id="synow" class="pri">Sync now</button><a class="btn" href="https://gist.github.com/${esc(SY.gist)}" target="_blank" rel="noopener">View Gist</a><button id="syoff" class="danger">Disconnect</button></div>
+ <p class="muted" id="symsg">${SY.when?'Last synced '+new Date(SY.when).toLocaleString():''}</p>`;
+ $('#syauto').onchange=e=>{SY.auto=e.target.checked;sySave()};
+ $('#synow').onclick=()=>syncNow(true);
+ $('#syoff').onclick=()=>{if(!confirm('Stop syncing on this device? Your map stays here and in the Gist.'))return;SY={};sySave();renderSync()};
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&canSync())syncNow(false)});
+addEventListener('online',()=>{if(canSync())syncNow(false)});
+
+/* ================= install as an app ================= */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
+function renderInstall(){
+ const b=$('#install');if(!b)return;
+ const standalone=matchMedia('(display-mode: standalone)').matches;
+ if(standalone){b.innerHTML='<p class="muted">You are using My Map as an installed app.</p>';return}
+ if(location.protocol!=='https:'&&location.hostname!=='localhost'){b.innerHTML='<p class="muted">Installing as an app works from your GitHub Pages address.</p>';return}
+ b.innerHTML=`${installEvt?'<div class="btns"><button id="inst" class="pri">Install My Map as an app</button></div>':''}
+ <p class="muted">${installEvt?'Or use':'Use'} your browser's menu: in Firefox on Android tap <b>⋮ → Install</b> (or <b>Add to Home screen</b>); in Chrome or Edge on a computer, use the install icon in the address bar.</p>`;
+ if(installEvt)$('#inst').onclick=async()=>{installEvt.prompt();await installEvt.userChoice;installEvt=null;renderInstall()};
+}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!EMBEDDED&&!framed)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('No offline support:',e));
+
+/* ================= toolbar ================= */
+document.querySelectorAll('#tools [data-m]').forEach(b=>b.onclick=()=>{
+ const m=b.dataset.m;if(mode===m){setMode(null);return}
+ if(m==='add'){closeEd();setMode('add')}else if(m==='measure'){closeEd();setMode('measure')}else startShape(m);
+});
+$('#tUndo').onclick=undo;$('#tRedo').onclick=redo;
+$('#tImg').onclick=()=>exportPNG(1);$('#imgHi').onclick=()=>exportPNG(2);$('#imgStd').onclick=()=>exportPNG(1);
+$('#addLine').onclick=()=>startShape('line');$('#addArea').onclick=()=>startShape('area');
+
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderInstall();if(Object.keys(ORIG).length)renderRoads();closeEd();updUndo()}
 boot();
+H.snap=content();
+if(canSync())syncNow(false);
 }
 </script>
 </body>
