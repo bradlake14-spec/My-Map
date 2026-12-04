@@ -230,7 +230,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -246,6 +246,7 @@ function fixTiers(){ // keep tiers complete even after imports of older backups
  S.tiers=TIERS_DEF.map(d=>({...d,...(old.find(t=>t.k===d.k)||{})}));
  if(!S.tierV){const OLD={major:17,city:14,town:12};for(const t of S.tiers)if(OLD[t.k]===t.size)t.size=TIERS_DEF.find(d=>d.k===t.k).size;S.tierV=2}
  if(S.tierV===2){const OLD={major:19,city:15,minor:10.5};for(const t of S.tiers)if(OLD[t.k]===t.size)t.size=TIERS_DEF.find(d=>d.k===t.k).size;S.tierV=3}
+ if(S.tierV===3){S.autoTiers=true;S.tierV=4}
  S.layerScale=S.layerScale||{};S.rankOv=S.rankOv||{};S.rankSize=Object.assign({on:true,pct:20},S.rankSize);
  // give this state its own copies of default objects (never share them with DEF)
  for(const [k,v] of Object.entries(DEF))if(v&&typeof v==='object'&&(S[k]===v||S[k]==null))S[k]=JSON.parse(JSON.stringify(v));
@@ -371,6 +372,7 @@ function tierRange(k){ // the ranks a tier covers by default: [most important, l
  return vs.length?[Math.min(...vs),Math.max(...vs)]:[1,20];
 }
 const SETTLE=['minor','town','city','major'],TIER_GAP=1.2;
+const TIER_SHADE={major:'#000000',city:'#1c1c1c',town:'#3a3a3a',minor:'#5c5c5c'}; // darker = more important
 function tierPct(k){ // how much the most important rank in a tier may grow, kept 20% below the next tier up
  const p=S.rankSize.on?S.rankSize.pct/100:0,i=SETTLE.indexOf(k);
  if(!p||i<0||i===SETTLE.length-1)return p;
@@ -423,7 +425,9 @@ function applyLabels(){
   const T=S.tiers;
   // colour
   const cr=rs.filter(r=>r.color),baseC=S.colors.labels||(isSat()?'#ffffff':pt['text-color']);
-  const tc=TK?T.filter(t=>t.color).flatMap(t=>[t.k,t.color]):[];
+  const bgL=colLum(((Object.values(ORIG).find(x=>x.type==='background')||{}).paint||{})['background-color']);
+  const shade=S.tierShade!==false&&!isSat()&&!S.colors.labels&&(bgL==null||bgL>0.6)?TIER_SHADE:{};
+  const tc=TK?T.filter(t=>t.color||shade[t.k]).flatMap(t=>[t.k,t.color||shade[t.k]]):[];
   set(()=>map.setPaintProperty(L.id,'text-halo-color',isSat()?'rgba(0,0,0,0.8)':pt['text-halo-color']));
   set(()=>map.setPaintProperty(L.id,'text-halo-width',isSat()?1.5:pt['text-halo-width']));
   set(()=>map.setPaintProperty(L.id,'text-color',(cr.length||tc.length)?wrap(norm(baseC??'#000','n'),v=>{const c=tm(TK,tc,v);return cr.length?caseOf(cr,r=>r.color,c):c}):baseC));
@@ -781,6 +785,8 @@ function renderRanks(){
 function renderHier(){
  const sls=[...new Set(Object.values(ORIG).filter(L=>L.type==='symbol'&&!L.id.startsWith('my-')).map(L=>L['source-layer']).filter(Boolean))].sort((a,b)=>nm(a).localeCompare(nm(b)));
  $('#hier').innerHTML=`<label class="chk"><input type="checkbox" id="hauto" ${S.autoTiers?'checked':''}> Use these tiers for all place &amp; water names</label>
+ <p class="muted" ${S.autoTiers?'hidden':''}>Off: place names use the base map's own sizes, which differ very little between villages, towns and cities.</p>
+ <label class="chk"><input type="checkbox" id="hshade" ${S.tierShade!==false?'checked':''}> Lighter text for smaller places</label>
  <label class="chk"><input type="checkbox" id="hrs" ${S.rankSize.on?'checked':''}> Size by rank within each tier</label>
  <label class="muted" ${S.rankSize.on?'':'hidden'}>Top rank bigger by <output id="hpo">${S.rankSize.pct}%</output><input type="range" id="hp" min="0" max="50" step="5" value="${S.rankSize.pct}"></label>
  <p class="muted">Each tier has one look. Map labels and your own labels can be put in a tier from their editor. Sizes are at mid zoom and grow a little as you zoom in.</p>
@@ -806,7 +812,8 @@ function renderHier(){
  $('#hrs').onchange=e=>{S.rankSize.on=e.target.checked;save();reapply();renderHier()};
  $('#hp').oninput=e=>{S.rankSize.pct=+e.target.value;$('#hpo').textContent=S.rankSize.pct+'%';save();reapply()};
  $('#hp').onchange=renderHier;
- $('#hauto').onchange=e=>{S.autoTiers=e.target.checked;save();reapply()};
+ $('#hauto').onchange=e=>{S.autoTiers=e.target.checked;save();reapply();renderHier()};
+ $('#hshade').onchange=e=>{S.tierShade=e.target.checked;save();reapply()};
  $('#hreset').onclick=()=>{S.tiers=cloneTiers();save();reapply();renderHier()};
  h.querySelectorAll('[data-sl]').forEach(x=>x.oninput=()=>{const v=+x.value;if(v===1)delete S.layerScale[x.dataset.sl];else S.layerScale[x.dataset.sl]=v;x.previousElementSibling.textContent=v.toFixed(2)+'×';save();reapply()});
 }
