@@ -224,13 +224,13 @@ const TIERS_DEF=[
  {k:'country',label:'Country',size:18,font:'bold',upper:true,color:''},
  {k:'region',label:'State / region',size:13,font:'regular',upper:true,color:''},
  {k:'major',label:'Major city',size:20,font:'bold',upper:false,color:''},
- {k:'city',label:'City',size:15.5,font:'bold',upper:false,color:''},
+ {k:'city',label:'City',size:14.5,font:'bold',upper:false,color:''},
  {k:'town',label:'Town',size:12.5,font:'regular',upper:false,color:''},
  {k:'minor',label:'Village / neighborhood',size:10,font:'regular',upper:false,color:''},
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -247,6 +247,10 @@ function fixTiers(){ // keep tiers complete even after imports of older backups
  if(!S.tierV){const OLD={major:17,city:14,town:12};for(const t of S.tiers)if(OLD[t.k]===t.size)t.size=TIERS_DEF.find(d=>d.k===t.k).size;S.tierV=2}
  if(S.tierV===2){const OLD={major:19,city:15,minor:10.5};for(const t of S.tiers)if(OLD[t.k]===t.size)t.size=TIERS_DEF.find(d=>d.k===t.k).size;S.tierV=3}
  if(S.tierV===3){S.autoTiers=true;S.tierV=4}
+ if(S.tierV===4){const c=S.tiers.find(t=>t.k==='city');if(c&&c.size===15.5)c.size=14.5;S.tierV=5}
+ if(S.tierV===5){S.rankPx=Object.assign({'8':17.5},S.rankPx);S.tierV=6}
+ if(S.tierV===6){S.rankPx=Object.assign({'10':14},S.rankPx);S.tierV=7}
+ if(!S.rankPx||typeof S.rankPx!=='object')S.rankPx={};
  S.layerScale=S.layerScale||{};S.rankOv=S.rankOv||{};S.rankSize=Object.assign({on:true,pct:20},S.rankSize);
  // give this state its own copies of default objects (never share them with DEF)
  for(const [k,v] of Object.entries(DEF))if(v&&typeof v==='object'&&(S[k]===v||S[k]==null))S[k]=JSON.parse(JSON.stringify(v));
@@ -439,6 +443,8 @@ function applyLabels(){
    set(()=>map.setLayoutProperty(L.id,'text-size',wrapZ(base,(v,z)=>{
     let o=ls!==1?['*',v,ls]:v;
     if(TK)o=tm(TK,T.flatMap(t=>{const n=+(t.size*grow(z)).toFixed(2),f=rankFac(t.k,RANK);return[t.k,f===1?n:['*',n,f]]}),o);
+    const rpx=Object.entries(S.rankPx||{}).filter(([k,v])=>+k>=1&&+v>0).sort((a,b)=>a[0]-b[0]);
+    if(TK&&sl==='place'&&rpx.length)o=['case',['match',TK,SETTLE,true,false],['match',['to-number',RANK],...rpx.flatMap(([k,v])=>[+k,+(v*grow(z)).toFixed(2)]),o],o];
     return sr.length?['*',o,caseOf(sr,r=>+r.size,1)]:o})));
   }else set(()=>map.setLayoutProperty(L.id,'text-size',lay['text-size']));
   // font, capitals, letter spacing from tiers
@@ -498,7 +504,7 @@ function renderSat(){
 const PINL=['my-pins-text','my-pins-dot'];
 function pinProps(p){
  const t=p.tier&&tierOf(p.tier);
- return t?{pid:p.pid,text:p.text,color:t.color||p.color,halo:p.halo,size:+(t.size*rankFacJS(t.k,+p.rank||6)).toFixed(2),font:t.font,dot:!!p.dot,grow:true,tf:t.upper?'uppercase':'none',ls:t.upper?0.1:(t.font==='italic'?0.04:0),rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text}
+ return t?{pid:p.pid,text:p.text,color:t.color||p.color,halo:p.halo,size:(SETTLE.includes(t.k)&&S.rankPx&&+S.rankPx[+p.rank||6])||+(t.size*rankFacJS(t.k,+p.rank||6)).toFixed(2),font:t.font,dot:!!p.dot,grow:true,tf:t.upper?'uppercase':'none',ls:t.upper?0.1:(t.font==='italic'?0.04:0),rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text}
   :{pid:p.pid,text:p.text,color:p.color,halo:p.halo,size:+p.size,font:p.font,dot:!!p.dot,grow:false,tf:'none',ls:0,rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text};
 }
 const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:+(p.minz||0),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
@@ -796,6 +802,9 @@ function renderHier(){
   <select data-i="${i}" data-f="font" aria-label="Font"><option value="regular">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option></select>
   <label class="chk" title="Capitals"><input type="checkbox" data-i="${i}" data-f="upper" ${t.upper?'checked':''}>AA</label>
   <input type="color" data-i="${i}" data-f="color" value="${esc(t.color||'#333333')}" aria-label="Color">${t.color?`<button data-c="${i}" title="Use style color">×</button>`:''}</div></div>`).join('')}
+ <p class="muted" style="margin-top:12px"><b>Exact sizes by rank</b> (settlements; mid-zoom size, grows a little as you zoom in)</p>
+ ${Object.entries(S.rankPx||{}).sort((a,b)=>a[0]-b[0]).map(([k,v])=>`<div class="rrow"><span>Rank ${esc(k)}</span><span class="tctl"><input type="number" min="6" max="40" step="0.5" value="${esc(v)}" data-rpx="${esc(k)}" aria-label="Size for rank ${esc(k)}"> px <button data-rpxx="${esc(k)}" aria-label="Remove">✕</button></span></div>`).join('')||'<p class="muted">None.</p>'}
+ <div class="rrow"><span class="tctl">Rank <input type="number" id="rpxR" min="1" max="20" step="1" placeholder="8"> at <input type="number" id="rpxV" min="6" max="40" step="0.5" placeholder="17.5"> px <button id="rpxAdd">Add</button></span></div>
  <div class="btns"><button id="hreset">Reset tiers</button></div>
  <p class="muted" style="margin-top:14px"><b>Label size by layer</b></p>
  ${sls.map(sl=>`<label class="muted">${esc(nm(sl))} <output>${(S.layerScale[sl]||1).toFixed(2)}×</output><input type="range" data-sl="${esc(sl)}" min="0.5" max="2" step="0.05" value="${S.layerScale[sl]||1}"></label>`).join('')}`;
@@ -814,6 +823,9 @@ function renderHier(){
  $('#hp').onchange=renderHier;
  $('#hauto').onchange=e=>{S.autoTiers=e.target.checked;save();reapply();renderHier()};
  $('#hshade').onchange=e=>{S.tierShade=e.target.checked;save();reapply()};
+ h.querySelectorAll('[data-rpx]').forEach(x=>x.onchange=()=>{const v=+x.value;if(v>0)S.rankPx[x.dataset.rpx]=Math.min(40,Math.max(6,v));save();reapply();renderHier()});
+ h.querySelectorAll('[data-rpxx]').forEach(b=>b.onclick=()=>{delete S.rankPx[b.dataset.rpxx];save();reapply();renderHier()});
+ $('#rpxAdd').onclick=()=>{const k=Math.round(+$('#rpxR').value),v=+$('#rpxV').value;if(k>=1&&k<=20&&v>0){S.rankPx[k]=Math.min(40,Math.max(6,v));save();reapply();renderHier()}};
  $('#hreset').onclick=()=>{S.tiers=cloneTiers();save();reapply();renderHier()};
  h.querySelectorAll('[data-sl]').forEach(x=>x.oninput=()=>{const v=+x.value;if(v===1)delete S.layerScale[x.dataset.sl];else S.layerScale[x.dataset.sl]=v;x.previousElementSibling.textContent=v.toFixed(2)+'×';save();reapply()});
 }
