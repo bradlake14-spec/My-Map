@@ -126,6 +126,18 @@ li input{flex:1}
 #cmpbar span{position:absolute;top:56px;white-space:nowrap;background:#000a;color:#fff;font-size:12px;padding:3px 7px;border-radius:6px}
 #cmpL{right:12px}#cmpR{left:12px}
 .wbp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#tbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 32px 6px 10px;width:min(560px,calc(100% - 20px));box-sizing:border-box}
+#tbLbl{font-size:11px;font-weight:600;color:var(--mute);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em;text-align:center}
+.tbrow{display:flex;gap:6px;align-items:center}
+#tbRange{flex:1;min-width:60px;margin:0}
+#tbIn{width:118px;flex:none;padding:5px 8px;font-size:15px;text-align:center}
+#tbar button{padding:5px 11px;min-height:34px;flex:none}
+#tbX{position:absolute;top:4px;right:4px;border:0;background:none;padding:2px 7px!important;min-height:0!important;font-size:14px;color:var(--mute)}
+#tbInfo{font-size:12px;color:var(--mute);margin-top:3px;text-align:center}#tbInfo:empty{display:none}
+body.pv.tm #tbar{bottom:64px}
+body.tm #wbchip{bottom:var(--wbb,104px)!important}
+@media(max-width:900px){body.tm #coords{display:none}}
+@media(max-width:700px){body.pv.tm #tbar{bottom:96px}#tbIn{width:96px}}
 #psearch{display:none}
 body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.pv #side{display:none}
@@ -179,6 +191,7 @@ body.pv #coords{bottom:64px}
     <option value="default">Style default</option><option value="local">Local names</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option>
    </select>
   </div></details>
+  <details id="timeD"><summary>Historical mode <span id="ntime"></span></summary><div id="timeP"></div></details>
   <details><summary>Roads</summary><div id="roads"></div></details>
   <details><summary>Label hierarchy</summary><div id="hier"></div></details>
   <details><summary>Label ranks</summary><div id="ranks"></div></details>
@@ -205,10 +218,11 @@ body.pv #coords{bottom:64px}
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place…" aria-label="Search a place"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
-  <button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <button id="coords" hidden title="Copy coordinates"></button>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
-  <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div></div>
+  <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
+  <div id="tbar" hidden><button id="tbX" aria-label="Turn off historical mode" title="Turn off historical mode">✕</button><div id="tbLbl">Map date</div><div class="tbrow"><button id="tbOlder" aria-label="One year earlier" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="tbRange" min="0" max="1000" step="1" aria-label="Map date slider"><button id="tbNewer" aria-label="One year later" title="One year later (Shift: 10 years)">▶</button><input id="tbIn" aria-label="Map date" title="A year (1914), an exact date (1914-06-28) or a year BC (500 BC)" autocomplete="off"></div><div id="tbInfo"></div></div></div>
  <div id="nomap" hidden><div><b>The map can't load here.</b><p>This page is being shown somewhere that blocks map servers — for example the file preview inside Claude. Download <b>My Map.html</b> and open it directly in your browser (Firefox, Chrome, Edge…), where the map and all your settings work.</p><p class="muted" id="nomapwhy"></p></div></div>
 </div>
 <div id="pvbar" hidden><span id="pvtxt"><b>Preview</b> · exploring a copy, changes here aren't saved</span><span class="pvb"><button id="pvkeep">Keep on this device</button><button id="pvexit">Exit preview</button><button id="pvEd" title="Open the editor in a new tab">Editor ↗</button></span></div>
@@ -248,7 +262,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -258,7 +272,7 @@ let PREVIEW=false;
  const code=fromHash?location.hash.slice(9):(!edit&&window.__MYMAP_EMBED)||null;
  if(code){try{S=Object.assign({},DEF,dec(code));PREVIEW=fromHash||window.__MYMAP_MODE!=='edit'}catch(e){console.warn('Bad map code',e)}}}
 const LIVE=PREVIEW&&window.name==='mymap-live';
-S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();
+S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();
 function fixTiers(){ // keep tiers complete even after imports of older backups
  const old=Array.isArray(S.tiers)?S.tiers:[];
  S.tiers=TIERS_DEF.map(d=>({...d,...(old.find(t=>t.k===d.k)||{})}));
@@ -280,7 +294,7 @@ const save=()=>{hist();if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.strin
 let ORIG={},mode=null,drag=null,justDragged=false;
 const ed=$('#ed');
 
-const map=new maplibregl.Map({container:'map',style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
+const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
 map.addControl(new maplibregl.NavigationControl(),'top-right');
 map.addControl(new maplibregl.ScaleControl(),'bottom-right');
 map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};save()});
@@ -500,12 +514,12 @@ function applyVisibility(){
   if(!sl&&!(isSat()&&L.type!=='background'))continue;
   if(L.id.startsWith('my-'))continue;
   const rk=roadClass(L);
-  const off=(sl&&S.hidden[sl])||(isSat()&&!satKeeps(L))||(rk&&S.roads[rk]&&S.roads[rk].hide)||(S.shields===false&&/shield/.test(L.id));
+  const off=(sl&&S.hidden[sl])||(sl&&nowHidden(sl))||(isSat()&&!satKeeps(L))||(rk&&S.roads[rk]&&S.roads[rk].hide)||(S.shields===false&&/shield/.test(L.id));
   try{map.setLayoutProperty(L.id,'visibility',off?'none':((L.layout||{}).visibility||'visible'))}catch(e){}}
 }
 function addSat(){
  if(!isSat())return;
- map.addSource('sat',{type:'raster',tiles:[wbUrl(S.hist!==false?wbS().rel:null)],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
+ map.addSource('sat',{type:'raster',tiles:[wbUrl(histOn()?effRel():null)],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
  const first=Object.values(ORIG).find(L=>L.type!=='background');
  map.addLayer({id:'my-sat',type:'raster',source:'sat',paint:{'raster-opacity':+S.sat.op,'raster-fade-duration':150}},first&&first.id);
 }
@@ -516,7 +530,7 @@ function renderSat(){
  <label class="chk"><input type="checkbox" data-s="borders" ${S.sat.borders?'checked':''}> Draw borders on imagery</label>
  <label class="chk"><input type="checkbox" data-s="rivers" ${S.sat.rivers?'checked':''}> Draw rivers on imagery</label>`;
  $('#sop').oninput=e=>{S.sat.op=+e.target.value;$('#sopo').textContent=Math.round(S.sat.op*100)+'%';map.getLayer('my-sat')&&map.setPaintProperty('my-sat','raster-opacity',S.sat.op);map.getLayer('my-nat')&&map.setPaintProperty('my-nat','raster-opacity',S.sat.op);save()};
- b.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.sat[c.dataset.s]=c.checked;applyVisibility();save()});
+ b.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.sat[c.dataset.s]=c.checked;applyVisibility();applyTime();save()});
  b.insertAdjacentHTML('beforeend',wbPanel());wbBind();
 }
 const PINL=['my-pins-text','my-pins-dot'];
@@ -596,12 +610,12 @@ function applyRoads(){
   else set('line-color',col);
  }
 }
-function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();updatePins();updateShapes();applyShapeFilters();applyTerrain()}
+function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();updatePins();updateShapes();applyShapeFilters();applyTerrain();applyTime()}
 
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();applyAll();renderLayers();renderSat();renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();applyAll();renderLayers();renderSat();renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -1266,7 +1280,7 @@ function exportPNG(scale){
    try{
     const c=map.getCanvas(),o=document.createElement('canvas');o.width=c.width;o.height=c.height;
     const g=o.getContext('2d');g.drawImage(c,0,0);
-    const fs=Math.round(11*map.getPixelRatio()),txt='© OpenStreetMap contributors · OpenFreeMap'+(isSat()?(chipCode?' · '+NATS[chipCode].by+' '+((natSel(chipCode,NATO[chipCode]||[])||{}).label||''):' · Esri'+(histOn()&&wbS().rel&&wbItem(wbS().rel)?' World Imagery Wayback '+wbItem(wbS().rel).date:'')):'')+(S.terrain.shade||S.terrain.threeD?' · Mapzen/AWS':'');
+    const fs=Math.round(11*map.getPixelRatio()),txt='© OpenStreetMap contributors · OpenFreeMap'+(isSat()?(chipCode?' · '+NATS[chipCode].by+' '+((natSel(chipCode,NATO[chipCode]||[])||{}).label||''):' · Esri'+(histOn()&&effRel()&&wbItem(effRel())?' World Imagery Wayback '+wbItem(effRel()).date:'')):'')+(S.terrain.shade||S.terrain.threeD?' · Mapzen/AWS':'')+(timeOn()?' · Map date '+tNice(curT())+(tS().ohm?' · © OpenHistoricalMap contributors':'')+(tS().borders?' · Borders: historical-basemaps':''):'');
     g.font=`${fs}px system-ui,sans-serif`;const w=g.measureText(txt).width;
     g.fillStyle='rgba(255,255,255,0.8)';g.fillRect(o.width-w-fs*1.4,o.height-fs*1.9,w+fs*1.4,fs*1.9);
     g.fillStyle='#333';g.fillText(txt,o.width-w-fs*0.7,o.height-fs*0.6);
@@ -1504,8 +1518,8 @@ function natCode(){ // which national archive is in use right now, if any
 }
 var NATO={};
 async function natOpts(code){if(!NATO[code])NATO[code]=await NATS[code].opts();return NATO[code]}
-const histOn=()=>S.hist!==false; // historical imagery switched on?
-const natSel=(code,list)=>histOn()&&list.find(o=>o.key===imS().sel[code])||list[0];
+function histOn(){return S.hist!==false||tFollow()} // historical imagery switched on?
+const natSel=(code,list)=>tFollow()?natByDate(list):(histOn()&&list.find(o=>o.key===imS().sel[code])||list[0]);
 function natLayer(opt,code){ // the national photo layer sits on top of the Esri imagery
  for(const id of ['my-nat'])if(map.getLayer(id))map.removeLayer(id);
  if(map.getSource('nat'))map.removeSource('nat');
@@ -1522,13 +1536,13 @@ async function chipOptions(){
  if(code){const l=await natOpts(code);return{code,list:l.map(o=>({key:o.key,label:o.label}))}}
  await wbLoad();const s=wbS(),list=WB.list||[];
  let l=s.only&&WB.local?list.filter(x=>WB.local.includes(x.rel)):list;
- if(s.rel&&!l.some(x=>x.rel===s.rel)&&wbItem(s.rel))l=[...l,wbItem(s.rel)].sort((a,b)=>b.date.localeCompare(a.date));
+ const er=effRel();if(er&&!l.some(x=>x.rel===er)&&wbItem(er))l=[...l,wbItem(er)].sort((a,b)=>b.date.localeCompare(a.date));
  return{code:null,list:[{key:'',label:'Latest'},...l.map(x=>({key:String(x.rel),label:x.date}))]};
 }
-const chipCur=()=>chipCode?(natSel(chipCode,NATO[chipCode]||[])||{}).key:String(wbS().rel||'');
+const chipCur=()=>chipCode?(natSel(chipCode,NATO[chipCode]||[])||{}).key:String(effRel()||'');
 function chipCmp(){return chipCode?(imS().cmp[chipCode]||''):String(wbS().cmpRel||'')}
 async function imgApply(){ // point every imagery layer at the chosen dates
- const src=map.getSource('sat');if(src&&src.setTiles)src.setTiles([wbUrl(histOn()?wbS().rel:null)]);
+ const src=map.getSource('sat');if(src&&src.setTiles)src.setTiles([wbUrl(histOn()?effRel():null)]);
  const code=natCode();
  if(code){const l=await natOpts(code);if(natCode()!==code)return;natLayer(natSel(code,l),code)}else natLayer(null);
  if(WB.cmp)cmpStyle();
@@ -1546,6 +1560,7 @@ async function chipFill(){
  if(WB.cmp){const lab=k=>(list.find(o=>o.key===k)||{}).label||'Latest';$('#cmpL').textContent=lab(cs?cs.value:chipCmp());$('#cmpR').textContent=lab(cur)}
 }
 function chipPick(key){
+ if(tFollow()){const o=chipList.find(x=>x.key===key);if(o){setTimeDate(o.label==='Latest'?String(NOWY):(o.label.match(/\d{4}-\d{2}-\d{2}/)||o.label.match(/\d{4}/)||[String(NOWY)])[0]);return}}
  if(chipCode)imS().sel[chipCode]=key;else wbS().rel=+key||null;
  save();imgApply();chipFill();wbMetaSoon();
 }
@@ -1568,7 +1583,7 @@ async function wbMeta(){
  if(code){const n=NATS[code],o=natSel(code,NATO[code]||[]);out.textContent=`${n.note} · ${n.by}`+(o&&o.minzoom&&map.getZoom()<o.minzoom?` · zoom in to see ${o.label}`:'');return}
  if(!WB.list)return;
  if(map.getZoom()<10){out.textContent='Zoom in to see when this was photographed';return}
- const s=wbS(),it=s.rel?wbItem(s.rel):WB.list[0];if(!it||!it.meta){out.textContent='';return}
+ const er=effRel(),it=er?wbItem(er):WB.list[0];if(!it||!it.meta){out.textContent='';return}
  const c=map.getCenter(),b=map.getBounds(),cv=map.getCanvas(),[x,y]=merc(c.lng,c.lat),[w,so]=merc(b.getWest(),Math.max(-85,b.getSouth())),[e,n]=merc(b.getEast(),Math.min(85,b.getNorth()));
  const u=`${it.meta}/identify?f=json&tolerance=0&returnGeometry=false&geometryType=esriGeometryPoint&sr=3857&geometry=${x},${y}&mapExtent=${w},${so},${e},${n}&imageDisplay=${cv.clientWidth},${cv.clientHeight},96&layers=top`;
  try{
@@ -1586,7 +1601,7 @@ async function wbMeta(){
 function wbPanel(){ // inside the satellite options
  const s=wbS(),im=imS();
  return`<div class="wbp"><b>Imagery source &amp; date</b>
- <label class="chk"><input type="checkbox" id="histOn" ${histOn()?'checked':''}> Historical imagery (date bar)</label>
+ <label class="chk"><input type="checkbox" id="histOn" ${histOn()?'checked':''}> Historical imagery (date bar)</label>${tFollow()?'<p class="muted">Historical mode is on, so the imagery follows the map date.</p>':''}
  <label class="muted">Source<select id="imSrc"><option value="auto">Best available (automatic)</option><option value="esri">Esri World Imagery everywhere</option>${Object.entries(NATS).map(([k,n])=>`<option value="${k}">${esc(n.name)} only</option>`).join('')}</select></label>
  <p class="muted">Best available uses government aerial photos in the Netherlands, Switzerland, France, Japan and the United States (back to 1996), with their historical archives in the date bar, and Esri everywhere else. Esri's own archive goes back to February 2014.</p>
  <label class="chk" id="wbOnlyRow"><input type="checkbox" id="wbOnly" ${s.only?'checked':''}> Only dates when this spot changed (Esri)</label>
@@ -1594,7 +1609,7 @@ function wbPanel(){ // inside the satellite options
  <label class="chk"><input type="checkbox" id="wbCmp" ${s.cmp?'checked':''}> Compare two dates side by side</label>
  <label class="muted" ${s.cmp?'':'hidden'}>Left side shows<select id="wbCmpSel"></select></label></div>`;
 }
-function setHist(on){S.hist=!!on;save();renderSat();wbRefresh()}
+function setHist(on){S.hist=!!on;if(!on&&timeOn())tS().img=false;save();renderSat();wbRefresh();renderTime()}
 function histUI(){const b=$('#tHist');if(!b)return;b.hidden=!isSat();b.classList.toggle('on',histOn());b.setAttribute('aria-pressed',histOn())}
 function wbBind(){
  $('#histOn').onchange=e=>setHist(e.target.checked);
@@ -1640,8 +1655,237 @@ map.on('resize',()=>{if(WB.cmp)WB.cmp.resize()});
  bar.addEventListener('pointerup',()=>{dn=false});
  bar.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){WB.cx=Math.min(0.98,Math.max(0.02,WB.cx+(e.key==='ArrowLeft'?-0.03:0.03)));cmpPos()}});}
 
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderInstall();if(Object.keys(ORIG).length)renderRoads();closeEd();updUndo()}
+/* ================= historical mode: one map date drives imagery, streets, places and borders ================= */
+const NOWY=new Date().getFullYear();
+const OHM_TILES='https://vtiles.openhistoricalmap.org/maps/osm/{z}/{x}/{y}.pbf';
+const HB_YEARS=[-123000,-10000,-8000,-5000,-4000,-3000,-2000,-1500,-1000,-700,-500,-400,-323,-300,-200,-100,-1,100,200,300,400,500,600,700,800,900,1000,1100,1200,1279,1300,1400,1492,1500,1530,1600,1650,1700,1715,1783,1800,1815,1878,1880,1900,1914,1920,1930,1938,1945,1960,1994,2000,2010];
+const hbFile=y=>`world_${y<0?'bc'+(-y):y}.geojson`;
+const HB_SRC=f=>[`https://cdn.jsdelivr.net/gh/aourednik/historical-basemaps@master/geojson/${f}`,`https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/${f}`];
+function tS(){return S.time||(S.time={...DEF.time})}
+function timeOn(){return !!(S.time&&S.time.on)}
+function tFollow(){return timeOn()&&tS().img!==false}
+function nowHidden(sl){return timeOn()&&tS().hideNow&&NOW_SL.has(sl)}
+const NOW_SL=new Set(['transportation','transportation_name','building','housenumber','poi','aerodrome_label','aeroway','place','boundary','landuse','park']);
+function parseMD(str){ // "1914", "1914-06", "1914-06-28", "500 BC", "-500"
+ let s=String(str||'').trim().replace(/\s+/g,' ');if(!s)return null;
+ let bc=false;const m0=s.match(/^(.*?)\s*(B\.?C\.?E?\.?)$/i);if(m0){bc=true;s=m0[1]}
+ s=s.replace(/^(A\.?D\.?)\s*/i,'').replace(/\s*(A\.?D\.?|C\.?E\.?)$/i,'');
+ const m=s.match(/^(-?\d{1,6})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/);if(!m)return null;
+ let y=+m[1];if(bc)y=-Math.abs(y);if(!y||y>NOWY+10||y<-200000)return null;
+ let mo=m[2]?+m[2]:0,d=m[3]?+m[3]:0;
+ if(y<0)mo=d=0; // years BC: whole years only
+ if(mo>12||d>31)return null;
+ return{y,mo,d};
+}
+const pad2=n=>String(n).padStart(2,'0');
+const tStr=t=>t.y<0?(-t.y)+' BC':t.y+(t.mo?'-'+pad2(t.mo)+(t.d?'-'+pad2(t.d):''):'');
+function tNice(t){
+ if(t.y<0)return(-t.y).toLocaleString()+' BC';
+ if(!t.mo)return String(t.y);
+ const dt=new Date(0);dt.setUTCFullYear(t.y,t.mo-1,t.d||1);
+ return dt.toLocaleDateString(undefined,{year:'numeric',month:t.d?'short':'long',...(t.d?{day:'numeric'}:{}),timeZone:'UTC'});
+}
+function curT(){return parseMD(tS().d)||{y:1900,mo:0,d:0}}
+function decY(y,mo=1,d=1){const a=y<0?y+1:y,leap=(a%4===0&&a%100!==0)||a%400===0,cum=[0,31,59,90,120,151,181,212,243,273,304,334];return a+(cum[mo-1]+(mo>2&&leap?1:0)+d-1)/(leap?366:365)}
+function tRange(t){ // the stretch of time the map date covers, as decimal years
+ if(!t.mo)return[decY(t.y),decY(t.y===-1?1:t.y+1)];
+ if(!t.d)return[decY(t.y,t.mo),t.mo===12?decY(t.y+1):decY(t.y,t.mo+1)];
+ const a=decY(t.y,t.mo,t.d);return[a,a+1/366];
+}
+// slider: 3000 BC–AD 1 and AD 1–1500 are squeezed; 1500–today gets most of the track
+function y2p(y){if(y<0)return Math.max(0,Math.round((y+3000)/30));if(y<=1500)return Math.round(100+(y-1)*200/1499);return Math.min(1000,Math.round(300+(y-1500)*700/(NOWY-1500)))}
+function p2y(p){p=+p;const y=p<=100?Math.round(-3000+p*30):p<=300?Math.round(1+(p-100)*1499/200):Math.round(1500+(p-300)*(NOWY-1500)/700);return y===0?-1:Math.min(y,NOWY)}
+
+/* imagery: the newest picture taken on or before the map date (or the oldest one there is) */
+function yrsOf(label){if(label==='Latest')return[NOWY,NOWY];const m=String(label).match(/(\d{4})(?:\D+(\d{4}))?/);return m?[+m[1],+(m[2]||m[1])]:[NOWY,NOWY]}
+function natByDate(list){
+ if(!list.length)return undefined;const Y=curT().y;let best=null,old=null;
+ for(const o of list){const [a]=yrsOf(o.label);if(a<=Y&&(!best||a>yrsOf(best.label)[0]))best=o;if(!old||a<yrsOf(old.label)[0])old=o}
+ return best||old;
+}
+function relByDate(){
+ const L=WB.list;if(!L||!L.length)return null;const t=curT();
+ const lim=t.y<0?'0000':t.mo?`${t.y}-${pad2(t.mo)}-${t.d?pad2(t.d):'31'}`:`${t.y}-12-31`;
+ const i=L.findIndex(x=>x.date<=lim);
+ if(i===0)return null;return(i<0?L[L.length-1]:L[i]).rel;
+}
+function effRel(){return tFollow()?relByDate():wbS().rel}
+function imgNow(){ // what the imagery shows for the current date, for the info line
+ if(!isSat()||!tFollow())return null;
+ if(chipCode){const o=natSel(chipCode,NATO[chipCode]||[]);return o?{label:o.label,y:yrsOf(o.label)[0]}:null}
+ if(!WB.list)return null;const r=effRel(),it=r?wbItem(r):WB.list[0];
+ return it?{label:r?fmtDay(it.date):'Latest ('+fmtDay(it.date)+')',y:+it.date.slice(0,4)}:null;
+}
+
+/* OpenHistoricalMap: streets, railways, buildings, places and boundaries, each with start and end dates */
+const T_=['get','type'],inT=a=>['match',T_,a,true,false];
+const R_MWY=['motorway','motorway_link','trunk','trunk_link'],R_PRI=['primary','primary_link'],R_SEC=['secondary','secondary_link'],R_TER=['tertiary','tertiary_link'],
+ R_MIN=['residential','service','unclassified','living_street','road'],R_PATH=['footway','path','cycleway','track','bridleway','steps','pedestrian'],
+ RAIL=['rail','light_rail','preserved','narrow_gauge','subway','tram','funicular','monorail','miniature'],
+ PL_ALL=['country','state','territory','city','town','village','hamlet','suburb','neighbourhood','neighborhood','locality','quarter','island','islet'];
+const byRoad=(m,p,s,t,n)=>['match',T_,R_MWY,m,R_PRI,p,R_SEC,s,R_TER,t,n];
+const roadW=add=>['interpolate',['exponential',1.6],['zoom'],5,byRoad(1+add,0.6+add,0.4+add,0.3+add,0.2+add),10,byRoad(3+add,2.4+add,2+add,1.6+add,1+add),14,byRoad(7+add,6+add,5+add,4.2+add,3+add),18,byRoad(22+add,18+add,16+add,14+add,11+add)];
+const ROADZ=[[0,R_MWY],[6,R_PRI],[8,R_SEC],[9,R_TER],[11,R_MIN]];
+const PLZ=[[0,['country']],[4,['state','territory','city']],[7,['town']],[10,['village']],[13,PL_ALL]];
+function zsteps(spec){ // [[zoom, types added]] → [cond at z0, z1, cond, ...]
+ const out=[];let acc=[];spec.forEach(([z,a],i)=>{acc=[...new Set([...acc,...a])];if(i)out.push(z);out.push(inT(acc))});return out;
+}
+function ohmDark(){return isSat()||S.style==='dark'||S.style==='fiord'}
+function ohmText(){const l=S.lang;return l!=='default'&&l!=='local'?['coalesce',['get','name_'+l],['get','name:'+l],['get','name']]:['get','name']}
+function ohmSpecs(){
+ const dk=ohmDark(),ink=dk?'#f3e9da':'#4a3b2e',halo=dk?'rgba(25,20,15,0.85)':'rgba(255,251,242,0.92)';
+ const TP={'text-color':ink,'text-halo-color':halo,'text-halo-width':1.5};
+ return[
+  {id:'ohm-bld',k:'bld',type:'fill','source-layer':'buildings',minzoom:13,paint:{'fill-color':'#c9b49a','fill-opacity':dk?0.55:0.8,'fill-outline-color':'#9c8468'}},
+  {id:'ohm-path',k:'road',type:'line','source-layer':'transport_lines',minzoom:13,f:inT(R_PATH),paint:{'line-color':dk?'#e2c79c':'#8b6b47','line-width':['interpolate',['linear'],['zoom'],13,0.8,18,2.5],'line-dasharray':[2,1.5]}},
+  {id:'ohm-road-case',k:'road',type:'line','source-layer':'transport_lines',minzoom:5,steps:zsteps(ROADZ),layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#6f5c47','line-width':roadW(1.6)}},
+  {id:'ohm-road',k:'road',type:'line','source-layer':'transport_lines',minzoom:5,steps:zsteps(ROADZ),layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':byRoad('#d9886a','#e8b86d','#f0d38c','#fbf3df','#fffdf8'),'line-width':roadW(0)}},
+  {id:'ohm-rail',k:'road',type:'line','source-layer':'transport_lines',minzoom:5,f:inT(RAIL),paint:{'line-color':dk?'#e9dcc8':'#3d3127','line-width':['interpolate',['linear'],['zoom'],5,0.7,12,2.2,16,4]}},
+  {id:'ohm-rail-dash',k:'road',type:'line','source-layer':'transport_lines',minzoom:11,f:inT(RAIL),paint:{'line-color':dk?'#3d3127':'#ffffff','line-width':['interpolate',['linear'],['zoom'],11,0.8,16,2.4],'line-dasharray':[3,3]}},
+  {id:'ohm-admin',k:'admin',type:'line','source-layer':'land_ohm_lines',minzoom:4,f:['match',['to-number',['get','admin_level'],0],[2,4],true,false],paint:{'line-color':'#8a4fa0','line-width':['match',['to-number',['get','admin_level'],0],2,1.8,1],'line-dasharray':[3,2],'line-opacity':0.85}},
+  {id:'ohm-road-label',k:'label',type:'symbol','source-layer':'transport_lines',minzoom:13,f:['all',['!',inT(RAIL)],['has','name']],
+   layout:{'symbol-placement':'line','text-field':ohmText(),'text-font':['literal',['Noto Sans Regular']],'text-size':['interpolate',['linear'],['zoom'],13,10,18,14],'text-max-angle':30},paint:TP},
+  {id:'ohm-place',k:'label',type:'symbol','source-layer':'place_points',steps:zsteps(PLZ),
+   layout:{'text-field':ohmText(),'text-max-width':8,'symbol-sort-key':['match',T_,'country',0,['state','territory'],1,'city',2,'town',3,4],
+    'text-font':['match',T_,['city','country'],['literal',['Noto Sans Bold']],['state','territory'],['literal',['Noto Sans Italic']],['literal',['Noto Sans Regular']]],
+    'text-transform':['match',T_,['country','state','territory'],'uppercase','none'],'text-letter-spacing':['match',T_,['country','state','territory'],0.08,0],
+    'text-size':['interpolate',['linear'],['zoom'],3,['match',T_,'country',12,['state','territory'],10,'city',11,9],8,['match',T_,'country',17,['state','territory'],13,'city',16,'town',13,11],14,['match',T_,'city',22,'town',18,'village',15,13]]},paint:TP}
+ ];
+}
+function dateFilter(){const [a,b]=tRange(curT());
+ return['all',['any',['!',['has','start_decdate']],['<',['to-number',['get','start_decdate'],-1e9],b]],['any',['!',['has','end_decdate']],['>',['to-number',['get','end_decdate'],1e9],a]]];
+}
+function ohmFilter(sp){const D=dateFilter();
+ if(sp.steps)return['step',['zoom'],...sp.steps.map((c,i)=>i%2?c:['all',c,D])];
+ return sp.f?['all',sp.f,D]:D;
+}
+
+/* historical country borders (historical-basemaps by year) */
+var HB={cache:{},year:null,want:null,err:null};
+function hbYear(Y){let y=null;for(const v of HB_YEARS)if(v<=Y)y=v;return y??HB_YEARS[0]}
+const HB_PAL=['#e8c3a0','#c9d9a4','#a9cfe0','#e6b3c8','#d8cba0','#b8c8e8','#f0d9a0','#c6b6e0','#a8d8c0','#e8b8a8'];
+function hbHash(s){let h=0;for(const c of String(s))h=(h*31+c.codePointAt(0))|0;return Math.abs(h)%HB_PAL.length}
+function ringArea(r){let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]+r[i][0])*(r[j][1]-r[i][1]);return a/2}
+function labelPoint(geom){ // a point inside the largest piece, close to its middle
+ const polys=geom.type==='Polygon'?[geom.coordinates]:geom.type==='MultiPolygon'?geom.coordinates:[];
+ let best=null,ba=0;for(const p of polys){const a=Math.abs(ringArea(p[0]));if(a>ba){ba=a;best=p}}
+ if(!best)return null;const r=best[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of r){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+ const inside=(x,y)=>inRing(x,y,r)&&!best.slice(1).some(h=>inRing(x,y,h));
+ let cx=(x0+x1)/2,cy=(y0+y1)/2;if(inside(cx,cy))return[cx,cy];
+ let bp=null,bd=-1;for(let i=1;i<12;i++)for(let j=1;j<12;j++){const x=x0+(x1-x0)*i/12,y=y0+(y1-y0)*j/12;if(!inside(x,y))continue;const d=Math.min(x-x0,x1-x,y-y0,y1-y);if(d>bd){bd=d;bp=[x,y]}}
+ return bp||r[0];
+}
+async function hbGet(y){
+ if(HB.cache[y])return HB.cache[y];
+ let j=null,last;for(const u of HB_SRC(hbFile(y))){try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);j=await r.json();break}catch(e){last=e}}
+ if(!j)throw last||new Error('borders');
+ const pts=[];for(const f of j.features||[]){const n=(f.properties||{}).NAME;f.properties={name:n||'',c:HB_PAL[hbHash(n||'?')]};if(n&&f.geometry){const p=labelPoint(f.geometry);if(p)pts.push({type:'Feature',properties:{name:n},geometry:{type:'Point',coordinates:p}})}}
+ return HB.cache[y]={areas:{type:'FeatureCollection',features:j.features||[]},pts:{type:'FeatureCollection',features:pts}};
+}
+async function hbApply(){
+ if(!map.getSource('hb'))return;
+ if(!timeOn()||!tS().borders){HB.want=null;return}
+ const y=hbYear(curT().y);HB.want=y;if(HB.year===y&&!HB.err)return;
+ try{const d=await hbGet(y);if(HB.want!==y||!map.getSource('hb'))return;map.getSource('hb').setData(d.areas);map.getSource('hb-pts').setData(d.pts);HB.year=y;HB.err=null}
+ catch(e){console.warn('historical borders',e);HB.err=true}
+ timeInfo();
+}
+
+function layerBefore(kind){ // lines under the map's labels, labels under your own labels and shapes
+ const L=map.getStyle().layers,f=re=>{const m=L.find(l=>re.test(l.id));return m&&m.id};
+ return kind==='symbol'?f(/^my-(shapes-label|pins|draft|verts)/):f(/^my-(shapes|pins|draft|verts)/);
+}
+function addTime(){
+ const E={type:'FeatureCollection',features:[]};
+ map.addSource('ohm',{type:'vector',tiles:[OHM_TILES],attribution:'© <a href="https://www.openhistoricalmap.org/copyright" target="_blank">OpenHistoricalMap</a> contributors'});
+ map.addSource('hb',{type:'geojson',data:E,attribution:'Historical borders: <a href="https://github.com/aourednik/historical-basemaps" target="_blank">historical-basemaps</a>'});
+ map.addSource('hb-pts',{type:'geojson',data:E});
+ HB.year=null;
+ const fade=['interpolate',['linear'],['zoom'],6,1,10,0.35];
+ map.addLayer({id:'hb-fill',type:'fill',source:'hb',layout:{visibility:'none'},paint:{'fill-color':['get','c'],'fill-opacity':['interpolate',['linear'],['zoom'],3,0.28,9,0.1]}},layerBefore('line'));
+ map.addLayer({id:'hb-line',type:'line',source:'hb',layout:{visibility:'none','line-join':'round'},paint:{'line-color':'#5d3a72','line-width':['interpolate',['linear'],['zoom'],1,0.6,6,1.6,10,2.2],'line-opacity':fade}},layerBefore('line'));
+ for(const sp of ohmSpecs()){const {k,f,steps,...L}=sp;map.addLayer({...L,source:'ohm',layout:{...(L.layout||{}),visibility:'none'},filter:ohmFilter(sp)},layerBefore(L.type))}
+ map.addLayer({id:'hb-label',type:'symbol',source:'hb-pts',maxzoom:9,layout:{visibility:'none','text-field':['get','name'],'text-font':['literal',['Noto Sans Bold']],'text-transform':'uppercase','text-letter-spacing':0.08,'text-max-width':7,
+  'text-size':['interpolate',['linear'],['zoom'],1,9,4,12,7,15]},paint:{'text-color':ohmDark()?'#f1e4f6':'#5d3a72','text-halo-color':ohmDark()?'rgba(25,15,30,0.85)':'rgba(255,255,255,0.9)','text-halo-width':1.5}},layerBefore('symbol'));
+}
+const HB_L=['hb-fill','hb-line','hb-label'];
+let tRaf=0;
+function applyTime(){ // filters + visibility for the historical layers; cheap enough for every slider step
+ if(!map.getSource||!map.getSource('ohm'))return;
+ const on=timeOn(),t=tS(),sat=isSat();
+ for(const sp of ohmSpecs()){
+  if(!map.getLayer(sp.id))continue;
+  const vis=on&&t.ohm&&!(sat&&sp.k==='bld')&&!(sat&&sp.k==='road'&&!S.sat.roads);
+  map.setLayoutProperty(sp.id,'visibility',vis?'visible':'none');
+  if(vis){map.setFilter(sp.id,ohmFilter(sp));if(sp.type==='symbol')map.setLayoutProperty(sp.id,'text-field',ohmText())}
+ }
+ for(const id of HB_L)if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on&&t.borders&&(id!=='hb-fill'||t.fill)?'visible':'none');
+ hbApply();timeInfo();
+}
+function timeInfo(){
+ const out=$('#tbInfo');if(!out)return;if(!timeOn()){out.textContent='';return}
+ const t=tS(),parts=[],Y=curT().y;
+ if(t.borders)parts.push(HB.err?"Borders couldn't load":HB.year==null?'Borders loading…':'Borders '+tNice({y:HB.year})+(HB.year!==hbYear(Y)?' (loading…)':''));
+ const im=imgNow();if(im)parts.push('Imagery '+im.label+(im.y>Y?' (oldest here)':''));
+ if(t.ohm)parts.push(map.getZoom()<4?'Zoom in for historical places':map.getZoom()<12?'Streets & places: OpenHistoricalMap':'Streets & buildings: OpenHistoricalMap, where mapped');
+ out.textContent=parts.join(' · ');
+}
+let tImgT=0;
+function setTimeDate(str,live){
+ const t=parseMD(str);if(!t)return false;
+ tS().d=tStr(t);timeBar(true);
+ cancelAnimationFrame(tRaf);tRaf=requestAnimationFrame(applyTime);
+ clearTimeout(tImgT);tImgT=setTimeout(()=>{if(isSat()&&tFollow())wbRefresh()},live?350:0);
+ if(!live)save();
+ return true;
+}
+function setTimeOn(on){
+ tS().on=!!on;if(on&&!parseMD(tS().d))tS().d='1900';
+ save();applyVisibility();applyTime();renderTime();renderSat();wbRefresh();
+}
+function timeBar(keepInput){
+ const on=timeOn();document.body.classList.toggle('tm',on);
+ $('#tbar').hidden=!on;const b=$('#tTime');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+ $('#ntime').textContent=on?'· '+tNice(curT()):'';
+ if(!on)return;const t=curT();
+ $('#tbRange').value=y2p(t.y);
+ if(!keepInput||document.activeElement!==$('#tbIn'))$('#tbIn').value=tStr(t);
+ if(document.activeElement!==$('#tmIn')&&$('#tmIn'))$('#tmIn').value=tStr(t);
+ $('#tbOlder').disabled=t.y<=-200000;$('#tbNewer').disabled=t.y>=NOWY;
+ timeInfo();requestAnimationFrame(stackBars);
+}
+function renderTime(){
+ const t=tS(),c=(k,txt,sub)=>`<label class="chk"${sub?' style="margin-left:22px"':''}><input type="checkbox" data-t="${k}" ${t[k]?'checked':''}${sub&&!t[sub]?' disabled':''}> ${txt}</label>`;
+ $('#timeP').innerHTML=`<label class="chk"><input type="checkbox" id="tmOn" ${timeOn()?'checked':''}> <b>Historical mode</b></label>
+ <p class="muted">Pick one date and the whole map follows it: satellite and aerial photos, streets, railways, buildings, place names and country borders. Turn it off to go back to today's map.</p>
+ <label class="muted">Map date<input id="tmIn" value="${esc(tStr(curT()))}" placeholder="1914, 1914-06-28 or 500 BC" autocomplete="off"></label>
+ <p class="muted" style="margin-top:2px">A year shows everything that existed at any point that year. Type an exact date (year-month-day) when the day matters, for example a border that changed overnight.</p>
+ ${c('ohm','Historical streets, railways, buildings &amp; places')}
+ <p class="muted" style="margin:-2px 0 4px 22px">From OpenHistoricalMap. Volunteer-made, so some cities are mapped in detail and many places not yet at all.</p>
+ ${c('borders','Historical country borders')}${c('fill','Color each country','borders')}
+ <p class="muted" style="margin:-2px 0 4px 22px">World snapshots from ${tNice({y:-3000})} to 2010; the map uses the latest snapshot on or before your date. Best at world and country zoom.</p>
+ ${c('img','Satellite imagery follows the date')}
+ ${c('hideNow',"Hide today's roads, buildings, places and borders")}`;
+ $('#tmOn').onchange=e=>setTimeOn(e.target.checked);
+ const tin=$('#tmIn');tin.onchange=()=>{if(!setTimeDate(tin.value))tin.value=tStr(curT())};tin.onkeydown=e=>{if(e.key==='Enter')tin.blur()};
+ $('#timeP').querySelectorAll('[data-t]').forEach(x=>x.onchange=()=>{t[x.dataset.t]=x.checked;save();if(x.dataset.t==='hideNow')applyVisibility();applyTime();renderTime();if(x.dataset.t==='img'){renderSat();wbRefresh()}});
+ timeBar();
+}
+// keep the imagery date box stacked just above the time bar, whatever their heights
+function stackBars(){const t=$('#tbar');if(t.hidden)return;$('#map').style.setProperty('--wbb',(parseFloat(getComputedStyle(t).bottom)||10)+t.offsetHeight+8+'px')}
+if(window.ResizeObserver)new ResizeObserver(stackBars).observe($('#tbar'));addEventListener('resize',stackBars);
+$('#tTime').onclick=()=>setTimeOn(!timeOn());
+$('#tbX').onclick=()=>setTimeOn(false);
+$('#tbRange').oninput=e=>{const t=curT(),y=p2y(e.target.value);setTimeDate(String(y),true)};
+$('#tbRange').onchange=()=>save();
+const tbStep=(d,e)=>{const t=curT();let y=t.y+d*(e&&e.shiftKey?10:1);if(t.y>0&&y<=0)y-=1;else if(t.y<0&&y>=0)y+=1;y=Math.min(NOWY,y);setTimeDate(tStr({...t,y,mo:y<0?0:t.mo,d:y<0?0:t.d}))};
+$('#tbOlder').onclick=e=>tbStep(-1,e);$('#tbNewer').onclick=e=>tbStep(1,e);
+$('#tbIn').onchange=e=>{if(!setTimeDate(e.target.value))e.target.value=tStr(curT())};
+$('#tbIn').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+map.on('zoomend',()=>{if(timeOn())timeInfo()});
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
 boot();
+window.myMap={map,state:()=>S}; // handy from the browser console
 H.snap=content();
 if(canSync())syncNow(false);
 }
