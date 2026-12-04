@@ -116,6 +116,7 @@ li button{padding:3px 8px;font-size:12px}
   <details open><summary>Changed map labels <span id="nrules"></span></summary><div><ul id="rules"></ul></div></details>
   <details><summary>Base map &amp; language</summary><div>
    <label class="muted" for="sty">Base style</label><select id="sty"></select>
+   <label class="chk" style="margin-top:8px"><input type="checkbox" id="solid"> Solid roads at every zoom</label>
    <div id="satopts" hidden></div>
    <label class="muted" for="lang">Label language</label>
    <select id="lang">
@@ -156,7 +157,7 @@ const EMB='<script id="mymap-'+'embed">';// split so this source never matches i
 const PAGE='<!DOCTYPE html>\n'+document.documentElement.outerHTML.replace(new RegExp(EMB+'[^<]*</scr'+'ipt>\\n?','g'),'');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const STYLES={liberty:['Liberty (colorful)','https://tiles.openfreemap.org/styles/liberty'],bright:['Bright','https://tiles.openfreemap.org/styles/bright'],positron:['Positron (light, minimal)','https://tiles.openfreemap.org/styles/positron'],satellite:['Satellite + labels','https://tiles.openfreemap.org/styles/liberty']};
+const STYLES={liberty:['Liberty (colorful)','https://tiles.openfreemap.org/styles/liberty'],bright:['Bright','https://tiles.openfreemap.org/styles/bright'],positron:['Positron (light, minimal)','https://tiles.openfreemap.org/styles/positron'],dark:['Dark','https://tiles.openfreemap.org/styles/dark'],fiord:['Fiord (dark blue)','https://tiles.openfreemap.org/styles/fiord'],satellite:['Satellite + labels','https://tiles.openfreemap.org/styles/liberty']};
 const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const isSat=()=>S.style==='satellite';
 const NAMES={place:'Place names',water_name:'Water names',transportation:'Roads & rail',transportation_name:'Road names',poi:'Points of interest',building:'Buildings',boundary:'Borders',landuse:'Land use',landcover:'Land cover',park:'Parks',water:'Water',waterway:'Rivers & streams',aeroway:'Airport runways',aerodrome_label:'Airport names',housenumber:'House numbers',mountain_peak:'Mountain peaks'};
@@ -182,7 +183,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -439,7 +440,30 @@ function addPinLayers(){
   paint:{'text-color':['get','color'],'text-halo-color':['get','halo'],'text-halo-width':1.6}});
 }
 const updatePins=()=>{const s=map.getSource('my-pins');if(s)s.setData(pinGeo())};
-function applyAll(){applyLabels();applyColors();applyVisibility();updatePins()}
+/* Solid roads: the base styles draw small streets as hollow outlines around zoom 12.5–14,
+   and some styles draw roads slightly see-through. This fills them in and makes them opaque. */
+const isRoadLine=L=>L.type==='line'&&L['source-layer']==='transportation'&&!/rail|ferry|transit|cable|aerialway|hatching|arrow|path|pedestrian/.test(L.id);
+const MINOR_CASE=/(minor|street)[-_]casing$/,MINOR_FILL=/(minor|street)$/;
+function lowZoom(w,stops){ // keep the style's own widths from zoom 14 up, replace the ones below
+ if(!Array.isArray(w)||!/^interpolate/.test(w[0])||!isZ(w[2]))return null;
+ const o=[w[0],w[1],w[2],...stops];
+ for(let i=3;i<w.length;i+=2)if(w[i]>=14)o.push(w[i],w[i+1]);
+ return o;
+}
+function applyRoads(){
+ const hasCasing=Object.values(ORIG).some(L=>MINOR_CASE.test(L.id));
+ for(const L of Object.values(ORIG)){
+  if(!isRoadLine(L))continue;
+  const pt=L.paint||{},set=(k,v)=>{try{map.setPaintProperty(L.id,k,v)}catch(e){}};
+  if(!S.solidRoads){set('line-opacity',pt['line-opacity']);set('line-width',pt['line-width']);continue}
+  set('line-opacity',1);
+  let w=null;
+  if(MINOR_CASE.test(L.id))w=lowZoom(pt['line-width'],[11,0.8,12,1.4,13,2.2]);
+  else if(hasCasing&&MINOR_FILL.test(L.id))w=lowZoom(pt['line-width'],[11,0.3,12,0.7,13,1.2]);
+  if(w)set('line-width',w);
+ }
+}
+function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();updatePins()}
 
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
@@ -478,6 +502,12 @@ function startDrag(e){
 function onDrag(e){const p=S.pins.find(p=>p.pid===drag.pid);if(!p)return;drag.moved=true;p.c=[e.lngLat.lng,e.lngLat.lat];updatePins()}
 function endDrag(){map.off('mousemove',onDrag);if(drag&&drag.moved){save();justDragged=true;setTimeout(()=>justDragged=false,60)}drag=null;map.getCanvas().style.cursor=''}
 PINL.forEach(l=>map.on('mousedown',l,startDrag));
+function startTouchDrag(e){
+ if(mode||!e.points||e.points.length!==1)return;e.preventDefault();
+ drag={pid:e.features[0].properties.pid,moved:false};
+ map.on('touchmove',onDrag);map.once('touchend',()=>{map.off('touchmove',onDrag);endDrag()});
+}
+PINL.forEach(l=>map.on('touchstart',l,startTouchDrag));
 
 /* ---------- label editor ---------- */
 function findRule(s){
@@ -640,6 +670,7 @@ function renderHier(){
 $('#sty').innerHTML=Object.entries(STYLES).map(([k,[n]])=>`<option value="${k}">${n}</option>`).join('');
 $('#sty').value=S.style;$('#lang').value=S.lang;
 $('#sty').onchange=e=>{S.style=e.target.value;save();map.setStyle(STYLES[S.style][1],{diff:false})};
+$('#solid').onchange=e=>{S.solidRoads=e.target.checked;save();applyRoads()};
 $('#lang').onchange=e=>{S.lang=e.target.value;save();applyLabels()};
 $('#addpin').onclick=()=>{closeEd();setMode('add');if(innerWidth<=700)$('#side').classList.add('min')};
 $('#cancel').onclick=()=>setMode(null);
@@ -762,7 +793,7 @@ if(LIVE){ // follow edits made in the editor tab, keeping this tab's own view
  });
 }
 
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;renderLists();renderColors();closeEd()}
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();closeEd()}
 boot();
 }
 </script>
