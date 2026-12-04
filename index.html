@@ -126,6 +126,24 @@ li input{flex:1}
 #cmpbar span{position:absolute;top:56px;white-space:nowrap;background:#000a;color:#fff;font-size:12px;padding:3px 7px;border-radius:6px}
 #cmpL{right:12px}#cmpR{left:12px}
 .wbp{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+#psearch{display:none}
+body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
+body.pv #side{display:none}
+body.pv #map{grid-row:1}
+body.pv #nomap{inset:0}
+body.pv #psearch{display:block;position:absolute;top:10px;left:10px;z-index:4;width:min(380px,calc(100% - 70px))}
+#psf{display:flex;gap:6px;background:var(--bg);border-radius:10px;box-shadow:0 2px 8px #0004;padding:6px}
+#psf input{border:0;padding:6px 8px}
+#presults{margin-top:6px;background:var(--bg);border-radius:10px;box-shadow:0 2px 8px #0004;max-height:50vh;overflow:auto}
+#presults:empty{display:none}
+#presults button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:13px;padding:9px 12px;background:none}
+#presults p{margin:8px 12px}
+body.pv #tools{top:66px}
+body.pv #tools [data-m=add],body.pv #tools [data-m=line],body.pv #tools [data-m=area],body.pv #tUndo,body.pv #tRedo{display:none}
+body.pv #pvbar{top:auto;bottom:10px;left:10px;transform:none;max-width:calc(100% - 20px)}
+body.pv #wbchip{bottom:64px}
+body.pv #coords{bottom:64px}
+@media(max-width:700px){body.pv #coords{display:none}body.pv #pvbar{right:10px}body.pv #wbchip{bottom:96px}}
 .foot{margin-top:auto;padding:12px 16px;color:var(--mute);font-size:12px}
 @media(max-width:700px){
  #app{grid-template-columns:1fr;grid-template-rows:1fr auto}
@@ -185,7 +203,7 @@ li input{flex:1}
   </div></details>
   <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri</div>
  </aside>
- <div id="map"><div id="tools" role="toolbar" aria-label="Map tools">
+ <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place…" aria-label="Search a place"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
   <button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <button id="coords" hidden title="Copy coordinates"></button>
@@ -193,7 +211,7 @@ li input{flex:1}
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div></div>
  <div id="nomap" hidden><div><b>The map can't load here.</b><p>This page is being shown somewhere that blocks map servers — for example the file preview inside Claude. Download <b>My Map.html</b> and open it directly in your browser (Firefox, Chrome, Edge…), where the map and all your settings work.</p><p class="muted" id="nomapwhy"></p></div></div>
 </div>
-<div id="pvbar" hidden><span id="pvtxt"><b>Preview</b> · exploring a copy, changes here aren't saved</span><span class="pvb"><button id="pvkeep">Keep on this device</button><button id="pvexit">Exit preview</button></span></div>
+<div id="pvbar" hidden><span id="pvtxt"><b>Preview</b> · exploring a copy, changes here aren't saved</span><span class="pvb"><button id="pvkeep">Keep on this device</button><button id="pvexit">Exit preview</button><button id="pvEd" title="Open the editor in a new tab">Editor ↗</button></span></div>
 <div id="modebar" hidden><span id="modetxt"></span><span id="modebtns"></span></div>
 
 <script>
@@ -598,6 +616,7 @@ const pinAt=p=>map.getLayer('my-pins-text')?map.queryRenderedFeatures(box(p),{la
 
 map.on('click',e=>{
  showCoords(e.lngLat,true);
+ if(PREVIEW&&mode!=='measure')return; // preview is for looking, not editing
  if(mode==='add'){addPin(e.lngLat);return}
  if(mode==='line'||mode==='area'){addDraftPoint(e);return}
  if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
@@ -617,6 +636,7 @@ map.on('mousemove',e=>{
   c.style.cursor=mode?'crosshair':(pinAt(e.point)||vertAt(e.point))?'move':(shapeAt(e.point,false)||labelAt(e.point))?'pointer':''});
 });
 function startDrag(e){
+ if(PREVIEW)return;
  if(mode)return;e.preventDefault();
  drag={pid:e.features[0].properties.pid,moved:false};map.getCanvas().style.cursor='grabbing';
  map.on('mousemove',onDrag);map.once('mouseup',endDrag);
@@ -625,6 +645,7 @@ function onDrag(e){const p=S.pins.find(p=>p.pid===drag.pid);if(!p)return;drag.mo
 function endDrag(){map.off('mousemove',onDrag);if(drag&&drag.moved){save();justDragged=true;setTimeout(()=>justDragged=false,60)}drag=null;map.getCanvas().style.cursor=''}
 PINL.forEach(l=>map.on('mousedown',l,startDrag));
 function startTouchDrag(e){
+ if(PREVIEW)return;
  if(mode||!e.points||e.points.length!==1)return;e.preventDefault();
  drag={pid:e.features[0].properties.pid,moved:false};
  map.on('touchmove',onDrag);map.once('touchend',()=>{map.off('touchmove',onDrag);endDrag()});
@@ -842,20 +863,22 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){setMode(null);closeEd();return}
  if(e.key==='Enter'&&!typing&&(mode==='line'||mode==='area')){finishDraw();return}
  if(e.key==='Backspace'&&!typing&&(mode==='line'||mode==='area'||mode==='measure')){e.preventDefault();modeAction('back');return}
- if(typing||!(e.ctrlKey||e.metaKey))return;
+ if(typing||PREVIEW||!(e.ctrlKey||e.metaKey))return;
  const k=e.key.toLowerCase();
  if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}
  else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}
 });
 $('#tog').onclick=()=>$('#side').classList.toggle('min');
-$('#search').onsubmit=async e=>{
- e.preventDefault();const q=$('#q').value.trim(),res=$('#results');if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';
+async function placeSearch(q,res){
+ if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';
  try{
   const js=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q))).json();
   res.innerHTML=js.length?js.map((x,i)=>`<button data-i="${i}">${esc(x.display_name)}</button>`).join(''):'<p class="muted">No matches.</p>';
   res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const bb=js[b.dataset.i].boundingbox.map(Number);map.fitBounds([[bb[2],bb[0]],[bb[3],bb[1]]],{maxZoom:15,padding:40});res.innerHTML=''});
  }catch(err){res.innerHTML='<p class="muted">Search failed — check your connection.</p>'}
-};
+}
+$('#search').onsubmit=e=>{e.preventDefault();placeSearch($('#q').value.trim(),$('#results'))};
+$('#psf').onsubmit=e=>{e.preventDefault();placeSearch($('#pq').value.trim(),$('#presults'))};
 $('#exp').onclick=()=>saveJSON();
 $('#impb').onclick=()=>$('#imp').click();
 $('#imp').onchange=async e=>{
@@ -948,10 +971,20 @@ function leavePreview(keep){
  window.__MYMAP_EMBED=null;
  history.replaceState(null,'',pageBase());
  $('#pvbar').hidden=true;
+ previewUI(false);
 }
 $('#pvkeep').onclick=()=>leavePreview(true);
+$('#pvEd').onclick=()=>$('#tabEd').click(); // same link-based opener as the panel's Editor button
 $('#pvexit').onclick=()=>leavePreview(false);
-if(PREVIEW){$('#pvbar').hidden=false;if(innerWidth<=700)$('#side').classList.add('min')}
+let fsCtl=null;
+function previewUI(on){ // preview: full-screen map, floating search, no editing panel
+ document.body.classList.toggle('pv',on);
+ if(on&&!fsCtl){fsCtl=new maplibregl.FullscreenControl({container:document.body});map.addControl(fsCtl,'top-right')}
+ else if(!on&&fsCtl){try{map.removeControl(fsCtl)}catch(e){}fsCtl=null}
+ if(on){closeEd();setMode(null)}
+ setTimeout(()=>map.resize(),60);
+}
+if(PREVIEW){$('#pvbar').hidden=false;previewUI(true)}
 if(LIVE){ // follow edits made in the editor tab, keeping this tab's own view
  $('#pvtxt').innerHTML='<b>Live preview</b> · updates as you edit in the editor tab';
  $('#pvkeep').hidden=true;
@@ -1099,6 +1132,7 @@ function vertGeo(){
 const updVerts=()=>{const s=map.getSource('my-verts');if(s)s.setData(vertGeo())};
 const vertAt=p=>map.getLayer('my-verts')&&selSid?map.queryRenderedFeatures(box(p),{layers:['my-verts']})[0]:null;
 function startVert(e,touch){
+ if(PREVIEW)return;
  if(mode||!selSid)return;if(touch&&(!e.points||e.points.length!==1))return;
  e.preventDefault();
  const x=shapeById(selSid);if(!x)return;
