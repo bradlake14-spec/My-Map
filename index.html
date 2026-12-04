@@ -138,6 +138,15 @@ body.pv.tm #tbar{bottom:64px}
 body.tm #wbchip{bottom:var(--wbb,104px)!important}
 @media(max-width:900px){body.tm #coords{display:none}}
 @media(max-width:700px){body.pv.tm #tbar{bottom:96px}#tbIn{width:96px}}
+#sydlg{position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px}
+.sybox{background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 8px 30px #0006;padding:16px 18px;width:min(560px,100%);max-height:calc(100% - 24px);overflow:auto}
+.sybox h3{margin:0 0 6px;font-size:17px}
+.sych{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:520px){.sych{grid-template-columns:1fr}}
+.sych button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.sych button:hover,.sych button:focus-visible{border-color:var(--acc);outline:2px solid var(--acc);outline-offset:-1px}
+.syh{font-weight:700}.syh i{font-style:normal;font-size:11px;font-weight:600;background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+.syd{font-size:13px}.syt,.sys{font-size:12px;color:var(--mute)}.sya{margin-top:6px;font-size:13px;font-weight:600;color:var(--acc)}
 #psearch{display:none}
 body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.pv #side{display:none}
@@ -1312,27 +1321,84 @@ async function gh(path,opt={}){
  return r.json();
 }
 async function gistContent(g){const f=g.files&&g.files[GFILE];if(!f)return null;return f.truncated?await (await fetch(f.raw_url)).text():f.content}
-function syncSoon(){if(!canSync()||H.restoring)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),2500)}
+const GMETA='my-map-device.json';
+function devGuess(){const u=navigator.userAgent;
+ const os=/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):/iPhone/.test(u)?'iPhone':/iPad|Macintosh.*Mobile/.test(u)?'iPad':/Windows/.test(u)?'Windows PC':/Mac/.test(u)?'Mac':/CrOS/.test(u)?'Chromebook':/Linux/.test(u)?'Linux PC':'This device';
+ const br=/Firefox|FxiOS/.test(u)?'Firefox':/Edg/.test(u)?'Edge':/OPR|Opera/.test(u)?'Opera':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'';
+ return br?os+' · '+br:os}
+const devName=()=>SY.device||devGuess();
+function gistMeta(g){try{const f=g.files&&g.files[GMETA];return f?JSON.parse(f.content):{}}catch(e){return{}}}
+function syncSoon(){
+ if(SY.gist&&!PREVIEW&&!H.restoring){const c=content();if(c!==SY.lastContent&&c!==SY.seen){SY.seen=c;SY.edited=Date.now();sySave()}}
+ if(!canSync()||H.restoring)return;clearTimeout(syT);syT=setTimeout(()=>syncNow(false),2500)}
+async function syUpload(local){
+ const u=await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:local},[GMETA]:{content:JSON.stringify({device:devName(),edited:SY.edited||Date.now(),at:new Date().toISOString()})}}})});
+ SY.last=u.updated_at;SY.lastContent=local;SY.skip=null;SY.when=Date.now();sySave();
+}
+function syLoad(g,remote,meta){
+ reloadState(JSON.parse(remote),true);save();
+ SY.last=g.updated_at;SY.lastContent=content();SY.seen=SY.lastContent;SY.skip=null;SY.when=Date.now();sySave();
+}
+const SY_PARTS=[['pins','your labels'],['shapes','shapes'],['places','saved places'],['rules','changed map labels'],['colors','colors'],['hidden','shown/hidden layers'],
+ ['style','base map'],['lang','language'],['time','historical mode'],['roads','roads'],['solidRoads','roads'],['shields','roads'],['terrain','terrain'],['units','units'],
+ ['tiers','label hierarchy'],['autoTiers','label hierarchy'],['rankOv','label ranks'],['rankPx','label ranks'],['showRanks','label ranks'],['density','label density'],['layerScale','label sizes'],
+ ['sat','satellite'],['img','imagery'],['wb','imagery'],['hist','imagery'],['hideShapes','shapes']];
+function syDiff(a,b){const out=new Set();const keys=new Set([...Object.keys(a),...Object.keys(b)]);
+ for(const k of keys){if(k==='view'||k==='tierV')continue;if(JSON.stringify(a[k])!==JSON.stringify(b[k]))out.add((SY_PARTS.find(p=>p[0]===k)||[0,'other settings'])[1])}
+ return[...out]}
+function sySum(o){const n=(a,w)=>{const c=(a||[]).length;return c+' '+w+(c===1?'':'s')};
+ return[n(o.pins,'label'),n(o.shapes,'shape'),n(o.places,'saved place'),n(o.rules,'changed map label')].join(' · ')}
+const syWhen=t=>{if(!t)return'unknown';const d=new Date(t),s=(Date.now()-d)/1000;
+ const rel=s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago';
+ return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ('+rel+')'}
+function syChoose({local,remote,g,meta,why}){ // ask which copy wins; resolves 'local' | 'cloud' | null
+ return new Promise(res=>{
+  const L=JSON.parse(local),R=JSON.parse(remote),diff=syDiff(L,R);
+  const lt=SY.edited&&local!==SY.lastContent?SY.edited:SY.when,rt=meta.edited||Date.parse(g.updated_at);
+  const newer=lt>rt?'local':'cloud',from=meta.device||'another device';
+  const d=document.createElement('div');d.id='sydlg';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','sydt');
+  d.innerHTML=`<div class="sybox"><h3 id="sydt">Which map should both devices use?</h3>
+  <p class="muted">${esc(why)}${diff.length?' They differ in: <b>'+esc(diff.join(', '))+'</b>.':''}</p>
+  <div class="sych">
+   <button data-p="local"><span class="syh">This device${newer==='local'?' <i>newer</i>':''}</span><span class="syd">${esc(devName())}</span>
+    <span class="syt">${lt?'Last changed '+esc(syWhen(lt)):'Not synced from this device before'}</span><span class="sys">${esc(sySum(L))}</span><span class="sya">Use this one → upload it</span></button>
+   <button data-p="cloud"><span class="syh">Other device${newer==='cloud'?' <i>newer</i>':''}</span><span class="syd">${esc(from)}</span>
+    <span class="syt">Synced ${esc(syWhen(rt))}</span><span class="sys">${esc(sySum(R))}</span><span class="sya">Use this one → load it here</span></button>
+  </div>
+  <p class="muted">The other copy isn't lost: if you load the other device's map, Undo brings this one back, and every uploaded version stays in the Gist's history.</p>
+  <div class="btns"><button data-p="">Cancel, don't sync now</button></div></div>`;
+  const close=v=>{d.remove();removeEventListener('keydown',key,true);res(v||null)},key=e=>{if(e.key==='Escape'){e.stopPropagation();close(null)}};
+  d.onclick=e=>{const b=e.target.closest('[data-p]');if(b)close(b.dataset.p);else if(e.target===d)close(null)};
+  addEventListener('keydown',key,true);document.body.appendChild(d);d.querySelector('[data-p="'+newer+'"]').focus();
+ });
+}
+let syAgain=false;
 async function syncNow(manual){
- if(!SY.token||!SY.gist||PREVIEW||syBusy)return;
+ if(!SY.token||!SY.gist||PREVIEW)return;
+ if(syBusy){if(manual){syAgain=true;syMsg('Checking the other device…')}return}
  syBusy=true;
  try{
-  const g=await gh('/gists/'+SY.gist),remote=await gistContent(g),local=content();
-  const dirty=local!==SY.lastContent;
-  if(remote!=null&&g.updated_at!==SY.last&&remote!==local){
-   // the cloud copy changed since this device last synced
-   if(!dirty||confirm('Your map changed on another device and on this one.\n\nOK: use the other device\'s version (Undo brings this one back)\nCancel: keep this device\'s version and upload it')){
-    reloadState(JSON.parse(remote),true);save();
-    SY.last=g.updated_at;SY.lastContent=content();sySave();syMsg('Updated from the cloud '+new Date().toLocaleTimeString());syBusy=false;renderSync();return;
+  const g=await gh('/gists/'+SY.gist),remote=await gistContent(g),meta=gistMeta(g),local=content();
+  const dirty=local!==SY.lastContent,cloudNew=remote!=null&&g.updated_at!==SY.last&&remote!==local;
+  if(remote!=null&&remote===local){SY.last=g.updated_at;SY.lastContent=local;SY.skip=null;SY.when=Date.now();sySave();syMsg((manual?'Already in sync · ':'Synced ')+new Date().toLocaleTimeString())}
+  else if(remote==null){await syUpload(local);syMsg('Synced '+new Date().toLocaleTimeString())}
+  else if(manual||(cloudNew&&(dirty||SY.ask!==false))){
+   if(!manual&&SY.skip===g.updated_at){syMsg('Not synced: the other device has changes. Press Sync now to choose which map to keep.')}
+   else{
+    const why=manual?(cloudNew&&dirty?'Both devices have changes since the last sync.':cloudNew?'The other device has changes this one doesn\'t have yet.':'This device has changes the other device doesn\'t have yet.')
+     :dirty?'Both devices have changes since the last sync.':'The other device ('+(meta.device||'another device')+') has changes.';
+    const pick=await syChoose({local,remote,g,meta,why});
+    if(pick==='cloud'){syLoad(g,remote,meta);syMsg('Loaded the map from '+(meta.device||'the other device')+' · Undo brings this device\'s back')}
+    else if(pick==='local'){await syUpload(content());syMsg('Uploaded this device\'s map '+new Date().toLocaleTimeString())}
+    else{SY.skip=cloudNew?g.updated_at:null;sySave();syMsg('Not synced. Press Sync now when you want to choose.')}
    }
   }
-  if(local!==remote){
-   const u=await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:local}}})});
-   SY.last=u.updated_at;
-  }else SY.last=g.updated_at;
-  SY.lastContent=local;SY.when=Date.now();sySave();syMsg('Synced '+new Date().toLocaleTimeString());
+  else if(cloudNew){syLoad(g,remote,meta);syMsg('Updated from '+(meta.device||'the other device')+' '+new Date().toLocaleTimeString())}
+  else if(dirty){await syUpload(local);syMsg('Synced '+new Date().toLocaleTimeString())}
+  else{SY.last=g.updated_at;sySave()}
  }catch(e){syMsg(navigator.onLine===false?'Offline — will sync when you are back online.':e.message)}
  syBusy=false;
+ if(syAgain&&!document.getElementById('sydlg')){syAgain=false;syncNow(true)}
 }
 async function syConnect(token){
  SY.token=token.trim();if(!SY.token)return;
@@ -1342,11 +1408,12 @@ async function syConnect(token){
   for(let page=1;page<=5&&!found;page++){const list=await gh('/gists?per_page=100&page='+page);found=list.find(g=>g.files&&g.files[GFILE]);if(list.length<100)break}
   if(found){
    const g=await gh('/gists/'+found.id),remote=await gistContent(g);SY.gist=found.id;
-   if(remote&&remote!==content()&&confirm('A synced map already exists in your GitHub account.\n\nOK: load it on this device (Undo brings this one back)\nCancel: replace it with this device\'s map')){
-    reloadState(JSON.parse(remote),true);save();SY.last=g.updated_at;SY.lastContent=content();
-   }else{const u=await gh('/gists/'+SY.gist,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:content()}}})});SY.last=u.updated_at;SY.lastContent=content()}
+   const pick=remote&&remote!==content()?await syChoose({local:content(),remote,g,meta:gistMeta(g),why:'A synced map already exists in your GitHub account, and it differs from the map on this device.'}):'local';
+   if(pick==='cloud')syLoad(g,remote,gistMeta(g));
+   else if(pick==='local')await syUpload(content());
+   else{SY.token='';SY.gist='';sySave();renderSync();syMsg('Not connected. Connect again when you want to choose.');return}
   }else{
-   const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'My Map sync (private)',public:false,files:{[GFILE]:{content:content()}}})});
+   const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'My Map sync (private)',public:false,files:{[GFILE]:{content:content()},[GMETA]:{content:JSON.stringify({device:devName(),edited:Date.now(),at:new Date().toISOString()})}}})});
    SY.gist=g.id;SY.last=g.updated_at;SY.lastContent=content();
   }
   SY.auto=true;SY.when=Date.now();sySave();renderSync();syMsg('Connected. This device now syncs automatically.');
@@ -1366,10 +1433,15 @@ function renderSync(){
   return;
  }
  b.innerHTML=`<p class="muted">Connected to a private Gist. Changes upload a few seconds after you make them, and other devices pick them up when you open or return to the map.</p>
+ <label class="muted">This device's name<input id="sydev" value="${esc(devName())}" maxlength="40" autocomplete="off"></label>
  <label class="chk"><input type="checkbox" id="syauto" ${SY.auto!==false?'checked':''}> Sync automatically</label>
+ <label class="chk"><input type="checkbox" id="syask" ${SY.ask!==false?'checked':''}> Ask before loading changes from another device</label>
+ <p class="muted" style="margin-top:0">Sync now always asks which device's map to keep when the two differ.</p>
  <div class="btns"><button id="synow" class="pri">Sync now</button><a class="btn" href="https://gist.github.com/${esc(SY.gist)}" target="_blank" rel="noopener">View Gist</a><button id="syoff" class="danger">Disconnect</button></div>
  <p class="muted" id="symsg">${SY.when?'Last synced '+new Date(SY.when).toLocaleString():''}</p>`;
  $('#syauto').onchange=e=>{SY.auto=e.target.checked;sySave()};
+ $('#syask').onchange=e=>{SY.ask=e.target.checked;sySave()};
+ $('#sydev').onchange=e=>{SY.device=e.target.value.trim()||'';sySave();e.target.value=devName()};
  $('#synow').onclick=()=>syncNow(true);
  $('#syoff').onclick=()=>{if(!confirm('Stop syncing on this device? Your map stays here and in the Gist.'))return;SY={};sySave();renderSync()};
 }
