@@ -115,6 +115,8 @@ li input{flex:1}
 #wbchip select{width:auto;min-width:130px;padding:5px 8px;font-size:15px}
 #wbchip button{padding:5px 11px;min-height:34px}
 #wbSrc{font-size:11px;font-weight:600;color:var(--mute);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+#wbX{position:absolute;top:4px;right:4px;border:0;background:none;padding:2px 7px;min-height:0;font-size:14px;color:var(--mute)}
+#wbchip{padding-right:30px}
 #wbInfo{font-size:12px;color:var(--mute);margin-top:3px;max-width:340px}#wbInfo:empty{display:none}
 #cmp{position:absolute;inset:0;z-index:1;pointer-events:none}
 #cmpmap{position:absolute;inset:0}
@@ -185,10 +187,10 @@ li input{flex:1}
  </aside>
  <div id="map"><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
-  <button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <button id="coords" hidden title="Copy coordinates"></button>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
-  <div id="wbchip" hidden><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div></div>
+  <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div></div>
  <div id="nomap" hidden><div><b>The map can't load here.</b><p>This page is being shown somewhere that blocks map servers — for example the file preview inside Claude. Download <b>My Map.html</b> and open it directly in your browser (Firefox, Chrome, Edge…), where the map and all your settings work.</p><p class="muted" id="nomapwhy"></p></div></div>
 </div>
 <div id="pvbar" hidden><span id="pvtxt"><b>Preview</b> · exploring a copy, changes here aren't saved</span><span class="pvb"><button id="pvkeep">Keep on this device</button><button id="pvexit">Exit preview</button></span></div>
@@ -228,7 +230,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:false,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -475,12 +477,12 @@ function applyVisibility(){
 }
 function addSat(){
  if(!isSat())return;
- map.addSource('sat',{type:'raster',tiles:[wbUrl(wbS().rel)],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
+ map.addSource('sat',{type:'raster',tiles:[wbUrl(S.hist!==false?wbS().rel:null)],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'});
  const first=Object.values(ORIG).find(L=>L.type!=='background');
  map.addLayer({id:'my-sat',type:'raster',source:'sat',paint:{'raster-opacity':+S.sat.op,'raster-fade-duration':150}},first&&first.id);
 }
 function renderSat(){
- const b=$('#satopts');b.hidden=!isSat();if(!isSat()){$('#wbchip').hidden=true;wbCompare(false);return}
+ const b=$('#satopts');b.hidden=!isSat();histUI();if(!isSat()){$('#wbchip').hidden=true;wbCompare(false);return}
  b.innerHTML=`<label class="muted">Imagery strength <output id="sopo">${Math.round(S.sat.op*100)}%</output><input type="range" id="sop" min="0.2" max="1" step="0.05" value="${S.sat.op}"></label>
  <label class="chk"><input type="checkbox" data-s="roads" ${S.sat.roads?'checked':''}> Draw roads on imagery</label>
  <label class="chk"><input type="checkbox" data-s="borders" ${S.sat.borders?'checked':''}> Draw borders on imagery</label>
@@ -1211,7 +1213,7 @@ function exportPNG(scale){
    try{
     const c=map.getCanvas(),o=document.createElement('canvas');o.width=c.width;o.height=c.height;
     const g=o.getContext('2d');g.drawImage(c,0,0);
-    const fs=Math.round(11*map.getPixelRatio()),txt='© OpenStreetMap contributors · OpenFreeMap'+(isSat()?(chipCode?' · '+NATS[chipCode].by+' '+((natSel(chipCode,NATO[chipCode]||[])||{}).label||''):' · Esri'+(wbS().rel&&wbItem(wbS().rel)?' World Imagery Wayback '+wbItem(wbS().rel).date:'')):'')+(S.terrain.shade||S.terrain.threeD?' · Mapzen/AWS':'');
+    const fs=Math.round(11*map.getPixelRatio()),txt='© OpenStreetMap contributors · OpenFreeMap'+(isSat()?(chipCode?' · '+NATS[chipCode].by+' '+((natSel(chipCode,NATO[chipCode]||[])||{}).label||''):' · Esri'+(histOn()&&wbS().rel&&wbItem(wbS().rel)?' World Imagery Wayback '+wbItem(wbS().rel).date:'')):'')+(S.terrain.shade||S.terrain.threeD?' · Mapzen/AWS':'');
     g.font=`${fs}px system-ui,sans-serif`;const w=g.measureText(txt).width;
     g.fillStyle='rgba(255,255,255,0.8)';g.fillRect(o.width-w-fs*1.4,o.height-fs*1.9,w+fs*1.4,fs*1.9);
     g.fillStyle='#333';g.fillText(txt,o.width-w-fs*0.7,o.height-fs*0.6);
@@ -1449,7 +1451,8 @@ function natCode(){ // which national archive is in use right now, if any
 }
 var NATO={};
 async function natOpts(code){if(!NATO[code])NATO[code]=await NATS[code].opts();return NATO[code]}
-const natSel=(code,list)=>list.find(o=>o.key===imS().sel[code])||list[0];
+const histOn=()=>S.hist!==false; // historical imagery switched on?
+const natSel=(code,list)=>histOn()&&list.find(o=>o.key===imS().sel[code])||list[0];
 function natLayer(opt,code){ // the national photo layer sits on top of the Esri imagery
  for(const id of ['my-nat'])if(map.getLayer(id))map.removeLayer(id);
  if(map.getSource('nat'))map.removeSource('nat');
@@ -1472,7 +1475,7 @@ async function chipOptions(){
 const chipCur=()=>chipCode?(natSel(chipCode,NATO[chipCode]||[])||{}).key:String(wbS().rel||'');
 function chipCmp(){return chipCode?(imS().cmp[chipCode]||''):String(wbS().cmpRel||'')}
 async function imgApply(){ // point every imagery layer at the chosen dates
- const src=map.getSource('sat');if(src&&src.setTiles)src.setTiles([wbUrl(wbS().rel)]);
+ const src=map.getSource('sat');if(src&&src.setTiles)src.setTiles([wbUrl(histOn()?wbS().rel:null)]);
  const code=natCode();
  if(code){const l=await natOpts(code);if(natCode()!==code)return;natLayer(natSel(code,l),code)}else natLayer(null);
  if(WB.cmp)cmpStyle();
@@ -1495,8 +1498,9 @@ function chipPick(key){
 }
 function chipStep(d){const i=chipList.findIndex(o=>o.key===chipCur()),n=chipList[i+d];if(n)chipPick(n.key)}
 async function wbRefresh(force){ // after style load, panel changes and map moves
- $('#wbchip').hidden=!isSat();
+ $('#wbchip').hidden=!isSat()||!histOn();histUI();
  if(!isSat()){wbCompare(false);return}
+ if(!histOn()){wbCompare(false);try{await imgApply()}catch(e){}return}
  try{
   if(!natCode()){await wbLoad();if(wbS().only){$('#wbCount')&&($('#wbCount').textContent='Checking this spot…');await wbLocal(force)}}
   await imgApply();await chipFill();wbMetaSoon();
@@ -1529,6 +1533,7 @@ async function wbMeta(){
 function wbPanel(){ // inside the satellite options
  const s=wbS(),im=imS();
  return`<div class="wbp"><b>Imagery source &amp; date</b>
+ <label class="chk"><input type="checkbox" id="histOn" ${histOn()?'checked':''}> Historical imagery (date bar)</label>
  <label class="muted">Source<select id="imSrc"><option value="auto">Best available (automatic)</option><option value="esri">Esri World Imagery everywhere</option>${Object.entries(NATS).map(([k,n])=>`<option value="${k}">${esc(n.name)} only</option>`).join('')}</select></label>
  <p class="muted">Best available uses government aerial photos in the Netherlands, Switzerland, France, Japan and the United States (back to 1996), with their historical archives in the date bar, and Esri everywhere else. Esri's own archive goes back to February 2014.</p>
  <label class="chk" id="wbOnlyRow"><input type="checkbox" id="wbOnly" ${s.only?'checked':''}> Only dates when this spot changed (Esri)</label>
@@ -1536,7 +1541,10 @@ function wbPanel(){ // inside the satellite options
  <label class="chk"><input type="checkbox" id="wbCmp" ${s.cmp?'checked':''}> Compare two dates side by side</label>
  <label class="muted" ${s.cmp?'':'hidden'}>Left side shows<select id="wbCmpSel"></select></label></div>`;
 }
+function setHist(on){S.hist=!!on;save();renderSat();wbRefresh()}
+function histUI(){const b=$('#tHist');if(!b)return;b.hidden=!isSat();b.classList.toggle('on',histOn());b.setAttribute('aria-pressed',histOn())}
 function wbBind(){
+ $('#histOn').onchange=e=>setHist(e.target.checked);
  $('#imSrc').value=imS().src;
  $('#imSrc').onchange=e=>{imS().src=e.target.value;save();wbRefresh()};
  $('#wbOnly').onchange=e=>{wbS().only=e.target.checked;save();wbRefresh()};
@@ -1545,6 +1553,7 @@ function wbBind(){
  chipFill();
 }
 $('#wbSel').onchange=e=>chipPick(e.target.value);
+$('#tHist').onclick=()=>setHist(!histOn());$('#wbX').onclick=()=>setHist(false);
 $('#wbOlder').onclick=()=>chipStep(1);$('#wbNewer').onclick=()=>chipStep(-1);
 map.on('moveend',()=>{
  if(!isSat())return;wbMetaSoon();
