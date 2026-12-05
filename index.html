@@ -36,6 +36,7 @@ input[type=range]{width:100%}
 #search{display:flex;gap:6px;margin:0 16px 6px}
 #results{margin:0 16px}
 #results button{display:block;width:100%;text-align:left;margin:4px 0;font-size:13px}
+.cmk{width:16px;height:16px;border-radius:50%;background:#e03131;border:3px solid #fff;box-shadow:0 1px 4px #0008}
 .psd{float:right;margin-left:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}#results .muted,#presults .muted{font-size:12px}
 details{border-top:1px solid var(--line)}
 summary{padding:11px 16px;cursor:pointer;font-weight:600;list-style-position:inside}
@@ -186,7 +187,7 @@ body.pv #coords{bottom:64px}
   <div class="muted pad" id="lnmsg" aria-live="polite"></div>
   <div class="muted pad" id="tabmsg" hidden></div>
   <p class="hint">Click any label on the map to rename, recolor, resize or hide it. Drag your own labels to move them.</p>
-  <form id="search"><input type="search" id="q" placeholder="Search a place…" aria-label="Search a place"><button>Go</button></form>
+  <form id="search"><input type="search" id="q" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form>
   <div id="results"></div>
   <div id="ed"></div>
   <details open><summary>My labels <span id="npins"></span></summary><div><button id="addpin" class="pri">+ Add a label</button><ul id="pins"></ul></div></details>
@@ -228,7 +229,7 @@ body.pv #coords{bottom:64px}
   </div></details>
   <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri</div>
  </aside>
- <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place…" aria-label="Search a place"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
+ <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
   <button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <button id="coords" hidden title="Copy coordinates"></button>
@@ -1177,9 +1178,40 @@ document.addEventListener('keydown',e=>{
 });
 $('#tog').onclick=()=>$('#side').classList.toggle('min');
 function hav(a,b){const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function parseCoords(q){ // "30.27, -97.74" · "30.27 -97.74" · "30°16'12"N 97°44'24"W" · "N 30 16.2 W 97 44.4" · "-97.74,30.27" (swapped when obvious)
+ let s=String(q).trim().replace(/[′’']/g,"'").replace(/[″”"]/g,'"').replace(/º/g,'°');
+ if(!/\d/.test(s)||/[a-z]{2,}/i.test(s.replace(/\b(north|south|east|west|lat|lon|lng|long)\b/gi,'')))return null;
+ s=s.replace(/\b(lat|lon|lng|long)\b\s*[:=]?/gi,' ').replace(/\bnorth\b/gi,'N').replace(/\bsouth\b/gi,'S').replace(/\beast\b/gi,'E').replace(/\bwest\b/gi,'W');
+ const re=/([NSEW])?\s*(-?\d+(?:\.\d+)?)\s*(?:°|\s|d)?\s*(?:(\d+(?:\.\d+)?)\s*(?:'|\s|m)?\s*(?:(\d+(?:\.\d+)?)\s*(?:"|s)?)?)?\s*([NSEW])?/gi;
+ const parts=[],pre=/^\s*[NSEW]/i.test(s);let m; // hemisphere letters written before the numbers
+ while((m=re.exec(s))&&parts.length<3){if(!m[0].trim()){re.lastIndex++;continue}
+  let v=Math.abs(+m[2])+(m[3]?+m[3]/60:0)+(m[4]?+m[4]/3600:0);if(/^-/.test(m[2]))v=-v;
+  const h=(m[1]||(pre?'':m[5])||'').toUpperCase();if(pre&&m[5])re.lastIndex-=m[5].length;if(h==='S'||h==='W')v=-Math.abs(v);
+  if(m[3]&&+m[3]>=60||m[4]&&+m[4]>=60)return null;
+  parts.push({v,h})}
+ if(parts.length!==2)return null;
+ let [a,b]=parts,lat,lon;
+ if('EW'.includes(a.h)&&a.h||'NS'.includes(b.h)&&b.h){lat=b.v;lon=a.v}else{lat=a.v;lon=b.v}
+ if(!a.h&&!b.h&&Math.abs(lat)>90&&Math.abs(lon)<=90)[lat,lon]=[lon,lat]; // "lon, lat" written the other way round
+ if(Math.abs(lat)>90||Math.abs(lon)>180)return null;
+ return[lon,lat];
+}
+let coordMk=null;
+function showCoord(ll){
+ if(coordMk)coordMk.remove();
+ const el=document.createElement('div');el.className='cmk';el.title='Searched coordinates';
+ coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map);
+ map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),14)});
+}
 let psSeq=0;
 async function placeSearch(q,res){ // nearest to the middle of the map first
- if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';const seq=++psSeq;
+ if(!q)return;const seq=++psSeq;
+ const ll=parseCoords(q);
+ if(ll){showCoord(ll);const t=`${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;
+  res.innerHTML=`<button data-c="1"><b>${esc(t)}</b><span class="psd">coordinates</span><br><span class="muted">Shown with a red marker · tap to go back here</span></button><button data-c="x"><span class="muted">Remove marker</span></button>`;
+  res.querySelector('[data-c="1"]').onclick=()=>{showCoord(ll);res.innerHTML=''};res.querySelector('[data-c="x"]').onclick=()=>{if(coordMk)coordMk.remove();coordMk=null;res.innerHTML=''};
+  return}
+ res.innerHTML='<p class="muted">Searching…</p>';
  const c=map.getCenter(),here=[c.lng,c.lat],z=Math.max(2,Math.min(18,Math.round(map.getZoom())));
  const jget=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
  // Photon looks near where you are; Nominatim adds the best-known matches worldwide
@@ -1199,7 +1231,7 @@ async function placeSearch(q,res){ // nearest to the middle of the map first
  out.sort((a,b)=>a.d-b.d);const top=out.slice(0,8);
  res.innerHTML=top.map((r,i)=>`<button data-i="${i}"><b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${esc(fmtDist(r.d))}</span><br><span class="muted">${esc(r.where)}</span></button>`).join('');
  res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=top[b.dataset.i];
-  if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40});else map.flyTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
+  if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
 $('#search').onsubmit=e=>{e.preventDefault();placeSearch($('#q').value.trim(),$('#results'))};
 $('#psf').onsubmit=e=>{e.preventDefault();placeSearch($('#pq').value.trim(),$('#presults'))};
