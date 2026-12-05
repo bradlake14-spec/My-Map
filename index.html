@@ -147,6 +147,8 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 .sych button:hover,.sych button:focus-visible{border-color:var(--acc);outline:2px solid var(--acc);outline-offset:-1px}
 .syh{font-weight:700}.syh i{font-style:normal;font-size:11px;font-weight:600;background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .syd{font-size:13px}.syt,.sys{font-size:12px;color:var(--mute)}.sya{margin-top:6px;font-size:13px;font-weight:600;color:var(--acc)}
+.ptsel{display:flex;gap:8px;align-items:center}.ptsel select{flex:1}.ptsel img{width:18px;height:18px;flex:none}
+.pcol{display:flex;gap:8px;align-items:center}.lnk{border:0;background:none;color:var(--acc);padding:0;font-size:12px;cursor:pointer;text-decoration:underline}
 #psearch{display:none}
 body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.pv #side{display:none}
@@ -403,6 +405,7 @@ function applyPinRanks(){
  const R=['get','rank'],dens=z=>S.density&&S.density+1.1*z<20?[['<=',R,+(S.density+1.1*z).toFixed(1)]]:[];
  map.setFilter('my-pins-text',zoomStep(null,z=>[...zr(z),...dens(z)]));
  map.setFilter('my-pins-dot',zoomStep(['==',['get','dot'],true],z=>[...zr(z),...dens(z)]));
+ if(map.getLayer('my-pins-icon'))map.setFilter('my-pins-icon',zoomStep(['!=',['get','icon'],''],z=>[...zr(z),...dens(z)]));
 }
 
 const cityBase=()=>{const c=rankCfg('place').map.city;return Array.isArray(c)?c[0]:+c||6};
@@ -542,20 +545,113 @@ function renderSat(){
  b.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.sat[c.dataset.s]=c.checked;applyVisibility();applyTime();save()});
  b.insertAdjacentHTML('beforeend',wbPanel());wbBind();
 }
-const PINL=['my-pins-text','my-pins-dot'];
-function pinProps(p){
- const t=p.tier&&tierOf(p.tier);
- return t?{pid:p.pid,text:p.text,color:t.color||p.color,halo:p.halo,size:(SETTLE.includes(t.k)&&S.rankPx&&+S.rankPx[+p.rank||6])||+(t.size*rankFacJS(t.k,+p.rank||6)).toFixed(2),font:t.font,dot:!!p.dot,grow:true,tf:t.upper?'uppercase':'none',ls:t.upper?0.1:(t.font==='italic'?0.04:0),rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text}
-  :{pid:p.pid,text:p.text,color:p.color,halo:p.halo,size:+p.size,font:p.font,dot:!!p.dot,grow:false,tf:'none',ls:0,rank:+p.rank||6,text:S.showRanks?(+p.rank||6)+' · '+p.text:p.text};
+const PINL=['my-pins-text','my-pins-icon','my-pins-dot'];
+/* place types: pick one and the label takes the map's own look, hierarchy tier, rank, size and symbol */
+const PT=[
+ {g:'Settlements',k:'capital',label:'Capital city',tier:'major',rank:()=>cityBase(),icon:'capital',sl:'place',minz:3},
+ {g:'Settlements',k:'major',label:'Major city',tier:'major',rank:()=>cityBase()+1,icon:'city',sl:'place',minz:4},
+ {g:'Settlements',k:'city',label:'City',tier:'city',rank:()=>cityBase()+2,icon:'city',sl:'place',minz:5},
+ {g:'Settlements',k:'town',label:'Town',tier:'town',rank:()=>rk('place','town',11),icon:'town',sl:'place',minz:7},
+ {g:'Settlements',k:'village',label:'Village',tier:'minor',rank:()=>rk('place','village',13),icon:'village',sl:'place',minz:10},
+ {g:'Settlements',k:'hamlet',label:'Hamlet',tier:'minor',rank:()=>rk('place','hamlet',16),icon:'hamlet',sl:'place',minz:12},
+ {g:'Settlements',k:'suburb',label:'Suburb / neighborhood',tier:'minor',rank:()=>rk('place','suburb',14),sl:'place',minz:11},
+ {g:'Areas',k:'country',label:'Country',tier:'country',rank:()=>rk('place','country',2),sl:'place',minz:0},
+ {g:'Areas',k:'state',label:'State / province',tier:'region',rank:()=>rk('place','state',5),sl:'place',minz:3},
+ {g:'Areas',k:'island',label:'Island',size:13,font:'italic',rank:()=>14,sl:'place',minz:8},
+ {g:'Areas',k:'region',label:'Region / area',size:12,font:'regular',upper:true,rank:()=>12,sl:'place',minz:6},
+ {g:'Water',k:'ocean',label:'Ocean',tier:'water',rank:()=>rk('water_name','ocean',3),sl:'water_name',minz:0,size:18},
+ {g:'Water',k:'sea',label:'Sea / bay',tier:'water',rank:()=>rk('water_name','sea',5),sl:'water_name',minz:3},
+ {g:'Water',k:'lake',label:'Lake',tier:'water',rank:()=>rk('water_name','lake',12),sl:'water_name',minz:7},
+ {g:'Water',k:'river',label:'River',tier:'water',rank:()=>rk('water_name','river',14),sl:'water_name',minz:10},
+ {g:'Nature',k:'peak',label:'Mountain peak',size:11.5,font:'regular',rank:()=>13,icon:'peak',sl:'mountain_peak',minz:10},
+ {g:'Nature',k:'volcano',label:'Volcano',size:11.5,font:'regular',rank:()=>12,icon:'volcano',sl:'mountain_peak',minz:8},
+ {g:'Nature',k:'park',label:'Park / forest',size:12,font:'regular',rank:()=>15,icon:'park',sl:'park',minz:11},
+ {g:'Transport',k:'airport',label:'Airport',size:12,font:'regular',rank:()=>rk('aerodrome_label',null,13),icon:'airport',sl:'aerodrome_label',minz:9},
+ {g:'Transport',k:'station',label:'Train station',size:11.5,font:'regular',rank:()=>15,icon:'station',sl:'poi',minz:12},
+ {g:'Transport',k:'port',label:'Port / harbor',size:11.5,font:'regular',rank:()=>15,icon:'port',sl:'poi',minz:11},
+ {g:'Landmarks',k:'landmark',label:'Landmark / monument',size:11.5,font:'regular',rank:()=>15,icon:'landmark',sl:'poi',minz:13},
+ {g:'Landmarks',k:'museum',label:'Museum',size:11.5,font:'regular',rank:()=>15,icon:'museum',sl:'poi',minz:14},
+ {g:'Landmarks',k:'castle',label:'Castle',size:11.5,font:'regular',rank:()=>15,icon:'castle',sl:'poi',minz:13},
+ {g:'Landmarks',k:'lighthouse',label:'Lighthouse',size:11.5,font:'regular',rank:()=>15,icon:'lighthouse',sl:'poi',minz:13},
+ {g:'Landmarks',k:'stadium',label:'Stadium',size:11.5,font:'regular',rank:()=>15,icon:'stadium',sl:'poi',minz:13},
+ {g:'Landmarks',k:'university',label:'School / university',size:11.5,font:'regular',rank:()=>15,icon:'university',sl:'poi',minz:14},
+ {g:'Landmarks',k:'hospital',label:'Hospital',size:11.5,font:'regular',rank:()=>15,icon:'hospital',sl:'poi',minz:14},
+];
+const PTK=Object.fromEntries(PT.map(t=>[t.k,t]));
+const TIER_PT={country:'country',region:'state',major:'major',city:'city',town:'town',minor:'village',water:'lake'};
+function rk(sl,cls,fb){const c=rankCfg(sl),v=cls&&c.map[cls]!=null?c.map[cls]:(c.base||c.def);return typeof v==='number'?v:Array.isArray(v)?v[0]:fb}
+const ptOf=p=>p.type&&PTK[p.type]||null;
+const ptRank=t=>{try{return Math.round(t.rank())}catch(e){return 15}};
+// symbols, drawn here so they work on every base map (glyphs from Material icons, Apache 2.0)
+const IC={
+ airport:['b','#5a67b8','M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'],
+ station:['b','#3c74c4','M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h12v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'],
+ port:['b','#2f6f9f','M17 15l1.55 1.55c-.96 1.69-3.33 3.04-5.55 3.37V11h3V9h-3V7.82C14.16 7.4 15 6.3 15 5c0-1.65-1.35-3-3-3S9 3.35 9 5c0 1.3.84 2.4 2 2.82V9H8v2h3v8.92c-2.22-.33-4.59-1.68-5.55-3.37L7 15l-4-3v3c0 3.88 4.92 7 9 7s9-3.12 9-7v-3l-4 3zM12 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1z'],
+ park:['b','#3f8a3a','M17 12h2L12 2 5.05 12H7l-3.9 6h6.92v4h3.96v-4H21z'],
+ landmark:['b','#8a6a3b','M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'],
+ museum:['b','#8a6a3b','M22 11V9L12 2 2 9v2h2v9H2v2h20v-2h-2v-9h2zm-6 7h-2v-4l-2 3-2-3v4H8v-7h2l2 3 2-3h2v7z'],
+ castle:['b','#8a6a3b','M21 9v2h-2V3h-2v2h-2V3h-2v2h-2V3H9v2H7V3H5v8H3V9H1v12h9v-3c0-1.1.9-2 2-2s2 .9 2 2v3h9V9h-2zm-10 3H9V9h2v3zm4 0h-2V9h2v3z'],
+ lighthouse:['b','#8a6a3b','M12 1 15 4H9zM9 5h6v3H9zM9.6 9h4.8l1.6 13H8z'],
+ stadium:['b','#8a6a3b','M12 6C6.5 6 2 7.8 2 10v4c0 2.2 4.5 4 10 4s10-1.8 10-4v-4c0-2.2-4.5-4-10-4zm0 2c4.4 0 8 1.3 8 2s-3.6 2-8 2-8-1.3-8-2 3.6-2 8-2z'],
+ university:['b','#a8661f','M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3 1 9l11 6 9-4.91V17h2V9L12 3z'],
+ hospital:['b','#d03b3b','M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z'],
+ peak:['t','#8b5a2b'],volcano:['t','#b5442a'],
+ capital:['s',13],city:['s',11],town:['s',9],village:['s',7],hamlet:['s',5.5]
+};
+const ICON_HALF={b:9,t:6,s:0}; // how far the text sits above the point
+function iconCanvas(id){
+ const [kind,a,path]=IC[id],R=2,w=kind==='b'?18:kind==='t'?15:Math.ceil(a),h=kind==='t'?13:w;
+ const cv=document.createElement('canvas');cv.width=w*R;cv.height=h*R;const c=cv.getContext('2d');c.scale(R,R);
+ const dot=(r,fill,stroke,sw)=>{c.beginPath();c.arc(w/2,h/2,r,0,7);c.fillStyle=fill;c.fill();if(stroke){c.lineWidth=sw;c.strokeStyle=stroke;c.stroke()}};
+ if(kind==='b'){dot(8.2,a,'#fff',1.4);c.translate(3.6,3.6);c.scale(10.8/24,10.8/24);c.fillStyle='#fff';c.fill(new Path2D(path))}
+ else if(kind==='t'){c.beginPath();if(id==='volcano'){c.moveTo(1.5,12);c.lineTo(5.5,4);c.lineTo(9.5,4);c.lineTo(13.5,12)}else{c.moveTo(1.5,12);c.lineTo(7.5,1.5);c.lineTo(13.5,12)}c.closePath();
+  c.fillStyle=a;c.fill();c.lineWidth=1.4;c.strokeStyle='#fff';c.stroke();if(id==='volcano'){c.fillStyle='#e8762c';c.beginPath();c.arc(7.5,3,1.6,0,7);c.fill()}}
+ else{const r=a/2;
+  if(id==='capital'){dot(r-0.8,'#fff','#222',1.5);dot(r-3.6,'#222')}
+  else if(id==='city'){dot(r-0.8,'#fff','#222',1.5);dot(1.6,'#222')}
+  else if(id==='town'){dot(r-0.7,'#2b2b2b','#fff',1.2)}
+  else dot(r-0.7,'#444','#fff',1.1)}
+ return cv;
 }
-const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:+(p.minz||0),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
+const ICON_URL={};
+function iconURL(id){return ICON_URL[id]||(ICON_URL[id]=iconCanvas(id).toDataURL())}
+function addPinIcons(){for(const id of Object.keys(IC)){const n='pt-'+id;if(map.hasImage(n))continue;const cv=iconCanvas(id);map.addImage(n,cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{pixelRatio:2})}}
+function lightMap(){const bgL=colLum(((Object.values(ORIG).find(x=>x.type==='background')||{}).paint||{})['background-color']);return bgL==null||bgL>0.6}
+function styleText(sl,prop,fb){const L=Object.values(ORIG).find(l=>l.type==='symbol'&&l['source-layer']===sl&&typeof(l.paint||{})[prop]==='string');return L?L.paint[prop]:fb}
+function autoCol(t){ // the colours the map itself uses for this kind of label
+ if(isSat())return{color:'#ffffff',halo:'rgba(0,0,0,0.8)'};
+ const tier=t.tier&&tierOf(t.tier),lt=lightMap();let color;
+ if(tier&&tier.color)color=tier.color;
+ else if(t.sl==='place'&&S.colors.labels)color=S.colors.labels;
+ else if(tier&&TIER_SHADE[tier.k]&&S.tierShade!==false&&lt&&!S.colors.labels)color=TIER_SHADE[tier.k];
+ else color=styleText(t.sl,'text-color',styleText('place','text-color',lt?'#333333':'#e8e8e8'));
+ return{color,halo:styleText(t.sl,'text-halo-color',lt?'#ffffff':'#000000')};
+}
+const OB_MAX=30;
+function pinProps(p){
+ const ty=ptOf(p),tk=ty?ty.tier:p.tier,t=tk&&tierOf(tk),rank=+p.rank||(ty?ptRank(ty):6),ac=ty?autoCol(ty):null;
+ const color=(ty?p.color||ac.color:t&&t.color||p.color),halo=ty?p.halo||ac.halo:p.halo;
+ let size,font,upper;
+ if(t){size=(SETTLE.includes(t.k)&&S.rankPx&&+S.rankPx[rank])||+((ty&&ty.size||t.size)*rankFacJS(t.k,rank)).toFixed(2);font=t.font;upper=t.upper}
+ else if(ty){size=ty.size;font=ty.font;upper=!!ty.upper}
+ else{size=+p.size;font=p.font;upper=false}
+ const icon=ty&&ty.icon&&p.dot!==false?'pt-'+ty.icon:'';
+ const half=icon?(IC[ty.icon][0]==='s'?IC[ty.icon][1]/2:ICON_HALF[IC[ty.icon][0]]):(!ty||!ty.icon)&&p.dot&&!ty?7:0;
+ const ob=half?Math.min(OB_MAX,Math.max(1,Math.round((half+2)/size*10))):0;
+ return{pid:p.pid,color,halo,size,font,dot:!icon&&!ty&&!!p.dot,icon,ob,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
+}
+const pinMinz=p=>p.minz===''||p.minz==null?((ptOf(p)||{}).minz||0):+p.minz;
+const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:pinMinz(p),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
 function addPinLayers(){
+ addPinIcons();
  map.addSource('my-pins',{type:'geojson',data:pinGeo()});
  map.addLayer({id:'my-pins-dot',type:'circle',source:'my-pins',filter:['==',['get','dot'],true],paint:{'circle-radius':5,'circle-color':['get','color'],'circle-stroke-width':2,'circle-stroke-color':['get','halo']}});
+ map.addLayer({id:'my-pins-icon',type:'symbol',source:'my-pins',filter:['!=',['get','icon'],''],layout:{'icon-image':['get','icon'],'icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['get','rank']}});
+ const obs=[];for(let i=1;i<=OB_MAX;i++)obs.push(i,['literal',[0,-i/10]]);
  map.addLayer({id:'my-pins-text',type:'symbol',source:'my-pins',layout:{
   'text-field':['get','text'],'text-size':['interpolate',['linear'],['zoom'],3,['*',['get','size'],['case',['get','grow'],0.75,1]],12,['*',['get','size'],['case',['get','grow'],1.15,1]]],'text-transform':['get','tf'],'text-letter-spacing':['get','ls'],'text-max-width':14,'text-allow-overlap':true,'text-ignore-placement':true,
   'text-font':['case',['==',['get','font'],'bold'],['literal',['Noto Sans Bold']],['==',['get','font'],'italic'],['literal',['Noto Sans Italic']],['literal',['Noto Sans Regular']]],
-  'symbol-sort-key':['get','rank'],'text-anchor':['case',['get','dot'],'bottom','center'],'text-offset':['case',['get','dot'],['literal',[0,-0.5]],['literal',[0,0]]]},
+  'symbol-sort-key':['get','rank'],'text-anchor':['case',['>',['get','ob'],0],'bottom','center'],'text-offset':['match',['get','ob'],...obs,['literal',[0,0]]]},
   paint:{'text-color':['get','color'],'text-halo-color':['get','halo'],'text-halo-width':1.6}});
 }
 const updatePins=()=>{const s=map.getSource('my-pins');if(s)s.setData(pinGeo())};
@@ -752,30 +848,63 @@ function modeAction(a){
  if(a==='u'){S.units=S.units==='km'?'mi':'km';save();updMode();return}
 }
 function addPin(ll){
- const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:[ll.lng,ll.lat],text:'New label',color:'#1d3557',halo:'#ffffff',size:16,font:'bold',dot:true};
+ const type=PTK[S.lastPinType]?S.lastPinType:'town';
+ const p={pid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),c:[ll.lng,ll.lat],text:'New label',type,dot:true};
  S.pins.push(p);setMode(null);updatePins();save();renderLists();openPin(p.pid);
 }
+function toHex(c){const x=document.createElement('canvas').getContext('2d');x.fillStyle='#000';x.fillStyle=c;const v=x.fillStyle;
+ if(v[0]==='#')return v;const m=v.match(/[\d.]+/g);return m?'#'+m.slice(0,3).map(n=>(+n|0).toString(16).padStart(2,'0')).join(''):'#000000'}
 function openPin(pid){
  const p=S.pins.find(x=>x.pid===pid);if(!p)return;
+ const groups=[...new Set(PT.map(t=>t.g))].map(g=>`<optgroup label="${g}">${PT.filter(t=>t.g===g).map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
  ed.innerHTML=`<div class="card"><div class="cardh"><b>Your label</b><button class="x" id="edx" aria-label="Close">×</button></div>
+ <label>Place type<span class="ptsel"><img id="pti" alt="" hidden><select id="ptype">${groups}<option value="">Custom (choose size &amp; font)</option></select></span></label>
+ <p class="muted" id="ptinfo"></p>
  <label>Text<textarea id="pt" rows="2">${esc(p.text)}</textarea></label>
- <div class="row"><span class="muted">Text color</span><input type="color" id="pc" value="${esc(p.color)}"></div>
- <div class="row"><span class="muted">Outline color</span><input type="color" id="ph" value="${esc(p.halo)}"></div>
- <label>Hierarchy tier<select id="ptier"><option value="">Custom size &amp; font</option>${S.tiers.map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}</select></label>
- <div id="pcustom"><label>Size <output id="pso">${p.size}px</output><input type="range" id="ps" min="8" max="48" step="1" value="${p.size}"></label>
+ <div class="row"><span class="muted">Text color</span><span class="pcol"><button id="pcr" class="lnk" hidden>Match map</button><input type="color" id="pc"></span></div>
+ <div class="row"><span class="muted">Outline color</span><span class="pcol"><button id="phr" class="lnk" hidden>Match map</button><input type="color" id="ph"></span></div>
+ <div id="pcustom"><label>Size <output id="pso">${p.size||16}px</output><input type="range" id="ps" min="8" max="48" step="1" value="${p.size||16}"></label>
  <label>Font<select id="pf"><option value="regular">Regular</option><option value="bold">Bold</option><option value="italic">Italic</option></select></label></div>
- <label>Rank (1 = most important)<input type="number" id="prank" min="1" max="20" step="1" value="${p.rank||''}" placeholder="Automatic: 6"></label>
- <label class="chk"><input type="checkbox" id="pd" ${p.dot?'checked':''}> Show a dot under it</label>
- <div class="two"><label>Show from zoom<input type="number" id="pmin" min="0" max="22" step="1" value="${p.minz||''}" placeholder="0"></label>
+ <label>Rank (1 = most important)<input type="number" id="prank" min="1" max="20" step="1" value="${p.rank||''}"></label>
+ <label class="chk"><input type="checkbox" id="pd" ${p.dot!==false&&(p.dot||p.type)?'checked':''}> <span id="pdl">Show a dot under it</span></label>
+ <div class="two"><label>Show from zoom<input type="number" id="pmin" min="0" max="22" step="1" value="${p.minz===''||p.minz==null?'':p.minz}"></label>
  <label>Hide above zoom<input type="number" id="pmax" min="0" max="22" step="1" value="${p.maxz??''}" placeholder="never"></label></div>
  <p class="muted">Drag the label on the map to move it. Now at zoom ${Math.floor(map.getZoom())}.</p>
  <div class="btns"><button id="pok" class="pri">Done</button><button id="pdel" class="danger">Delete</button></div></div>`;
- $('#pf').value=p.font;$('#ptier').value=p.tier||'';$('#pcustom').hidden=!!p.tier;
- const upd=()=>{p.tier=$('#ptier').value;$('#pcustom').hidden=!!p.tier;p.text=$('#pt').value;p.color=$('#pc').value;p.halo=$('#ph').value;p.size=+$('#ps').value;p.font=$('#pf').value;p.dot=$('#pd').checked;p.rank=(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#prank').value);p.minz=$('#pmin').value===''?0:Math.min(22,Math.max(0,Math.round(+$('#pmin').value)));p.maxz=$('#pmax').value===''?null:Math.min(22,Math.max(0,Math.round(+$('#pmax').value)));$('#pso').textContent=p.size+'px';updatePins();save();renderLists()};
- ['#pt','#pc','#ph','#ps','#pf','#pd','#ptier','#prank','#pmin','#pmax'].forEach(s=>{$(s).oninput=upd;$(s).onchange=upd});
+ const typeVal=()=>p.type||(p.tier&&TIER_PT[p.tier])||'';
+ $('#ptype').value=typeVal();$('#pf').value=p.font||'bold';
+ const refresh=()=>{ // show what the type sets, without storing it
+  const ty=ptOf(p),pr=pinProps(p),hasIcon=ty&&ty.icon;
+  $('#pcustom').hidden=!!(ty||p.tier);
+  $('#pti').hidden=!hasIcon;if(hasIcon)$('#pti').src=iconURL(ty.icon);
+  $('#ptinfo').textContent=ty?`${ty.tier?'Tier: '+((tierOf(ty.tier)||{}).label||ty.tier)+' · ':''}rank ${pr.rank} · ${+pr.size.toFixed(1)}px ${pr.font}${pr.tf==='uppercase'?', capitals':''} · shows from zoom ${pinMinz(p)}`:p.tier?'Tier: '+((tierOf(p.tier)||{}).label||p.tier):'';
+  $('#pc').value=toHex(pr.color);$('#ph').value=toHex(pr.halo);
+  $('#pcr').hidden=!(ty&&p.color);$('#phr').hidden=!(ty&&p.halo);
+  $('#prank').placeholder='Auto: '+(ty?ptRank(ty):6);$('#pmin').placeholder=ty?'Auto: '+ty.minz:'0';
+  $('#pdl').textContent=hasIcon?'Show the place symbol':'Show a dot under it';
+  $('#pd').closest('label').hidden=!!(ty&&!hasIcon);
+ };
+ const commitP=()=>{updatePins();save();renderLists();refresh()};
+ $('#ptype').onchange=e=>{
+  const v=e.target.value;
+  if(v){p.type=v;delete p.tier;p.color=null;p.halo=null;if(p.dot==null)p.dot=true;S.lastPinType=v}
+  else{const pr=pinProps(p);p.size=Math.round(pr.size);p.font=pr.font;p.color=toHex(pr.color);p.halo=toHex(pr.halo);p.dot=pinProps(p).icon!==''||!!p.dot;delete p.type;delete p.tier;$('#pf').value=p.font;$('#ps').value=p.size;$('#pso').textContent=p.size+'px'}
+  commitP();
+ };
+ $('#pt').oninput=()=>{p.text=$('#pt').value;updatePins();save();renderLists()};
+ $('#pc').oninput=()=>{p.color=$('#pc').value;updatePins();save();$('#pcr').hidden=!ptOf(p)};$('#pc').onchange=commitP;
+ $('#ph').oninput=()=>{p.halo=$('#ph').value;updatePins();save();$('#phr').hidden=!ptOf(p)};$('#ph').onchange=commitP;
+ $('#pcr').onclick=()=>{p.color=null;commitP()};$('#phr').onclick=()=>{p.halo=null;commitP()};
+ $('#ps').oninput=()=>{p.size=+$('#ps').value;$('#pso').textContent=p.size+'px';updatePins();save()};
+ $('#pf').onchange=()=>{p.font=$('#pf').value;commitP()};
+ $('#pd').onchange=()=>{p.dot=$('#pd').checked;commitP()};
+ const num=(id,lo,hi)=>{const v=$(id).value;return v===''?'':Math.min(hi,Math.max(lo,Math.round(+v)))};
+ $('#prank').oninput=()=>{p.rank=num('#prank',1,20);if(p.rank==='')p.rank='';updatePins();save();refresh()};
+ $('#pmin').oninput=()=>{p.minz=num('#pmin',0,22);updatePins();save();refresh()};
+ $('#pmax').oninput=()=>{const v=num('#pmax',0,22);p.maxz=v===''?null:v;updatePins();save()};
  $('#edx').onclick=closeEd;$('#pok').onclick=closeEd;
  $('#pdel').onclick=()=>{S.pins=S.pins.filter(x=>x!==p);updatePins();save();renderLists();closeEd()};
- $('#pt').select();
+ refresh();$('#pt').select();
  if(innerWidth<=700)$('#side').classList.remove('min');
 }
 
@@ -788,9 +917,9 @@ function renderLists(){
  $('#rules').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.g];map.flyTo({center:r.at,zoom:Math.max(map.getZoom(),r.scope==='all'?5:10)})});
  $('#rules').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.rules.splice(+b.dataset.d,1);commit()});
  $('#npins').textContent=S.pins.length?`(${S.pins.length})`:'';
- $('#pins').innerHTML=S.pins.map((p,i)=>`<li><span class="t" data-e="${i}" style="color:${esc(p.color)}">${esc(p.text||'(empty)')}</span><button data-g="${i}">Go</button></li>`).join('');
+ $('#pins').innerHTML=S.pins.map((p,i)=>{const ty=ptOf(p);return`<li><span class="t" data-e="${i}">${ty&&ty.icon?`<img src="${iconURL(ty.icon)}" alt="" style="width:14px;height:14px;vertical-align:-2px;margin-right:5px">`:''}${esc(p.text||'(empty)')}<small>${esc(ty?ty.label:p.tier?((tierOf(p.tier)||{}).label||''):'Custom')}</small></span><button data-g="${i}">Go</button></li>`}).join('');
  $('#pins').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openPin(S.pins[b.dataset.e].pid));
- $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8,p.minz||0)});openPin(p.pid)});
+ $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8,pinMinz(p))});openPin(p.pid)});
  renderShapes();renderPlaces();
 }
 function renderColors(){
