@@ -578,6 +578,74 @@ const PT=[
  {g:'Landmarks',k:'university',label:'School / university',size:11.5,font:'regular',rank:()=>15,icon:'university',sl:'poi',minz:14},
  {g:'Landmarks',k:'hospital',label:'Hospital',size:11.5,font:'regular',rank:()=>15,icon:'hospital',sl:'poi',minz:14},
 ];
+// more types: [group, key, label, base-map class (also its icon), rank, shows-from zoom]
+const POI_TYPES=[
+ ['Transport','airfield','Airfield / airstrip','airfield',14,11],['Transport','heliport','Heliport','heliport',15,14],
+ ['Transport','metro','Subway / metro station','railway_metro',15,13],['Transport','tram','Tram / light rail stop','railway_light',16,14],
+ ['Transport','bus','Bus station / stop','bus',16,14],['Transport','ferry','Ferry terminal','ferry',15,12],['Transport','aerialway','Cable car / ski lift','aerialway',16,14],
+ ['Transport','parking','Parking','parking',17,15],['Transport','parking_garage','Parking garage','parking_garage',17,15],['Transport','fuel','Gas station','fuel',16,15],
+ ['Transport','car','Car rental / dealer','car',17,16],['Transport','bicycle_rental','Bike rental','bicycle_rental',17,16],['Transport','bicycle','Bike shop','bicycle',17,16],
+ ['Transport','entrance','Entrance','entrance',18,16],['Transport','rocket','Spaceport / launch site','rocket',13,10],
+ ['Landmarks','attraction','Attraction','attraction',14,13],['Landmarks','monument','Monument / memorial','monument',15,14],['Landmarks','art_gallery','Art gallery','art_gallery',15,15],
+ ['Landmarks','theatre','Theater','theatre',15,15],['Landmarks','cinema','Cinema','cinema',16,15],['Landmarks','music','Music venue','music',16,15],
+ ['Landmarks','zoo','Zoo','zoo',14,13],['Landmarks','aquarium','Aquarium','aquarium',14,14],['Landmarks','amusement_park','Amusement / theme park','amusement_park',14,13],
+ ['Landmarks','town_hall','Town / city hall','town_hall',14,14],['Landmarks','embassy','Embassy','embassy',16,15],['Landmarks','information','Tourist information','information',16,15],
+ ['Landmarks','cemetery','Cemetery','cemetery',16,14],['Landmarks','building','Building','building',16,15],
+ ['Religion','place_of_worship','Place of worship','place_of_worship',15,15],['Religion','church','Church / cathedral','religious_christian',15,15],
+ ['Religion','synagogue','Synagogue','religious_jewish',15,15],['Religion','mosque','Mosque','religious_muslim',15,15],
+ ['Education & services','school','School','school',15,15],['Education & services','college','College','college',14,14],['Education & services','library','Library','library',15,15],
+ ['Education & services','post','Post office','post',16,15],['Education & services','police','Police station','police',15,15],['Education & services','fire_station','Fire station','fire_station',15,15],
+ ['Education & services','prison','Prison','prison',15,14],['Education & services','bank','Bank','bank',17,16],['Education & services','toilets','Toilets','toilets',18,16],
+ ['Education & services','telephone','Telephone','telephone',18,17],['Education & services','drinking_water','Drinking water','drinking_water',18,16],['Education & services','ranger_station','Ranger station','ranger_station',16,14],
+ ['Health','doctors','Doctor / clinic','doctors',16,15],['Health','dentist','Dentist','dentist',17,16],['Health','pharmacy','Pharmacy','pharmacy',16,16],['Health','veterinary','Veterinarian','veterinary',17,16],
+ ['Food & drink','restaurant','Restaurant','restaurant',16,16],['Food & drink','cafe','Café','cafe',16,16],['Food & drink','fast_food','Fast food','fast_food',17,16],['Food & drink','bar','Bar','bar',16,16],
+ ['Food & drink','pub','Pub / brewery','beer',16,16],['Food & drink','ice_cream','Ice cream','ice_cream',17,16],['Food & drink','sushi','Sushi','sushi',17,16],['Food & drink','bakery','Bakery','bakery',17,16],
+ ['Shopping','shop','Shop','shop',17,16],['Shopping','grocery','Grocery / supermarket','grocery',16,16],['Shopping','commercial','Mall / shopping center','commercial',15,14],
+ ['Shopping','clothing_store','Clothing store','clothing_store',17,16],['Shopping','alcohol_shop','Liquor store','alcohol_shop',17,16],['Shopping','butcher','Butcher','butcher',17,16],
+ ['Shopping','florist','Florist','florist',17,16],['Shopping','furniture','Furniture store','furniture',17,16],['Shopping','gift','Gift shop','gift',17,16],
+ ['Shopping','hairdresser','Hairdresser','hairdresser',17,16],['Shopping','laundry','Laundry','laundry',17,16],
+ ['Lodging & leisure','lodging','Hotel / lodging','lodging',15,15],['Lodging & leisure','campsite','Campsite','campsite',15,13],['Lodging & leisure','shelter','Shelter / hut','shelter',16,14],
+ ['Lodging & leisure','picnic_site','Picnic site','picnic_site',17,15],['Lodging & leisure','playground','Playground','playground',17,16],['Lodging & leisure','dog_park','Dog park','dog_park',17,16],
+ ['Lodging & leisure','garden','Garden','garden',15,14],['Lodging & leisure','golf','Golf course','golf',15,13],['Lodging & leisure','swimming','Swimming pool / beach','swimming',16,15],
+ ['Sports','pitch','Sports field','pitch',16,15],['Sports','soccer','Soccer field','soccer',16,15],['Sports','american_football','Football field','american_football',16,15],
+ ['Sports','baseball','Baseball field','baseball',16,15],['Sports','basketball','Basketball court','basketball',16,16],['Sports','tennis','Tennis court','tennis',17,16],
+ ['Sports','cricket','Cricket ground','cricket',16,15],['Sports','skiing','Ski area','skiing',14,12],
+ ['Nature','wetland','Wetland / marsh','wetland',15,13],['Nature','dam','Dam','dam',15,13],['Nature','spring','Spring / water point','water',17,15],
+ ['Industry','industry','Factory / industrial','industry',16,14],['Industry','warehouse','Warehouse','warehouse',17,15],['Industry','danger','Hazard','danger',17,15],
+];
+for(const [g,k,label,cls,rank,minz] of POI_TYPES)if(!PT.some(t=>t.k===k))PT.push({g,k,label,size:11.5,font:'regular',rank:()=>rank,sl:'poi',minz,poi:cls});
+// more places, areas, water and landforms (text-only, like the map's own)
+for(const [g,k,label,o] of [
+ ['Settlements','quarter','Quarter / district',{tier:'minor',rank:()=>rk('place','quarter',14),cls:'quarter',minz:12}],
+ ['Settlements','neighbourhood','Neighborhood',{tier:'minor',rank:()=>rk('place','neighbourhood',16),cls:'neighbourhood',minz:13}],
+ ['Settlements','locality','Locality / named place',{tier:'minor',rank:()=>rk('place','locality',16),cls:'locality',minz:13}],
+ ['Settlements','isolated','Farm / isolated house',{tier:'minor',rank:()=>rk('place','isolated_dwelling',17),cls:'isolated_dwelling',minz:14}],
+ ['Areas','continent','Continent',{size:20,font:'bold',upper:true,rank:()=>1,cls:'continent',minz:0}],
+ ['Areas','province','Province / territory',{tier:'region',rank:()=>rk('place','province',5),cls:'province',minz:3}],
+ ['Areas','county','County / district',{size:11.5,font:'regular',upper:true,rank:()=>8,cls:'county',minz:6}],
+ ['Areas','municipality','Municipality',{size:11,font:'regular',rank:()=>10,cls:'municipality',minz:8}],
+ ['Areas','archipelago','Archipelago / island group',{size:14,font:'italic',rank:()=>9,cls:'archipelago',minz:5}],
+ ['Areas','islet','Islet / small island',{size:11,font:'italic',rank:()=>16,cls:'islet',minz:12}],
+ ['Landforms','range','Mountain range',{size:13,font:'italic',upper:true,rank:()=>8,cls:'region',minz:5}],
+ ['Landforms','valley','Valley',{size:12,font:'italic',rank:()=>12,cls:'valley',minz:9}],
+ ['Landforms','desert','Desert',{size:14,font:'italic',upper:true,rank:()=>7,cls:'desert',minz:4}],
+ ['Landforms','forest','Forest / woods',{size:12,font:'italic',rank:()=>13,cls:'forest',minz:9}],
+ ['Landforms','plain','Plain / plateau',{size:13,font:'italic',upper:true,rank:()=>9,cls:'plateau',minz:5}],
+ ['Landforms','peninsula','Peninsula',{size:13,font:'italic',rank:()=>9,cls:'peninsula',minz:6}],
+ ['Landforms','cape','Cape / point',{size:11,font:'italic',rank:()=>14,cls:'cape',minz:10}],
+ ['Landforms','beach','Beach',{size:11,font:'italic',rank:()=>15,cls:'beach',minz:13}],
+ ['Landforms','glacier','Glacier',{size:11.5,font:'italic',rank:()=>13,cls:'glacier',minz:10}],
+ ['Landforms','canyon','Canyon / gorge',{size:12,font:'italic',rank:()=>12,cls:'gorge',minz:9}],
+]){if(!PT.some(t=>t.k===k))PT.push({g,k,label,sl:'place',...o,like:['place',{class:o.cls,rank:10}]})}
+for(const [k,label,cls,rank,minz] of [['bay','Bay','bay',12,8],['strait','Strait / channel','strait',12,7],['lagoon','Lagoon','lagoon',13,9],['reservoir','Reservoir','reservoir',13,9],
+ ['canal','Canal','canal',15,12],['stream','Stream / creek','stream',16,13],['waterfall','Waterfall','waterfall',15,13]])
+ if(!PT.some(t=>t.k===k))PT.push({g:'Water',k,label,tier:'water',rank:()=>rk('water_name',cls,rank),sl:'water_name',minz,like:['water_name',{class:cls}]});
+for(const [k,label,cls,rank,minz,icon] of [['saddle','Mountain pass / saddle','saddle',15,12,'mountain'],['ridge','Ridge','ridge',15,12,''],['cliff','Cliff','cliff',16,13,'']])
+ if(!PT.some(t=>t.k===k))PT.push({g:'Nature',k,label,size:11.5,font:'regular',rank:()=>rank,sl:'mountain_peak',minz,like:['mountain_peak',{class:cls,rank:1},icon]});
+for(const [k,label,cls,rank,minz] of [['road','Road / street name','minor',17,14],['highway','Highway name','motorway',12,9],['trail','Trail / path name','path',17,14]])
+ if(!PT.some(t=>t.k===k))PT.push({g:'Roads',k,label,size:11,font:'regular',rank:()=>rank,sl:'transportation_name',minz,like:['transportation_name',{class:cls}]});
+// the order groups appear in
+const PT_GROUPS=['Settlements','Areas','Water','Landforms','Nature','Transport','Roads','Landmarks','Religion','Education & services','Health','Food & drink','Shopping','Lodging & leisure','Sports','Industry'];
 const PTK=Object.fromEntries(PT.map(t=>[t.k,t]));
 // the base-map feature each type imitates: [source layer, feature properties, fallback POI class]
 const PT_LIKE={capital:['place',{class:'city',capital:2,rank:2}],major:['place',{class:'city',rank:3}],city:['place',{class:'city',rank:6}],
@@ -681,11 +749,11 @@ function buildTemplates(){
  TPL={byType:{},list:[]};const key={};
  const slot=(id,layout,paint)=>{if(key[id]==null){if(TPL.list.length>=TPL_N)return null;key[id]=TPL.list.length;TPL.list.push({id,layout,paint})}return key[id]};
  for(const t of PT){
-  const [sl,P,poi]=PT_LIKE[t.k]||[];if(!sl)continue;
+  const [sl,P,poi]=PT_LIKE[t.k]||t.like||(t.poi?['poi',{class:t.poi,subclass:t.poi,rank:1},t.poi]:[]);if(!sl)continue;
   let L=likeLayer(sl,P),props=P;
   if(!L&&(poi||sl==='poi')){props={class:poi||P.class,subclass:poi||P.subclass,rank:1};L=likeLayer('poi',props)}
   if(L){const k=slot(L.id,L.layout||{},L.paint||{});if(k!=null)TPL.byType[t.k]={slot:k,props}}
-  else if(t.icon||poi){ // this base map has no such labels: use the map's sprite icon (or our own), POI-style with the name underneath
+  else if((t.icon||poi)&&(map.getStyle().sprite||t.icon)){ // this base map has no such labels: use the map's sprite icon (or our own), POI-style with the name underneath
    const sp=poi||P.class,img=map.getStyle().sprite?sp:'pt-'+t.icon; // every base map here shares one sprite with these icons
    const k=slot('fallback',{'icon-image':['get','fic'],'text-anchor':'top','text-offset':[0,0.6]},{});if(k!=null)TPL.byType[t.k]={slot:k,props:{fic:img}};
   }
@@ -935,9 +1003,9 @@ function toHex(c){const x=document.createElement('canvas').getContext('2d');x.fi
  if(v[0]==='#')return v;const m=v.match(/[\d.]+/g);return m?'#'+m.slice(0,3).map(n=>(+n|0).toString(16).padStart(2,'0')).join(''):'#000000'}
 function openPin(pid){
  const p=S.pins.find(x=>x.pid===pid);if(!p)return;
- const groups=[...new Set(PT.map(t=>t.g))].map(g=>`<optgroup label="${g}">${PT.filter(t=>t.g===g).map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
+ const groups=[...new Set([...PT_GROUPS,...PT.map(t=>t.g)])].filter(g=>PT.some(t=>t.g===g)).map(g=>`<optgroup label="${g}">${PT.filter(t=>t.g===g).map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
  ed.innerHTML=`<div class="card"><div class="cardh"><b>Your label</b><button class="x" id="edx" aria-label="Close">×</button></div>
- <label>Place type<span class="ptsel"><img id="pti" alt="" hidden><select id="ptype">${groups}<option value="">Custom (choose size &amp; font)</option></select></span></label>
+ <label>Place type<input id="ptq" type="search" placeholder="Search ${PT.length} types… (museum, bay, pass)" autocomplete="off" style="margin-bottom:4px"><span class="ptsel"><img id="pti" alt="" hidden><select id="ptype">${groups}<option value="">Custom (choose size &amp; font)</option></select></span></label>
  <p class="muted" id="ptinfo"></p>
  <label>Text<textarea id="pt" rows="2">${esc(p.text)}</textarea></label>
  <div class="row"><span class="muted">Text color</span><span class="pcol"><button id="pcr" class="lnk" hidden>Match map</button><input type="color" id="pc"></span></div>
@@ -951,7 +1019,14 @@ function openPin(pid){
  <p class="muted">Drag the label on the map to move it. Now at zoom ${Math.floor(map.getZoom())}.</p>
  <div class="btns"><button id="pok" class="pri">Done</button><button id="pdel" class="danger">Delete</button></div></div>`;
  const typeVal=()=>p.type||(p.tier&&TIER_PT[p.tier])||'';
- $('#ptype').value=typeVal();$('#pf').value=p.font||'bold';
+ $('#ptype').value=typeVal();
+ const allOpts=$('#ptype').innerHTML;
+ $('#ptq').oninput=e=>{const q=e.target.value.trim().toLowerCase(),sel=$('#ptype'),cur=sel.value;sel.innerHTML=allOpts;
+  if(q){sel.querySelectorAll('option').forEach(o=>{if(o.value&&!(o.textContent.toLowerCase().includes(q)||o.closest('optgroup').label.toLowerCase().includes(q))&&o.value!==cur)o.remove()});sel.querySelectorAll('optgroup').forEach(g=>{if(!g.children.length)g.remove()})}
+  sel.value=cur;
+  const first=[...sel.querySelectorAll('option')].find(o=>o.value&&o.value!==cur&&o.textContent.toLowerCase().includes(q));
+  if(q&&first){sel.size=Math.min(8,sel.options.length)}else sel.removeAttribute('size');};
+ $('#ptq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const o=[...$('#ptype').options].find(o=>o.value&&o.value!==typeVal())||[...$('#ptype').options].find(o=>o.value);if(o){$('#ptype').value=o.value;$('#ptype').dispatchEvent(new Event('change'))}$('#ptq').value='';$('#ptq').dispatchEvent(new Event('input'))}};$('#pf').value=p.font||'bold';
  const refresh=()=>{ // show what the type sets, without storing it
   const ty=ptOf(p),pr=pinProps(p),hasIcon=ty&&!!typeIconURL(ty.k);
   $('#pcustom').hidden=!!(ty||p.tier);
@@ -965,7 +1040,7 @@ function openPin(pid){
  };
  const commitP=()=>{updatePins();save();renderLists();refresh()};
  $('#ptype').onchange=e=>{
-  const v=e.target.value;
+  const v=e.target.value;if($('#ptq').value){$('#ptq').value='';$('#ptype').innerHTML=allOpts;$('#ptype').removeAttribute('size');$('#ptype').value=v}
   if(v){p.type=v;delete p.tier;p.color=null;p.halo=null;if(p.dot==null)p.dot=true;S.lastPinType=v}
   else{const pr=pinProps(p);p.size=Math.round(pr.size);p.font=pr.font;p.color=toHex(pr.color);p.halo=toHex(pr.halo);p.dot=pinProps(p).icon!==''||!!p.dot;delete p.type;delete p.tier;$('#pf').value=p.font;$('#ps').value=p.size;$('#pso').textContent=p.size+'px'}
   commitP();
