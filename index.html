@@ -103,7 +103,9 @@ li button{padding:3px 8px;font-size:12px}
 #tools button{background:var(--bg);box-shadow:0 1px 4px #0003;padding:6px 10px;font-size:13px;min-height:34px}
 #tools button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 #tools button:disabled{opacity:.45;cursor:default}
-#coords{position:absolute;left:10px;bottom:10px;z-index:3;font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--bg);box-shadow:0 1px 4px #0003;padding:4px 8px}
+#coordbox{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;box-shadow:0 1px 4px #0003;background:var(--bg)}
+#coords{font:12px ui-monospace,Menlo,Consolas,monospace;background:none;border:0;padding:4px 8px;min-height:0}
+#coordX{border:0;border-left:1px solid var(--line);background:none;padding:2px 8px;min-height:0;color:var(--mute);font-size:13px}#coordX:hover{color:#e03131}
 #modebar{top:60px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
 #modebar span{display:flex;gap:6px;flex-wrap:wrap}
 #modebar .pri{background:#fff;color:var(--acc);border-color:#fff}
@@ -140,7 +142,7 @@ li input{flex:1}
 #tbInfo{font-size:12px;color:var(--mute);margin-top:3px;text-align:center}#tbInfo:empty{display:none}
 body.pv.tm #tbar{bottom:64px}
 body.tm #wbchip{bottom:var(--wbb,104px)!important}
-@media(max-width:900px){body.tm #coords{display:none}}
+@media(max-width:900px){body.tm:not(.clk) #coordbox{display:none}}
 @media(max-width:700px){body.pv.tm #tbar{bottom:96px}#tbIn{width:96px}}
 #sydlg{position:fixed;inset:0;z-index:50;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px}
 .sybox{background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 8px 30px #0006;padding:16px 18px;width:min(560px,100%);max-height:calc(100% - 24px);overflow:auto}
@@ -169,8 +171,8 @@ body.pv #tools{top:66px}
 body.pv #tools [data-m=add],body.pv #tools [data-m=line],body.pv #tools [data-m=area],body.pv #tUndo,body.pv #tRedo{display:none}
 body.pv #pvbar{top:auto;bottom:10px;left:10px;transform:none;max-width:calc(100% - 20px)}
 body.pv #wbchip{bottom:64px}
-body.pv #coords{bottom:64px}
-@media(max-width:700px){body.pv #coords{display:none}body.pv #pvbar{right:10px}body.pv #wbchip{bottom:96px}}
+body.pv #coordbox{bottom:64px}
+@media(max-width:700px){body.pv:not(.clk) #coordbox{display:none}body.pv.clk #coordbox{bottom:96px}body.pv #pvbar{right:10px}body.pv #wbchip{bottom:96px}}
 .foot{margin-top:auto;padding:12px 16px;color:var(--mute);font-size:12px}
 @media(max-width:700px){
  #app{grid-template-columns:1fr;grid-template-rows:1fr auto}
@@ -216,6 +218,7 @@ body.pv #coords{bottom:64px}
    <p class="muted">Changes save automatically in this browser. Export a backup to move them to another browser or computer.</p>
    <div class="btns"><button id="exp">Export backup</button><label class="btn"><button type="button" id="impb">Import backup</button><input type="file" id="imp" accept=".json,application/json" hidden></label><button id="wipe" class="danger">Reset everything</button></div>
   </div></details>
+  <details><summary>Address search</summary><div id="addrk"></div></details>
   <details><summary>Sync across devices</summary><div id="sync"></div></details>
   <details><summary>Picture of the map</summary><div><p class="muted">Saves what's on screen now, including your labels and shapes, as a PNG image.</p><div class="btns"><button id="imgStd">Save picture</button><button id="imgHi">Save high resolution (2×)</button></div></div></details>
   <details><summary>Install as an app</summary><div id="install"></div></details>
@@ -229,12 +232,12 @@ body.pv #coords{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05d (highway name and number)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05f (lock coordinates)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
   <button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
-  <button id="coords" hidden title="Copy coordinates"></button>
+  <div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
   <div id="tbar" hidden><button id="tbX" aria-label="Turn off historical mode" title="Turn off historical mode">✕</button><div id="tbLbl">Map date</div><div class="tbrow"><button id="tbOlder" aria-label="One year earlier" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="tbRange" min="0" max="1000" step="1" aria-label="Map date slider"><button id="tbNewer" aria-label="One year later" title="One year later (Shift: 10 years)">▶</button><input id="tbIn" aria-label="Map date" title="A year (1914), an exact date (1914-06-28) or a year BC (500 BC)" autocomplete="off"></div><div id="tbInfo"></div></div></div>
@@ -903,7 +906,7 @@ const pinAt=p=>map.getLayer('my-pins-text')?map.queryRenderedFeatures(box(p),{la
 
 map.on('click',e=>{
  showCoords(e.lngLat,true);
- if(PREVIEW&&mode!=='measure')return; // preview is for looking, not editing
+ if(PREVIEW&&mode!=='measure'){if(TOUCH&&!mode)lockCoords([e.lngLat.lng,e.lngLat.lat]);return} // preview is for looking, not editing
  if(mode==='add'){addPin(e.lngLat);return}
  if(mode==='line'||mode==='area'){addDraftPoint(e);return}
  if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
@@ -912,6 +915,7 @@ map.on('click',e=>{
  const sh=shapeAt(e.point,false);if(sh){openShape(sh);return}
  const f=labelAt(e.point);
  if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
+ if(!f&&TOUCH&&!mode){lockCoords([e.lngLat.lng,e.lngLat.lat]);return}
  if(f){const p=f.properties;openLabel({sl:f.sourceLayer,id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
@@ -1222,12 +1226,47 @@ function parseCoords(q){ // "30.27, -97.74" · "30.27 -97.74" · "30°16'12"N 97
  if(Math.abs(lat)>90||Math.abs(lon)>180)return null;
  return[lon,lat];
 }
-let coordMk=null;
-function showCoord(ll){
- if(coordMk)coordMk.remove();
- const el=document.createElement('div');el.className='cmk';el.title='Searched coordinates';
- coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map);
- map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),14)});
+let coordMk=null,coordLock=null,coordLL=null;
+function showCoord(ll){lockCoords(ll);map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),14)})}
+/* ---------- address search: US Census (no key) + Esri worldwide (optional free key, kept only on this device) ---------- */
+const AKEY='myOsmMap.addrKey';
+const addrKey=()=>{try{return localStorage.getItem(AKEY)||''}catch(e){return''}};
+const looksAddr=q=>/\d/.test(q)&&/[a-z]{2,}/i.test(q)&&!/^\s*[-+]?\d+(\.\d+)?\s*[, ]\s*[-+]?\d+(\.\d+)?\s*$/.test(q);
+let jpN=0;
+function jsonp(url,ms=9000){return new Promise((ok,no)=>{const cb='__mmjp'+(++jpN),s=document.createElement('script');let t;
+ const done=()=>{clearTimeout(t);delete window[cb];s.remove()};
+ window[cb]=d=>{done();ok(d)};s.onerror=()=>{done();no(new Error('load'))};t=setTimeout(()=>{done();no(new Error('timeout'))},ms);
+ s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s)})}
+const tidyCaps=t=>t===t.toUpperCase()?t.replace(/[A-Z][A-Z']*/g,w=>w.length<=2&&/^(NW|NE|SW|SE|N|S|E|W|[A-Z]{2})$/.test(w)&&w!=='ST'&&w!=='DR'&&w!=='LN'&&w!=='CT'&&w!=='RD'?w:w[0]+w.slice(1).toLowerCase()):t;
+async function censusAddr(q){
+ const d=await jsonp('https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&address='+encodeURIComponent(q));
+ return(((d||{}).result||{}).addressMatches||[]).map(m=>({name:tidyCaps(m.matchedAddress.split(',')[0]),where:tidyCaps(m.matchedAddress.split(',').slice(1).join(',').trim()),kind:'address',val:'address',
+  ll:[+m.coordinates.x,+m.coordinates.y],addr:true,src:'US Census'}));
+}
+const ESRI='https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/';
+const ESRI_ADDR=new Set(['PointAddress','StreetAddress','StreetAddressExt','Subaddress','StreetInt','StreetBetween','StreetMidBlock','DistanceMarker','ParcelAddress']);
+async function esriFind(params,signal){
+ const u=ESRI+'findAddressCandidates?f=json&maxLocations=8&outFields=Addr_type,Type,PlaceName,Place_addr&token='+encodeURIComponent(addrKey())+'&'+params;
+ const d=await fetch(u,{signal}).then(r=>r.json());if(d.error)throw new Error(d.error.message||'Esri');
+ return(d.candidates||[]).filter(c=>c.score>=80).map(c=>{const a=c.attributes||{},isA=ESRI_ADDR.has(a.Addr_type),parts=String(c.address).split(', ');
+  return{name:isA?parts[0]:(a.PlaceName||parts[0]),where:(isA?parts.slice(1):String(a.Place_addr||parts.slice(1).join(', ')).split(', ')).join(', '),kind:isA?'address':String(a.Type||a.Addr_type||'').toLowerCase(),
+   val:isA?'address':String(a.Type||'').toLowerCase().replace(/ /g,'_'),ll:[c.location.x,c.location.y],addr:isA,src:'Esri',rank:isA?19:15}});
+}
+async function esriSuggest(q,c,signal){
+ const u=ESRI+'suggest?f=json&maxSuggestions=6&location='+c.lng.toFixed(5)+','+c.lat.toFixed(5)+'&token='+encodeURIComponent(addrKey())+'&text='+encodeURIComponent(q);
+ const d=await fetch(u,{signal}).then(r=>r.json());if(d.error)throw new Error(d.error.message||'Esri');
+ return(d.suggestions||[]).filter(s=>!s.isCollection).map(s=>{const p=s.text.split(', ');return{name:p[0],where:p.slice(1).join(', '),kind:'address',val:'address',ll:null,magic:s.magicKey,text:s.text,addr:true,src:'Esri'}});
+}
+function renderAddrKey(){
+ const k=addrKey();
+ $('#addrk').innerHTML=`<p class="muted">Search finds US street addresses automatically (from the US Census Bureau). For <b>any address worldwide</b>, add a free Esri key: make a free account at <a href="https://location.arcgis.com/" target="_blank" rel="noopener">location.arcgis.com</a>, create an API key with the "Geocode (not stored)" privilege, and paste it here. The free tier covers 20,000 searches a month and simply stops (no charge) if you ever go over.</p>
+ ${k?`<p class="muted">Worldwide address search is <b>on</b> (key ending …${esc(k.slice(-4))}). The key stays on this device only — it's never in your saved map, links or sync.</p><div class="btns"><button id="akdel" class="danger">Remove key</button></div>`
+ :`<label>Esri API key<input id="akin" type="password" autocomplete="off" placeholder="AAPK… or AAPT…"></label><div class="btns"><button id="aksave" class="pri">Save key</button></div><p class="muted" id="akmsg"></p>`}`;
+ if(k)$('#akdel').onclick=()=>{try{localStorage.removeItem(AKEY)}catch(e){}renderAddrKey()};
+ else $('#aksave').onclick=async()=>{const v=$('#akin').value.trim();if(!v)return;$('#akmsg').textContent='Checking…';
+  try{const d=await fetch(ESRI+'findAddressCandidates?f=json&maxLocations=1&SingleLine=1600%20Pennsylvania%20Ave%20NW%2C%20Washington%20DC&token='+encodeURIComponent(v)).then(r=>r.json());
+   if(d.error)throw new Error(d.error.message||'rejected');localStorage.setItem(AKEY,v);renderAddrKey()}
+  catch(e){$('#akmsg').textContent="That key didn't work ("+e.message+"). Check it has the Geocode (not stored) privilege."}};
 }
 let psSeq=0;const psAbort=new Map();
 // how important a result is, on the same 1–20 scale as label ranks (1 = most important)
@@ -1258,16 +1297,19 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  if(ll){const t=`${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;
   if(!live)showCoord(ll);
   res.innerHTML=`<button data-c="1"><b>${esc(t)}</b><span class="psd">coordinates</span><br><span class="muted">${live?'Press Enter or tap to go there':'Shown with a red marker · tap to go back here'}</span></button>${coordMk?'<button data-c="x"><span class="muted">Remove marker</span></button>':''}`;
-  res.querySelector('[data-c="1"]').onclick=()=>{showCoord(ll);res.innerHTML=''};const x=res.querySelector('[data-c="x"]');if(x)x.onclick=()=>{if(coordMk)coordMk.remove();coordMk=null;res.innerHTML=''};
+  res.querySelector('[data-c="1"]').onclick=()=>{showCoord(ll);res.innerHTML=''};const x=res.querySelector('[data-c="x"]');if(x)x.onclick=()=>{unlockCoords();res.innerHTML=''};
   return}
  if(live&&q.length<2){res.innerHTML='';return}
  if(!live||!res.children.length)res.innerHTML='<p class="muted">Searching…</p>';
  const c=map.getCenter(),here=[c.lng,c.lat],z=Math.max(2,Math.min(18,Math.round(map.getZoom())));
  const jget=u=>fetch(u,{signal:ac.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
  // Photon looks near where you are (and is made for search-as-you-type); Nominatim adds the best-known matches worldwide when you press Enter
- const [ph,nm]=await Promise.allSettled([
+ const isA=looksAddr(q),key=addrKey();
+ const [ph,nm,cen,es]=await Promise.allSettled([
   jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&lang=en&q=${encodeURIComponent(q)}`),
-  live?Promise.resolve([]):jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q))]);
+  live?Promise.resolve([]):jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q)),
+  !live&&isA?censusAddr(q):Promise.resolve([]),
+  key&&(isA||!live)?(live?esriSuggest(q,c,ac.signal):esriFind('SingleLine='+encodeURIComponent(q)+'&location='+c.lng.toFixed(5)+','+c.lat.toFixed(5),ac.signal)):Promise.resolve([])]);
  if(seq!==psSeq||ac.signal.aborted)return;
  const out=[],seen=new Map(),add=r=>{r.d=hav(here,r.ll);
   const dup=(r.key&&seen.get(r.key))||out.find(o=>o.name===r.name&&hav(o.ll,r.ll)<1);
@@ -1279,16 +1321,28 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  if(nm.status==='fulfilled')for(const [i,x] of (nm.value||[]).entries()){const parts=String(x.display_name).split(', '),bb=x.boundingbox.map(Number),val=x.addresstype&&KIND_RANK[x.addresstype]!=null?x.addresstype:x.type;
   add({key:x.osm_type?x.osm_type[0].toUpperCase()+x.osm_id:'',name:x.name||parts[0],where:parts.slice(1).join(', '),kind:(val||'').replace(/_/g,' '),val,ll:[+x.lon,+x.lat],
    bb:[[bb[2],bb[0]],[bb[3],bb[1]]],ord:i,rank:resRank(x.category,val,x.place_rank)})}
- if(!out.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
+ // street addresses: their own group at the top
+ const addrs=[],ad=r=>{if(r.ll){r.d=hav(here,r.ll);if(addrs.some(o=>o.ll&&hav(o.ll,r.ll)<0.03))return}else{r.d=null;if(addrs.some(o=>o.text===r.text))return}addrs.push(r)};
+ for(const r of [...(es.status==='fulfilled'?es.value:[]),...(cen.status==='fulfilled'?cen.value:[])]){if(r.addr)ad(r);else{r.ord=50+out.length;add(r)}}
+ for(const r of out.filter(o=>o.val==='house'||o.val==='address'||/^\d/.test(o.name)&&isA)){r.addr=true;r.kind='address';ad(r)}
+ const usedEsri=es.status==='fulfilled'&&es.value.length;
+ if(!out.length&&!addrs.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
  // near here: more important places first, then nearer ones; best matches: hierarchy first, then how well-known
  const vb=map.getBounds(),diag=hav([vb.getWest(),vb.getSouth()],[vb.getEast(),vb.getNorth()]),near=Math.min(800,Math.max(25,diag*1.5));
  const nScore=r=>r.rank+1.5*Math.log10(r.d+1);
  const nearL=out.filter(r=>r.d<=near).sort((a,b)=>nScore(a)-nScore(b)).slice(0,live?5:4);
  const farL=out.filter(r=>!nearL.includes(r)).sort((a,b)=>a.rank-b.rank||a.ord-b.ord).slice(0,Math.max(3,10-nearL.length-(nearL.length?0:2)));
- const top=[...nearL,...farL],row=(r,i)=>{const ic=resIcon(r.val);return`<button data-i="${i}">${ic?`<img src="${ic}" alt="" class="psi">`:'<span class="psi"></span>'}<b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${esc(fmtDist(r.d))}</span><br><span class="muted psw">${esc(r.where)}</span></button>`};
- res.innerHTML=(nearL.length?`<div class="psh">Near here</div>`+nearL.map(row).join(''):'')+(farL.length?`<div class="psh">${nearL.length?'Best matches anywhere':'Best matches'}</div>`+farL.map((r,i)=>row(r,i+nearL.length)).join(''):'')
-  +(live?'<p class="muted psm">Press Enter for more matches worldwide</p>':'');
- res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=top[b.dataset.i];
+ const adL=addrs.sort((a,b)=>(a.d??1e9)-(b.d??1e9)).slice(0,5),adSet=new Set(adL);
+ const nearL2=nearL.filter(r=>!adSet.has(r)),farL2=farL.filter(r=>!adSet.has(r));nearL.length=0;nearL.push(...nearL2);farL.length=0;farL.push(...farL2);
+ const top=[...adL,...nearL,...farL],row=(r,i)=>{const ic=resIcon(r.val);return`<button data-i="${i}">${r.addr?'<span class="psi">🏠</span>':ic?`<img src="${ic}" alt="" class="psi">`:'<span class="psi"></span>'}<b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'&&!r.addr?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${r.d==null?'':esc(fmtDist(r.d))}</span><br><span class="muted psw">${esc(r.where)}</span></button>`};
+ const off=adL.length;
+ res.innerHTML=(adL.length?`<div class="psh">Addresses</div>`+adL.map(row).join(''):'')+(nearL.length?`<div class="psh">Near here</div>`+nearL.map((r,i)=>row(r,i+off)).join(''):'')+(farL.length?`<div class="psh">${nearL.length||adL.length?'Best matches anywhere':'Best matches'}</div>`+farL.map((r,i)=>row(r,i+off+nearL.length)).join(''):'')
+  +(live?`<p class="muted psm">Press Enter for ${isA&&!key?'US street addresses and ':''}more matches worldwide</p>`:'')
+  +(!live&&isA&&!adL.length?`<p class="muted psm">No exact address found${key?'':'. Outside the US, add a free key under “Address search” for worldwide addresses'}.</p>`:'')
+  +(usedEsri?'<p class="muted psm">Addresses powered by Esri</p>':'');
+ res.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=top[b.dataset.i];
+  if(!r.ll&&r.magic){try{const f=await esriFind('magicKey='+encodeURIComponent(r.magic)+'&SingleLine='+encodeURIComponent(r.text));if(!f.length)return;r.ll=f[0].ll}catch(e){return}}
+  if(r.addr){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),17)});res.innerHTML='';return}
   if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
 $('#search').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#q').value.trim(),$('#results'))};
@@ -1597,13 +1651,34 @@ function areaKm2(p){ // spherical polygon area
 }
 function fmtDist(km){if(S.units==='mi'){const mi=km*0.621371;return mi<0.1?Math.round(mi*5280)+' ft':(mi<10?mi.toFixed(2):mi.toFixed(1))+' mi'}return km<1?Math.round(km*1000)+' m':(km<10?km.toFixed(2):km.toFixed(1))+' km'}
 function fmtArea(k){if(S.units==='mi'){const m=k*0.386102;return m<1?Math.round(m*640)+' acres':(m<10?m.toFixed(2):Math.round(m).toLocaleString())+' sq mi'}return k<1?Math.round(k*100)+' ha':(k<10?k.toFixed(2):Math.round(k).toLocaleString())+' km²'}
-let coordLL=null;
-function showCoords(ll,tap){
- if(!tap&&matchMedia('(hover:none)').matches)return;
+
+const TOUCH=matchMedia('(hover:none)').matches;
+function showCoords(ll,tap){ // live coordinates under the pointer (unless a spot is locked)
+ if(coordLock||!tap&&TOUCH)return;
  coordLL=[ll.lat,ll.lng];
  $('#coords').textContent=`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`;
- $('#coords').hidden=false;
+ $('#coordbox').hidden=false;
 }
+// locked spot: right-click (or tap on a phone) drops the red dot and holds its coordinates until you press ✕
+function lockCoords(ll){
+ coordLock=ll;coordLL=[ll[1],ll[0]];
+ if(coordMk)coordMk.setLngLat(ll);else{const el=document.createElement('div');el.className='cmk';el.title='Locked coordinates';coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
+ $('#coords').textContent=`📍 ${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;$('#coords').title='Copy these coordinates';
+ $('#coordX').hidden=false;$('#coordbox').hidden=false;document.body.classList.add('clk');
+}
+function unlockCoords(){
+ coordLock=null;if(coordMk){coordMk.remove();coordMk=null}
+ $('#coordX').hidden=true;$('#coords').title='Copy coordinates';document.body.classList.remove('clk');
+ if(TOUCH)$('#coordbox').hidden=true;else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}
+}
+$('#coordX').onclick=unlockCoords;
+let rdown=null;
+map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p:map.getPitch()}});
+map.on('contextmenu',e=>{ // ignore the right-drag that rotates the map
+ e.originalEvent.preventDefault();
+ if(rdown&&(Math.abs(map.getBearing()-rdown.b)>0.5||Math.abs(map.getPitch()-rdown.p)>0.5)){rdown=null;return}
+ rdown=null;lockCoords([e.lngLat.lng,e.lngLat.lat]);
+});
 $('#coords').onclick=()=>{if(coordLL){const t=coordLL.map(v=>v.toFixed(5)).join(', ');copyText(t,'Coordinates copied: '+t,$('#lnmsg'))}};
 
 /* ================= saved places ================= */
@@ -2351,7 +2426,7 @@ $('#tbOlder').onclick=e=>tbStep(-1,e);$('#tbNewer').onclick=e=>tbStep(1,e);
 $('#tbIn').onchange=e=>{if(!setTimeDate(e.target.value))e.target.value=tStr(curT())};
 $('#tbIn').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 map.on('zoomend',()=>{if(timeOn())timeInfo()});
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
 boot();
 window.myMap={map,state:()=>S}; // handy from the browser console
 H.snap=content();
