@@ -37,6 +37,8 @@ input[type=range]{width:100%}
 #results{margin:0 16px}
 #results button{display:block;width:100%;text-align:left;margin:4px 0;font-size:13px}
 .cmk{width:16px;height:16px;border-radius:50%;background:#e03131;border:3px solid #fff;box-shadow:0 1px 4px #0008}
+.psh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:8px 0 2px;padding:0 2px}#presults .psh{padding:6px 12px 2px;margin:0}
+.psi{display:inline-block;width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:6px}.psw{margin-left:20px;display:inline-block}.psm{margin:6px 2px 0}
 .psd{float:right;margin-left:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}#results .muted,#presults .muted{font-size:12px}
 details{border-top:1px solid var(--line)}
 summary{padding:11px 16px;cursor:pointer;font-weight:600;list-style-position:inside}
@@ -227,7 +229,7 @@ body.pv #coords{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05 (instant search jumps)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05c (live search with hierarchy)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1203,38 +1205,75 @@ function showCoord(ll){
  coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map);
  map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),14)});
 }
-let psSeq=0;
-async function placeSearch(q,res){ // nearest to the middle of the map first
- if(!q)return;const seq=++psSeq;
+let psSeq=0;const psAbort=new Map();
+// how important a result is, on the same 1–20 scale as label ranks (1 = most important)
+const KIND_RANK={continent:1,country:2,state:5,province:5,territory:5,region:6,county:8,district:9,city:8,municipality:10,borough:12,town:11,village:13,
+ suburb:14,quarter:14,neighbourhood:16,hamlet:16,locality:16,isolated_dwelling:17,farm:17,island:12,archipelago:9,islet:16,
+ ocean:3,sea:5,bay:12,strait:12,lake:12,reservoir:13,river:14,peak:13,volcano:12,mountain_range:8,glacier:13,
+ aerodrome:13,airport:13,station:15,national_park:11,park:15,university:14,college:14,stadium:14,hospital:15,museum:15,castle:15,zoo:14,theme_park:14,attraction:14};
+const KEY_RANK={boundary:8,place:12,natural:14,waterway:15,aeroway:14,railway:15,tourism:16,historic:16,leisure:16,amenity:16,shop:17,office:18,craft:18,building:19,highway:18,landuse:16,man_made:17};
+const HW_RANK={motorway:14,trunk:15,primary:16,secondary:17,tertiary:17};
+function resRank(key,val,placeRank){
+ if(KIND_RANK[val]!=null)return KIND_RANK[val];
+ if(key==='highway')return HW_RANK[val]||18;
+ if(placeRank){const p=+placeRank;return p<=4?2:p<=8?5:p<=12?8:p<=16?9:p<=18?11:p<=20?13:p<=22?15:p<=26?18:19}
+ return KEY_RANK[key]||17;
+}
+const KIND_PT={aerodrome:'airport',neighbourhood:'neighbourhood',isolated_dwelling:'isolated',station:'station',national_park:'park',theme_park:'amusement_park',place_of_worship:'place_of_worship',
+ supermarket:'grocery',hotel:'lodging',motel:'lodging',guest_house:'lodging',fuel:'fuel',school:'school',college:'college',university:'university',library:'library',police:'police',pharmacy:'pharmacy',
+ restaurant:'restaurant',cafe:'cafe',fast_food:'fast_food',bar:'bar',pub:'pub',bank:'bank',post_office:'post',townhall:'town_hall',cinema:'cinema',theatre:'theatre',golf_course:'golf',
+ bus_station:'bus',ferry_terminal:'ferry',peak:'peak',volcano:'volcano',bay:'bay',lake:'lake',river:'river',island:'island',islet:'islet',zoo:'zoo',museum:'museum',castle:'castle',
+ stadium:'stadium',hospital:'hospital',lighthouse:'lighthouse',monument:'monument',memorial:'monument',attraction:'attraction',park:'park',city:'city',town:'town',village:'village',hamlet:'hamlet',
+ suburb:'suburb',quarter:'quarter',locality:'locality',country:'country',state:'state',province:'province',county:'county',municipality:'municipality',continent:'continent',ocean:'ocean',sea:'sea'};
+function resIcon(val){const k=KIND_PT[val]||(PTK[val]&&val);try{return k?typeIconURL(k):''}catch(e){return''}}
+async function placeSearch(q,res,live){ // live = while typing: quick nearby suggestions only
+ const seq=++psSeq;
+ if(psAbort.get(res))psAbort.get(res).abort();const ac=new AbortController();psAbort.set(res,ac);
+ if(!q){res.innerHTML='';return}
  const ll=parseCoords(q);
- if(ll){showCoord(ll);const t=`${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;
-  res.innerHTML=`<button data-c="1"><b>${esc(t)}</b><span class="psd">coordinates</span><br><span class="muted">Shown with a red marker · tap to go back here</span></button><button data-c="x"><span class="muted">Remove marker</span></button>`;
-  res.querySelector('[data-c="1"]').onclick=()=>{showCoord(ll);res.innerHTML=''};res.querySelector('[data-c="x"]').onclick=()=>{if(coordMk)coordMk.remove();coordMk=null;res.innerHTML=''};
+ if(ll){const t=`${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;
+  if(!live)showCoord(ll);
+  res.innerHTML=`<button data-c="1"><b>${esc(t)}</b><span class="psd">coordinates</span><br><span class="muted">${live?'Press Enter or tap to go there':'Shown with a red marker · tap to go back here'}</span></button>${coordMk?'<button data-c="x"><span class="muted">Remove marker</span></button>':''}`;
+  res.querySelector('[data-c="1"]').onclick=()=>{showCoord(ll);res.innerHTML=''};const x=res.querySelector('[data-c="x"]');if(x)x.onclick=()=>{if(coordMk)coordMk.remove();coordMk=null;res.innerHTML=''};
   return}
- res.innerHTML='<p class="muted">Searching…</p>';
+ if(live&&q.length<2){res.innerHTML='';return}
+ if(!live||!res.children.length)res.innerHTML='<p class="muted">Searching…</p>';
  const c=map.getCenter(),here=[c.lng,c.lat],z=Math.max(2,Math.min(18,Math.round(map.getZoom())));
- const jget=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
- // Photon looks near where you are; Nominatim adds the best-known matches worldwide
+ const jget=u=>fetch(u,{signal:ac.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+ // Photon looks near where you are (and is made for search-as-you-type); Nominatim adds the best-known matches worldwide when you press Enter
  const [ph,nm]=await Promise.allSettled([
-  jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&q=${encodeURIComponent(q)}`),
-  jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q))]);
- if(seq!==psSeq)return;
- const out=[],seen=new Set(),add=r=>{const k=r.key;if(k&&seen.has(k))return;if(k)seen.add(k);r.d=hav(here,r.ll);
-  if(out.some(o=>o.name===r.name&&hav(o.ll,r.ll)<1))return;out.push(r)};
+  jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&lang=en&q=${encodeURIComponent(q)}`),
+  live?Promise.resolve([]):jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q))]);
+ if(seq!==psSeq||ac.signal.aborted)return;
+ const out=[],seen=new Map(),add=r=>{r.d=hav(here,r.ll);
+  const dup=(r.key&&seen.get(r.key))||out.find(o=>o.name===r.name&&hav(o.ll,r.ll)<1);
+  if(dup){dup.ord=Math.min(dup.ord,r.ord);dup.rank=Math.min(dup.rank,r.rank);return}if(r.key)seen.set(r.key,r);out.push(r)};
  if(ph.status==='fulfilled')for(const f of ph.value.features||[]){const p=f.properties||{},ll=f.geometry.coordinates,e=p.extent;
   const where=[p.street&&p.housenumber?p.street+' '+p.housenumber:p.street,p.district,p.city!==p.name&&p.city,p.county,p.state,p.country].filter(Boolean);
-  add({key:p.osm_type&&p.osm_id?p.osm_type[0].toUpperCase()+p.osm_id:'',name:p.name||where.shift()||q,where:[...new Set(where)].join(', '),kind:(p.osm_value||'').replace(/_/g,' '),ll,
-   bb:e?[[e[0],e[3]],[e[2],e[1]]]:null})}
- if(nm.status==='fulfilled')for(const x of nm.value||[]){const parts=String(x.display_name).split(', '),bb=x.boundingbox.map(Number);
-  add({key:x.osm_type?x.osm_type[0].toUpperCase()+x.osm_id:'',name:x.name||parts[0],where:parts.slice(x.name&&parts[0]===x.name?1:1).join(', '),kind:(x.type||'').replace(/_/g,' '),ll:[+x.lon,+x.lat],bb:[[bb[2],bb[0]],[bb[3],bb[1]]]})}
- if(!out.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches.</p>';return}
- out.sort((a,b)=>a.d-b.d);const top=out.slice(0,8);
- res.innerHTML=top.map((r,i)=>`<button data-i="${i}"><b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${esc(fmtDist(r.d))}</span><br><span class="muted">${esc(r.where)}</span></button>`).join('');
+  add({key:p.osm_type&&p.osm_id?p.osm_type[0].toUpperCase()+p.osm_id:'',name:p.name||where.shift()||q,where:[...new Set(where)].join(', '),kind:(p.osm_value||'').replace(/_/g,' '),val:p.osm_value,ll,
+   bb:e?[[e[0],e[3]],[e[2],e[1]]]:null,ord:100+out.length,rank:resRank(p.osm_key,p.osm_value)})}
+ if(nm.status==='fulfilled')for(const [i,x] of (nm.value||[]).entries()){const parts=String(x.display_name).split(', '),bb=x.boundingbox.map(Number),val=x.addresstype&&KIND_RANK[x.addresstype]!=null?x.addresstype:x.type;
+  add({key:x.osm_type?x.osm_type[0].toUpperCase()+x.osm_id:'',name:x.name||parts[0],where:parts.slice(1).join(', '),kind:(val||'').replace(/_/g,' '),val,ll:[+x.lon,+x.lat],
+   bb:[[bb[2],bb[0]],[bb[3],bb[1]]],ord:i,rank:resRank(x.category,val,x.place_rank)})}
+ if(!out.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
+ // near here: more important places first, then nearer ones; best matches: hierarchy first, then how well-known
+ const vb=map.getBounds(),diag=hav([vb.getWest(),vb.getSouth()],[vb.getEast(),vb.getNorth()]),near=Math.min(800,Math.max(25,diag*1.5));
+ const nScore=r=>r.rank+1.5*Math.log10(r.d+1);
+ const nearL=out.filter(r=>r.d<=near).sort((a,b)=>nScore(a)-nScore(b)).slice(0,live?5:4);
+ const farL=out.filter(r=>!nearL.includes(r)).sort((a,b)=>a.rank-b.rank||a.ord-b.ord).slice(0,Math.max(3,10-nearL.length-(nearL.length?0:2)));
+ const top=[...nearL,...farL],row=(r,i)=>{const ic=resIcon(r.val);return`<button data-i="${i}">${ic?`<img src="${ic}" alt="" class="psi">`:'<span class="psi"></span>'}<b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${esc(fmtDist(r.d))}</span><br><span class="muted psw">${esc(r.where)}</span></button>`};
+ res.innerHTML=(nearL.length?`<div class="psh">Near here</div>`+nearL.map(row).join(''):'')+(farL.length?`<div class="psh">${nearL.length?'Best matches anywhere':'Best matches'}</div>`+farL.map((r,i)=>row(r,i+nearL.length)).join(''):'')
+  +(live?'<p class="muted psm">Press Enter for more matches worldwide</p>':'');
  res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=top[b.dataset.i];
   if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
-$('#search').onsubmit=e=>{e.preventDefault();placeSearch($('#q').value.trim(),$('#results'))};
-$('#psf').onsubmit=e=>{e.preventDefault();placeSearch($('#pq').value.trim(),$('#presults'))};
+$('#search').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#q').value.trim(),$('#results'))};
+$('#psf').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#pq').value.trim(),$('#presults'))};
+let liveT=0; // results update as you type
+for(const [inp,out] of [['#q','#results'],['#pq','#presults']]){
+ $(inp).addEventListener('input',e=>{clearTimeout(liveT);const v=e.target.value.trim();liveT=setTimeout(()=>placeSearch(v,$(out),true),v.length<4?450:300)});
+ $(inp).addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';clearTimeout(liveT);placeSearch('',$(out))}});
+}
 $('#exp').onclick=()=>saveJSON();
 $('#impb').onclick=()=>$('#imp').click();
 $('#imp').onchange=async e=>{
