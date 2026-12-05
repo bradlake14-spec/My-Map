@@ -36,6 +36,7 @@ input[type=range]{width:100%}
 #search{display:flex;gap:6px;margin:0 16px 6px}
 #results{margin:0 16px}
 #results button{display:block;width:100%;text-align:left;margin:4px 0;font-size:13px}
+.psd{float:right;margin-left:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}#results .muted,#presults .muted{font-size:12px}
 details{border-top:1px solid var(--line)}
 summary{padding:11px 16px;cursor:pointer;font-weight:600;list-style-position:inside}
 summary span{color:var(--mute);font-weight:400}
@@ -1175,13 +1176,30 @@ document.addEventListener('keydown',e=>{
  else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}
 });
 $('#tog').onclick=()=>$('#side').classList.toggle('min');
-async function placeSearch(q,res){
- if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';
- try{
-  const js=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q))).json();
-  res.innerHTML=js.length?js.map((x,i)=>`<button data-i="${i}">${esc(x.display_name)}</button>`).join(''):'<p class="muted">No matches.</p>';
-  res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const bb=js[b.dataset.i].boundingbox.map(Number);map.fitBounds([[bb[2],bb[0]],[bb[3],bb[1]]],{maxZoom:15,padding:40});res.innerHTML=''});
- }catch(err){res.innerHTML='<p class="muted">Search failed — check your connection.</p>'}
+function hav(a,b){const R=6371,r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[0]-a[0])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+let psSeq=0;
+async function placeSearch(q,res){ // nearest to the middle of the map first
+ if(!q)return;res.innerHTML='<p class="muted">Searching…</p>';const seq=++psSeq;
+ const c=map.getCenter(),here=[c.lng,c.lat],z=Math.max(2,Math.min(18,Math.round(map.getZoom())));
+ const jget=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+ // Photon looks near where you are; Nominatim adds the best-known matches worldwide
+ const [ph,nm]=await Promise.allSettled([
+  jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&q=${encodeURIComponent(q)}`),
+  jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q))]);
+ if(seq!==psSeq)return;
+ const out=[],seen=new Set(),add=r=>{const k=r.key;if(k&&seen.has(k))return;if(k)seen.add(k);r.d=hav(here,r.ll);
+  if(out.some(o=>o.name===r.name&&hav(o.ll,r.ll)<1))return;out.push(r)};
+ if(ph.status==='fulfilled')for(const f of ph.value.features||[]){const p=f.properties||{},ll=f.geometry.coordinates,e=p.extent;
+  const where=[p.street&&p.housenumber?p.street+' '+p.housenumber:p.street,p.district,p.city!==p.name&&p.city,p.county,p.state,p.country].filter(Boolean);
+  add({key:p.osm_type&&p.osm_id?p.osm_type[0].toUpperCase()+p.osm_id:'',name:p.name||where.shift()||q,where:[...new Set(where)].join(', '),kind:(p.osm_value||'').replace(/_/g,' '),ll,
+   bb:e?[[e[0],e[3]],[e[2],e[1]]]:null})}
+ if(nm.status==='fulfilled')for(const x of nm.value||[]){const parts=String(x.display_name).split(', '),bb=x.boundingbox.map(Number);
+  add({key:x.osm_type?x.osm_type[0].toUpperCase()+x.osm_id:'',name:x.name||parts[0],where:parts.slice(x.name&&parts[0]===x.name?1:1).join(', '),kind:(x.type||'').replace(/_/g,' '),ll:[+x.lon,+x.lat],bb:[[bb[2],bb[0]],[bb[3],bb[1]]]})}
+ if(!out.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches.</p>';return}
+ out.sort((a,b)=>a.d-b.d);const top=out.slice(0,8);
+ res.innerHTML=top.map((r,i)=>`<button data-i="${i}"><b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${esc(fmtDist(r.d))}</span><br><span class="muted">${esc(r.where)}</span></button>`).join('');
+ res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=top[b.dataset.i];
+  if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40});else map.flyTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
 $('#search').onsubmit=e=>{e.preventDefault();placeSearch($('#q').value.trim(),$('#results'))};
 $('#psf').onsubmit=e=>{e.preventDefault();placeSearch($('#pq').value.trim(),$('#presults'))};
