@@ -155,6 +155,10 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 .syd{font-size:13px}.syt,.sys{font-size:12px;color:var(--mute)}.sya{margin-top:6px;font-size:13px;font-weight:600;color:var(--acc)}
 .ptsel{display:flex;gap:8px;align-items:center}.ptsel select{flex:1}.ptsel img{width:18px;height:18px;flex:none}
 .pcol{display:flex;gap:8px;align-items:center}.lnk{border:0;background:none;color:var(--acc);padding:0;font-size:12px;cursor:pointer;text-decoration:underline}
+.frdrop{display:block;border:2px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--mute);cursor:pointer;margin:6px 0}.frdrop.over{border-color:var(--acc);color:var(--acc)}
+.frl{list-style:none;padding:0;margin:6px 0}.frl li{display:block!important;padding:5px 0;border-bottom:1px solid var(--line)}.frl .t{display:block;cursor:pointer}.frl small{display:block;color:#c92a2a}
+.frb{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}.frb button{padding:2px 7px;min-height:0;font-size:12px}.frb button.on{background:var(--acc);color:#fff}
+.frh{width:14px;height:14px;border-radius:3px;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px #0008;cursor:move}
 #psearch{display:none}
 body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.pv #side{display:none}
@@ -208,6 +212,7 @@ body.pv #coordbox{bottom:64px}
     <option value="default">Style default</option><option value="local">Local names</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option>
    </select>
   </div></details>
+  <details id="framesD"><summary>Old aerial photos <span id="nframes"></span></summary><div id="frames"></div></details>
   <details id="timeD"><summary>Historical mode <span id="ntime"></span></summary><div id="timeP"></div></details>
   <details><summary>Roads</summary><div id="roads"></div></details>
   <details><summary>Label hierarchy</summary><div id="hier"></div></details>
@@ -232,7 +237,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05g (former & historical places in search)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05h (old aerial photos from EarthExplorer)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -891,7 +896,7 @@ function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();u
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -2399,6 +2404,7 @@ const HB_L=['hb-fill','hb-line','hb-label'];
 let tRaf=0;
 function applyTime(){ // filters + visibility for the historical layers; cheap enough for every slider step
  if(!map.getSource||!map.getSource('ohm'))return;
+ if((S.frames||[]).length)applyFrames();
  const on=timeOn(),t=tS(),sat=isSat();
  for(const sp of ohmSpecs()){
   if(!map.getLayer(sp.id))continue;
@@ -2427,7 +2433,7 @@ function setTimeDate(str,live){
  return true;
 }
 function setTimeOn(on){
- tS().on=!!on;if(on&&!parseMD(tS().d))tS().d='1900';
+ tS().on=!!on;setTimeout(renderFrames,0);if(on&&!parseMD(tS().d))tS().d='1900';
  save();applyVisibility();applyTime();renderTime();renderSat();wbRefresh();
 }
 function timeBar(keepInput){
@@ -2470,7 +2476,200 @@ $('#tbOlder').onclick=e=>tbStep(-1,e);$('#tbNewer').onclick=e=>tbStep(1,e);
 $('#tbIn').onchange=e=>{if(!setTimeDate(e.target.value))e.target.value=tStr(curT())};
 $('#tbIn').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 map.on('zoomend',()=>{if(timeOn())timeInfo()});
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
+/* ================= old aerial photos: EarthExplorer exports, photos and GeoTIFFs ================= */
+const LIB={fflate:'https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm',geotiff:'https://cdn.jsdelivr.net/npm/geotiff@2.1.3/+esm',proj4:'https://cdn.jsdelivr.net/npm/proj4@2.12.1/+esm'};
+const libs={};const lib=n=>libs[n]||(libs[n]=import(LIB[n]));
+// photos themselves stay on this device (too big to sync); their places and dates sync with your map
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('myOsmMap.photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+ async get(k){const db=await this.open();return new Promise(ok=>{const q=db.transaction('img').objectStore('img').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})},
+ async put(k,v){const db=await this.open();return new Promise(ok=>{const t=db.transaction('img','readwrite');t.objectStore('img').put(v,k);t.oncomplete=()=>ok()})},
+ async del(k){const db=await this.open();return new Promise(ok=>{const t=db.transaction('img','readwrite');t.objectStore('img').delete(k);t.oncomplete=()=>ok()})}};
+const FR={urls:{},bad:{}};
+const frYear=f=>parseInt(String(f.date||'').slice(0,4),10)||null;
+const frId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function frCorners(f){const c=f.c.slice();for(let i=0;i<((f.rot||0)%4);i++)c.push(c.shift());return c} // NW,NE,SE,SW, turned in 90° steps
+function frVisible(){
+ if(S.framesOn===false)return[];
+ let L=S.frames||[];
+ if(timeOn()){const Y=curT().y;L=L.filter(f=>{const y=frYear(f);return y==null||y<=Y})}
+ return L.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))); // newer on top
+}
+async function frUrl(f){
+ if(FR.urls[f.id])return FR.urls[f.id];
+ const b=await IDB.get(f.id).catch(()=>null);
+ if(b)return FR.urls[f.id]=URL.createObjectURL(b);
+ if(!f.url||FR.bad[f.id])return null;
+ try{const r=await fetch(f.url,{mode:'cors'});if(!r.ok)throw 0;const bl=await r.blob();await IDB.put(f.id,bl);return FR.urls[f.id]=URL.createObjectURL(bl)} // keep a copy so it loads instantly next time
+ catch(e){FR.bad[f.id]=true;setTimeout(renderFrames,0);return null}
+}
+let frBusy=0;
+async function applyFrames(){
+ if(!map.getSource||!map.getStyle())return;const my=++frBusy;
+ const vis=frVisible(),want=new Set(vis.map(f=>'fr-'+f.id));
+ for(const l of map.getStyle().layers)if(l.id.startsWith('fr-')&&!want.has(l.id)){map.removeLayer(l.id);if(map.getSource(l.id))map.removeSource(l.id)}
+ const before=['my-terrain-hill','my-hillshade'].find(id=>map.getLayer(id))||(map.getStyle().layers.find(l=>l.type!=='background'&&l.type!=='raster'&&!l.id.startsWith('fr-'))||{}).id;
+ for(const f of vis){
+  const id='fr-'+f.id,url=await frUrl(f);if(my!==frBusy)return;
+  if(!url){if(map.getLayer(id)){map.removeLayer(id);map.removeSource(id)}continue}
+  const coords=frCorners(f);
+  if(map.getSource(id)){const s=map.getSource(id);if(s._fu!==url||JSON.stringify(s.coordinates)!==JSON.stringify(coords)){s.updateImage({url,coordinates:coords});s._fu=url}}
+  else{map.addSource(id,{type:'image',url,coordinates:coords});map.getSource(id)._fu=url;map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':S.frameOpacity??1,'raster-fade-duration':0}},before)}
+  map.setPaintProperty(id,'raster-opacity',S.frameOpacity??1);
+ }
+ // keep newest on top
+ for(const f of vis)if(map.getLayer('fr-'+f.id))map.moveLayer('fr-'+f.id,before);
+ const src=map.getSource('fr-foot');
+ if(src)src.setData({type:'FeatureCollection',features:(S.framesOn===false?[]:(S.frames||[])).map(f=>({type:'Feature',properties:{id:f.id,lbl:f.date?String(f.date).slice(0,4):'',on:vis.includes(f)},geometry:{type:'Polygon',coordinates:[[...f.c,f.c[0]]]}}))});
+ timeInfo&&timeInfo();
+}
+function addFrameLayers(){
+ map.addSource('fr-foot',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'my-frames-line',type:'line',source:'fr-foot',paint:{'line-color':['case',['get','on'],'#e8590c','#adb5bd'],'line-width':1.4,'line-dasharray':[3,2],'line-opacity':S.frameLines===false?0:0.9}});
+ map.addLayer({id:'my-frames-lbl',type:'symbol',source:'fr-foot',minzoom:9,layout:{'text-field':['get','lbl'],'text-font':['literal',['Noto Sans Bold']],'text-size':11,'symbol-placement':'point'},paint:{'text-color':'#e8590c','text-halo-color':'#fff','text-halo-width':1.5,'text-opacity':S.frameLines===false?0:1}});
+ FR.urls={};applyFrames();
+}
+map.on('error',e=>{const id=e.sourceId||(e.source&&e.source.id);if(id&&String(id).startsWith('fr-')&&id!=='fr-foot'){const f=(S.frames||[]).find(x=>'fr-'+x.id===id);if(f&&!FR.urls[f.id]){FR.bad[f.id]=true;renderFrames();setTimeout(applyFrames,0)}}});
+
+/* ---- reading files ---- */
+const num=v=>{if(v==null)return NaN;const s=String(v).trim();const m=s.match(/^(\d{1,3})(\d{2})(\d{2}(?:\.\d+)?)([NSEW])$/i); // DDDMMSS.SSH
+ if(m){let d=+m[1]+m[2]/60+m[3]/3600;return/[SW]/i.test(m[4])?-d:d}return parseFloat(s)};
+function normDate(v){if(!v)return'';const s=String(v).trim();let m=s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+ m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;m=s.match(/^(\d{4})(\d{2})(\d{2})$/);if(m)return`${m[1]}-${m[2]}-${m[3]}`;m=s.match(/\b(1[89]\d\d|20\d\d)\b/);return m?m[1]:''}
+function frFromRecord(rec,name){ // a row of EarthExplorer metadata, with whatever its columns are called
+ const K=Object.keys(rec),g=re=>{const k=K.find(k=>re.test(k));return k?rec[k]:undefined};
+ const corner=(a)=>{const lat=num(g(new RegExp('^'+a+'.*(corner)?.*lat.*(dec|deg)?','i'))??g(new RegExp(a+'.*lat','i'))),lon=num(g(new RegExp('^'+a+'.*(corner)?.*lon.*(dec|deg)?','i'))??g(new RegExp(a+'.*lon','i')));return isFinite(lat)&&isFinite(lon)?[lon,lat]:null};
+ const c=['nw','ne','se','sw'].map(a=>corner(a)||corner(a==='nw'?'north ?west':a==='ne'?'north ?east':a==='se'?'south ?east':'south ?west'));
+ if(c.some(x=>!x))return null;
+ const url=Object.values(rec).map(String).find(v=>/^https?:\/\/\S+\.(jpe?g|png|gif)(\?\S*)?$/i.test(v.trim()));
+ return{id:frId(),name:String(g(/entity.?id/i)||g(/display.?id/i)||g(/^name$/i)||name||'Photo'),date:normDate(g(/acqu?isition.?date/i)||g(/^date/i)||g(/photo.?date/i)),c,url:url&&url.trim(),src:'EarthExplorer'};
+}
+function parseCSV(t){const rows=[];let row=[],f='',q=false,d=t.includes('|')&&!t.split('\n')[0].includes(',')?'|':',';
+ for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"')q=true;else if(ch===d){row.push(f);f=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=ch}
+ if(f||row.length){row.push(f);rows.push(row)}const h=rows.shift()||[];return rows.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k.trim(),r[i]])))}
+function parseKML(xml,files){
+ const doc=new DOMParser().parseFromString(xml,'text/xml'),out=[],T=(el,n)=>{const x=el.getElementsByTagName(n)[0];return x?x.textContent.trim():''};
+ const coordsOf=s=>s.trim().split(/\s+/).map(p=>p.split(',').map(Number)).filter(p=>p.length>=2&&isFinite(p[0])&&isFinite(p[1])).map(p=>[p[0],p[1]]);
+ const ext=pm=>{const o={};for(const d of pm.getElementsByTagName('Data'))o[d.getAttribute('name')]=T(d,'value');for(const d of pm.getElementsByTagName('SimpleData'))o[d.getAttribute('name')]=d.textContent;
+  const desc=T(pm,'description');desc.replace(/<t[dh][^>]*>([^<]*)<\/t[dh]>\s*<td[^>]*>([^<]*)<\/td>/gi,(_,k,v)=>{o[k.trim()]=v.trim()});desc.replace(/(?:^|<br\s*\/?>|\n)\s*([^:<>\n]{2,40}):\s*([^<\n]+)/gi,(_,k,v)=>{if(!(k.trim() in o))o[k.trim()]=v.trim()});
+  const img=desc.match(/<img[^>]+src=["']([^"']+)["']/i);if(img)o.__img=img[1];return o};
+ const byName={};
+ for(const go of doc.getElementsByTagName('GroundOverlay')){
+  const href=T(go,'href'),quad=go.getElementsByTagName('gx:LatLonQuad')[0]||go.getElementsByTagName('LatLonQuad')[0];let c=null;
+  if(quad){const q=coordsOf(T(quad,'coordinates'));if(q.length>=4)c=[q[3],q[2],q[1],q[0]]} // KML order: SW,SE,NE,NW
+  else{const b=go.getElementsByTagName('LatLonBox')[0];if(b){const n=+T(b,'north'),s=+T(b,'south'),e=+T(b,'east'),w=+T(b,'west');c=[[w,n],[e,n],[e,s],[w,s]]}}
+  if(!c)continue;const o=ext(go),nm=T(go,'name');
+  const f={id:frId(),name:nm||'Photo',date:normDate(o['Acquisition Date']||Object.entries(o).find(([k])=>/date/i.test(k))?.[1]||T(go,'when')||nm),c,src:'EarthExplorer'};
+  if(href&&files&&files[href.replace(/^\.\//,'')])f.blob=files[href.replace(/^\.\//,'')];else if(/^https?:/i.test(href))f.url=href;
+  out.push(f);byName[f.name]=f;
+ }
+ for(const pm of doc.getElementsByTagName('Placemark')){
+  const nm=T(pm,'name');const o=ext(pm);let f=frFromRecord(o,nm);
+  if(!f){const ring=pm.getElementsByTagName('outerBoundaryIs')[0]||pm.getElementsByTagName('LinearRing')[0];if(!ring)continue;const p=coordsOf(T(ring,'coordinates'));if(p.length<4)continue;
+   const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+   const pick=(sx,sy)=>p.reduce((b,q)=>((q[0]-cx)*sx+(q[1]-cy)*sy)>((b[0]-cx)*sx+(b[1]-cy)*sy)?q:b);
+   f={id:frId(),name:nm||'Photo',date:normDate(o['Acquisition Date']||Object.entries(o).find(([k])=>/date/i.test(k))?.[1]||nm),c:[pick(-1,1),pick(1,1),pick(1,-1),pick(-1,-1)],src:'EarthExplorer'}}
+  f.name=nm||f.name;const im=o.__img;if(im){if(files&&files[im.replace(/^\.\//,'')])f.blob=files[im.replace(/^\.\//,'')];else if(/^https?:/i.test(im))f.url=im}
+  if(byName[f.name]){const g=byName[f.name];if(!g.date&&f.date)g.date=f.date;continue}
+  out.push(f);
+ }
+ return out;
+}
+const EPSG_DEF=c=>c===4326||c===4269?'+proj=longlat +datum=WGS84 +no_defs':c===3857||c===900913?'+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs'
+ :c>=26901&&c<=26923?`+proj=utm +zone=${c-26900} +datum=NAD83 +units=m +no_defs`:c>=32601&&c<=32660?`+proj=utm +zone=${c-32600} +datum=WGS84 +units=m +no_defs`
+ :c>=32701&&c<=32760?`+proj=utm +zone=${c-32700} +south +datum=WGS84 +units=m +no_defs`:c>=26701&&c<=26722?`+proj=utm +zone=${c-26700} +datum=NAD27 +units=m +no_defs`:null;
+async function imageToBlob(file,maxPx=4096){ // decode any photo or TIFF into a web image no bigger than maxPx
+ let geo=null,cv;
+ if(/\.tiff?$/i.test(file.name)||file.type==='image/tiff'){
+  const GT=await lib('geotiff'),tiff=await GT.fromArrayBuffer(await file.arrayBuffer()),img=await tiff.getImage();
+  const W=img.getWidth(),H=img.getHeight(),sc=Math.min(1,maxPx/Math.max(W,H)),w=Math.max(1,Math.round(W*sc)),h=Math.max(1,Math.round(H*sc));
+  const ras=await img.readRasters({width:w,height:h,interleave:true}),spp=img.getSamplesPerPixel(),cvs=document.createElement('canvas');cvs.width=w;cvs.height=h;
+  const ctx=cvs.getContext('2d'),id=ctx.createImageData(w,h);let mx=255;if(ras.BYTES_PER_ELEMENT>1){mx=0;for(let i=0;i<ras.length;i+=97)if(ras[i]>mx)mx=ras[i];mx=mx||1}
+  for(let i=0,p=0;i<w*h;i++,p+=spp){const r=ras[p],g=spp>=3?ras[p+1]:r,b=spp>=3?ras[p+2]:r,k=255/mx;id.data[i*4]=r*k;id.data[i*4+1]=g*k;id.data[i*4+2]=b*k;id.data[i*4+3]=255}
+  ctx.putImageData(id,0,0);cv=cvs;
+  try{const bb=img.getBoundingBox(),keys=img.getGeoKeys()||{},code=keys.ProjectedCSTypeGeoKey||keys.GeographicTypeGeoKey;
+   if(bb&&code&&code!==32767){const def=EPSG_DEF(code);if(def){const P=(await lib('proj4')).default,t=def.includes('longlat')?(p=>p):(p=>P(def,'EPSG:4326',p));
+    const [x0,y0,x1,y1]=bb;geo=[t([x0,y1]),t([x1,y1]),t([x1,y0]),t([x0,y0])]}}}catch(e){}
+ }else{
+  const bmp=await createImageBitmap(file),sc=Math.min(1,maxPx/Math.max(bmp.width,bmp.height));cv=document.createElement('canvas');cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+ }
+ const blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.88));
+ return{blob,geo,w:cv.width,h:cv.height};
+}
+async function importFiles(list,target){
+ const msg=t=>{FR.msg=t;$('#frmsg').textContent=t};const added=[];let skipped=0;
+ for(const file of list){
+  try{
+   const n=file.name.toLowerCase();
+   if(target&&/\.(jpe?g|png|gif|webp|tiff?)$/i.test(n)){const r=await imageToBlob(file);await IDB.put(target.id,r.blob);delete FR.urls[target.id];delete FR.bad[target.id];msg(`Photo attached to ${target.name}.`);continue}
+   if(/\.(kmz|zip)$/.test(n)){
+    const {unzipSync,strFromU8}=await lib('fflate'),z=unzipSync(new Uint8Array(await file.arrayBuffer())),files={};
+    for(const [k,v] of Object.entries(z))if(/\.(jpe?g|png|gif)$/i.test(k))files[k]=new Blob([v],{type:/png$/i.test(k)?'image/png':'image/jpeg'});
+    for(const [k,v] of Object.entries(z)){if(/\.kml$/i.test(k))added.push(...parseKML(strFromU8(v),files));else if(/\.(csv|txt)$/i.test(k))for(const r of parseCSV(strFromU8(v))){const f=frFromRecord(r);f?added.push(f):skipped++}else if(/\.(geo)?json$/i.test(k))added.push(...fromGeoJSON(JSON.parse(strFromU8(v))))}
+   }else if(/\.kml$/.test(n))added.push(...parseKML(await file.text()));
+   else if(/\.(csv|txt)$/.test(n))for(const r of parseCSV(await file.text())){const f=frFromRecord(r);f?added.push(f):skipped++}
+   else if(/\.(geo)?json$/.test(n))added.push(...fromGeoJSON(JSON.parse(await file.text())));
+   else if(/\.(jpe?g|png|gif|webp|tiff?)$/.test(n)){
+    msg('Reading '+file.name+'…');const r=await imageToBlob(file);
+    let c=r.geo;if(!c){const b=map.getBounds(),cx=(b.getWest()+b.getEast())/2,cy=(b.getSouth()+b.getNorth())/2,hw=(b.getEast()-b.getWest())/4,hh=hw*(r.h/r.w)*Math.cos(cy*Math.PI/180);c=[[cx-hw,cy+hh],[cx+hw,cy+hh],[cx+hw,cy-hh],[cx-hw,cy-hh]]}
+    const f={id:frId(),name:file.name.replace(/\.[^.]+$/,''),date:normDate(file.name),c,src:r.geo?'GeoTIFF':'Photo',free:!r.geo};await IDB.put(f.id,r.blob);added.push(f);
+   }else skipped++;
+  }catch(e){console.warn(e);msg(`Couldn't read ${file.name}: ${e.message}`);return}
+ }
+ if(target){renderFrames();applyFrames();return}
+ for(const f of added){if(f.blob){await IDB.put(f.id,f.blob);delete f.blob}}
+ if(!added.length){msg(skipped?"No photo frames found in that file — export from EarthExplorer as KMZ, CSV or GeoJSON.":'Nothing to add.');return}
+ S.frames=[...(S.frames||[]),...added];S.framesOn=true;save();renderFrames();await applyFrames();
+ const xs=added.flatMap(f=>f.c.map(p=>p[0])),ys=added.flatMap(f=>f.c.map(p=>p[1]));map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15,animate:false});
+ msg(`Added ${added.length} photo${added.length>1?'s':''}${skipped?` (${skipped} rows skipped)`:''}.${added.some(f=>f.free)?' Drag the corner handles to line a plain photo up with the map.':''}`);
+}
+function fromGeoJSON(j){const out=[];for(const ft of (j.features||[])){const g=ft.geometry,p=ft.properties||{};let f=frFromRecord(p);
+ if(!f&&g&&/Polygon/.test(g.type)){const ring=(g.type==='Polygon'?g.coordinates[0]:g.coordinates[0][0]),xs=ring.map(q=>q[0]),ys=ring.map(q=>q[1]),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const pick=(sx,sy)=>ring.reduce((b,q)=>((q[0]-cx)*sx+(q[1]-cy)*sy)>((b[0]-cx)*sx+(b[1]-cy)*sy)?q:b);
+  f={id:frId(),name:String(p['Entity ID']||p.entityId||p.name||'Photo'),date:normDate(p['Acquisition Date']||p.acquisitionDate||p.date),c:[pick(-1,1),pick(1,1),pick(1,-1),pick(-1,-1)],src:'EarthExplorer',
+   url:Object.values(p).map(String).find(v=>/^https?:\/\/\S+\.(jpe?g|png)(\?\S*)?$/i.test(v))}}
+ if(f)out.push(f)}return out}
+
+/* ---- corner handles for lining a photo up ---- */
+let frEdit=null,frMk=[];
+function frEditStart(f){
+ frEditStop();frEdit=f;
+ f.c.forEach((p,i)=>{const el=document.createElement('div');el.className='frh';el.title=['Top-left','Top-right','Bottom-right','Bottom-left'][i]+' corner — drag to line up';
+  const m=new maplibregl.Marker({element:el,draggable:true}).setLngLat(p).addTo(map);
+  m.on('drag',()=>{const ll=m.getLngLat();f.c[i]=[ll.lng,ll.lat];const s=map.getSource('fr-'+f.id);if(s)s.setCoordinates(frCorners(f))});
+  m.on('dragend',()=>{save();applyFrames()});frMk.push(m)});
+ renderFrames();
+}
+function frEditStop(){frMk.forEach(m=>m.remove());frMk=[];if(frEdit){frEdit=null;renderFrames()}}
+function renderFrames(){
+ const L=S.frames||[],el=$('#frames');if(!el)return;$('#nframes').textContent=L.length?`(${L.length})`:'';
+ el.innerHTML=`<p class="muted">Free USGS aerial photos back to 1937 (mostly US). In <a href="https://earthexplorer.usgs.gov/" target="_blank" rel="noopener">EarthExplorer</a>: pick your area → Data Sets → Aerial Imagery (Aerial Photo Single Frames, NHAP, NAPP or DOQ) → Results → <b>Export</b> as <b>KMZ – Browse Included</b> (or CSV). Then drop the file here. You can also drop a downloaded photo, scan or GeoTIFF.</p>
+ <label class="frdrop" id="frdrop"><input type="file" id="frfile" multiple accept=".kmz,.kml,.zip,.csv,.txt,.json,.geojson,.jpg,.jpeg,.png,.gif,.webp,.tif,.tiff" hidden>Drop EarthExplorer exports or photos here, or <u>choose files</u></label>
+ <p class="muted" id="frmsg">${esc(FR.msg||"")}</p>
+ ${L.length?`<label class="chk"><input type="checkbox" id="fron" ${S.framesOn!==false?'checked':''}> Show photos</label><label class="chk"><input type="checkbox" id="frln" ${S.frameLines!==false?'checked':''}> Show photo outlines and years</label>
+ <label>Opacity <output>${Math.round((S.frameOpacity??1)*100)}%</output><input type="range" id="frop" min="0.1" max="1" step="0.05" value="${S.frameOpacity??1}"></label>
+ ${timeOn()?'<p class="muted">Historical mode: showing photos taken on or before the map date, newest on top.</p>':''}
+ <ul class="frl">${L.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(f=>`<li data-id="${f.id}"><span class="t" data-go="${f.id}"><b>${esc(f.date||'undated')}</b> ${esc(f.name)}${FR.bad[f.id]?'<small>preview blocked — attach the photo</small>':''}</span>
+  <span class="frb"><button data-rot="${f.id}" title="Turn the photo 90° (if it's sideways)">⟳</button><button data-edit="${f.id}" title="Drag its corners to line it up"${frEdit===f?' class="on"':''}>${frEdit===f?'Done':'Adjust'}</button><button data-att="${f.id}" title="Attach a downloaded photo for full quality">Photo…</button><button data-dt="${f.id}" title="Set the date">Date</button><button data-del="${f.id}" title="Remove" aria-label="Remove">✕</button></span></li>`).join('')}</ul>
+ <div class="btns"><button id="frclear" class="danger">Remove all photos</button></div>`:''}`;
+ const inp=$('#frfile'),drop=$('#frdrop');inp.onchange=()=>{importFiles([...inp.files]);inp.value=''};
+ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');importFiles([...e.dataTransfer.files])};
+ if(!L.length)return;
+ $('#fron').onchange=e=>{S.framesOn=e.target.checked;save();applyFrames()};
+ $('#frln').onchange=e=>{S.frameLines=e.target.checked;save();if(map.getLayer('my-frames-line')){map.setPaintProperty('my-frames-line','line-opacity',e.target.checked?0.9:0);map.setPaintProperty('my-frames-lbl','text-opacity',e.target.checked?1:0)}};
+ $('#frop').oninput=e=>{S.frameOpacity=+e.target.value;e.target.previousElementSibling.textContent=Math.round(S.frameOpacity*100)+'%';for(const f of L)if(map.getLayer('fr-'+f.id))map.setPaintProperty('fr-'+f.id,'raster-opacity',S.frameOpacity)};$('#frop').onchange=()=>save();
+ $('#frclear').onclick=async()=>{frEditStop();for(const f of L){await IDB.del(f.id);if(FR.urls[f.id])URL.revokeObjectURL(FR.urls[f.id])}S.frames=[];FR.urls={};save();renderFrames();applyFrames()};
+ const F=id=>L.find(f=>f.id===id);
+ el.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const f=F(b.dataset.go),xs=f.c.map(p=>p[0]),ys=f.c.map(p=>p[1]);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:40,animate:false})});
+ el.querySelectorAll('[data-rot]').forEach(b=>b.onclick=()=>{const f=F(b.dataset.rot);f.rot=((f.rot||0)+1)%4;save();applyFrames()});
+ el.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const f=F(b.dataset.edit);frEdit===f?frEditStop():frEditStart(f)});
+ el.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{const f=F(b.dataset.att),i=document.createElement('input');i.type='file';i.accept='.jpg,.jpeg,.png,.gif,.webp,.tif,.tiff';i.onchange=()=>importFiles([...i.files],f);i.click()});
+ el.querySelectorAll('[data-dt]').forEach(b=>b.onclick=()=>{const f=F(b.dataset.dt),v=prompt('Date this photo was taken (YYYY-MM-DD or just the year):',f.date||'');if(v!=null){f.date=normDate(v)||v.trim();save();renderFrames();applyFrames()}});
+ el.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const f=F(b.dataset.del);if(frEdit===f)frEditStop();await IDB.del(f.id);S.frames=L.filter(x=>x!==f);save();renderFrames();applyFrames()});
+}
+// drop files straight onto the map too
+for(const ev of['dragover','drop'])$('#map').addEventListener(ev,e=>{if(PREVIEW||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop')importFiles([...e.dataTransfer.files])});
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderFrames();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
 boot();
 window.myMap={map,state:()=>S}; // handy from the browser console
 H.snap=content();
