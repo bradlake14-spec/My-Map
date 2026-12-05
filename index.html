@@ -218,7 +218,7 @@ body.pv #coordbox{bottom:64px}
    <p class="muted">Changes save automatically in this browser. Export a backup to move them to another browser or computer.</p>
    <div class="btns"><button id="exp">Export backup</button><label class="btn"><button type="button" id="impb">Import backup</button><input type="file" id="imp" accept=".json,application/json" hidden></label><button id="wipe" class="danger">Reset everything</button></div>
   </div></details>
-  <details><summary>Address search</summary><div id="addrk"></div></details>
+  <details><summary>Search options</summary><div><label class="chk"><input type="checkbox" id="schist"> Include former &amp; historical places (ghost towns, abolished counties, demolished landmarks…)</label><p class="muted" style="margin-top:0">They appear in their own group, marked 🕰, when you press Enter. From Wikidata (worldwide) and the USGS place names (US).</p><div id="addrk"></div></div></details>
   <details><summary>Sync across devices</summary><div id="sync"></div></details>
   <details><summary>Picture of the map</summary><div><p class="muted">Saves what's on screen now, including your labels and shapes, as a PNG image.</p><div class="btns"><button id="imgStd">Save picture</button><button id="imgHi">Save high resolution (2×)</button></div></div></details>
   <details><summary>Install as an app</summary><div id="install"></div></details>
@@ -232,7 +232,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05f (lock coordinates)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05g (former & historical places in search)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1268,6 +1268,41 @@ function renderAddrKey(){
    if(d.error)throw new Error(d.error.message||'rejected');localStorage.setItem(AKEY,v);renderAddrKey()}
   catch(e){$('#akmsg').textContent="That key didn't work ("+e.message+"). Check it has the Geocode (not stored) privilege."}};
 }
+/* ---------- former & historical places: Wikidata (worldwide) + USGS place names (US) ---------- */
+const FORMER_RE=/\b(former|formerly|ghost[ -]town|abandoned|defunct|demolished|destroyed|dissolved|abolished|extinct|disestablished|historical|historic (?:town|village|settlement|county|state|region|country|city|province)|ruins?|ruined|closed|deserted|depopulated|submerged|flooded|razed|vanished|lost (?:city|village|town)|archaeological site|ancient (?:city|town|settlement))\b/i;
+const wdYear=v=>{const t=v&&v.mainsnak&&v.mainsnak.datavalue&&v.mainsnak.datavalue.value&&v.mainsnak.datavalue.value.time;if(!t)return null;const y=parseInt(t,10);return isNaN(y)?null:y};
+const firstClaim=(cl,ps)=>{for(const p of ps){for(const c of cl[p]||[]){const y=wdYear(c);if(y!=null)return y}}return null};
+const yrTxt=y=>y==null?'':y<0?(-y)+' BC':String(y);
+async function wikidataFormer(q,signal){
+ const base='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+ const s=await fetch(base+'action=wbsearchentities&type=item&limit=25&language=en&uselang=en&search='+encodeURIComponent(q),{signal}).then(r=>r.json());
+ const ids=(s.search||[]).map(x=>x.id);if(!ids.length)return[];
+ const d=await fetch(base+'action=wbgetentities&props=claims|labels|descriptions&languages=en&ids='+ids.join('|'),{signal}).then(r=>r.json());
+ const out=[];
+ for(const id of ids){const e=(d.entities||{})[id];if(!e||!e.claims)continue;const cl=e.claims,co=cl.P625&&cl.P625[0].mainsnak.datavalue;if(!co)continue;
+  const desc=(e.descriptions&&e.descriptions.en&&e.descriptions.en.value)||'',name=(e.labels&&e.labels.en&&e.labels.en.value)||id;
+  const end=firstClaim(cl,['P576','P3999','P730','P2669']),start=firstClaim(cl,['P571','P1619','P729']);
+  const ghost=(cl.P31||[]).some(c=>((c.mainsnak.datavalue||{}).value||{}).id==='Q74047');
+  if(end==null&&!ghost&&!FORMER_RE.test(desc))continue;
+  out.push({name,where:desc,kind:'',years:start!=null&&end!=null?`${yrTxt(start)}–${yrTxt(end)}`:end!=null?'until '+yrTxt(end):start!=null?'founded '+yrTxt(start):'',end,ll:[co.value.longitude,co.value.latitude],src:'Wikidata',url:'https://www.wikidata.org/wiki/'+id,hist:true});
+ }
+ return out;
+}
+async function gnisFormer(q){
+ const like=q.replace(/'/g,"''").toUpperCase().replace(/[%_]/g,'');
+ const qs=l=>jsonp(`https://carto.nationalmap.gov/arcgis/rest/services/geonames/MapServer/${l}/query?f=json&outSR=4326&returnGeometry=true&resultRecordCount=12&orderByFields=gaz_name&outFields=gaz_name,gaz_featureclass,state_alpha,county_name&where=${encodeURIComponent(`UPPER(gaz_name) LIKE '%${like}%'`)}`,9000);
+ const res=await Promise.allSettled([12,13,14].map(qs)),out=[];
+ for(const r of res){if(r.status!=='fulfilled')continue;for(const f of r.value.features||[]){const a=f.attributes||{},g=f.geometry||{},pt=g.points&&g.points[0]||(g.x!=null?[g.x,g.y]:null);if(!pt)continue;
+  out.push({name:String(a.gaz_name).replace(/\s*\(historical\)\s*/i,'').trim(),where:[a.county_name&&a.county_name+(/county|parish|borough/i.test(a.county_name)?'':' County'),a.state_alpha].filter(Boolean).join(', '),
+   kind:String(a.gaz_featureclass||'').toLowerCase(),years:'',ll:pt,src:'USGS',hist:true})}}
+ return out;
+}
+async function formerSearch(q,signal){
+ const [w,g]=await Promise.allSettled([wikidataFormer(q,signal),gnisFormer(q)]);
+ const all=[...(w.status==='fulfilled'?w.value:[]),...(g.status==='fulfilled'?g.value:[])],out=[];
+ for(const r of all){const n=r.name.toLowerCase();if(out.some(o=>o.name.toLowerCase()===n&&hav(o.ll,r.ll)<5))continue;out.push(r)}
+ return out;
+}
 let psSeq=0;const psAbort=new Map();
 // how important a result is, on the same 1–20 scale as label ranks (1 = most important)
 const KIND_RANK={continent:1,country:2,state:5,province:5,territory:5,region:6,county:8,district:9,city:8,municipality:10,borough:12,town:11,village:13,
@@ -1305,11 +1340,12 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  const jget=u=>fetch(u,{signal:ac.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
  // Photon looks near where you are (and is made for search-as-you-type); Nominatim adds the best-known matches worldwide when you press Enter
  const isA=looksAddr(q),key=addrKey();
- const [ph,nm,cen,es]=await Promise.allSettled([
+ const [ph,nm,cen,es,hs]=await Promise.allSettled([
   jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&lang=en&q=${encodeURIComponent(q)}`),
   live?Promise.resolve([]):jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q)),
   !live&&isA?censusAddr(q):Promise.resolve([]),
-  key&&(isA||!live)?(live?esriSuggest(q,c,ac.signal):esriFind('SingleLine='+encodeURIComponent(q)+'&location='+c.lng.toFixed(5)+','+c.lat.toFixed(5),ac.signal)):Promise.resolve([])]);
+  key&&(isA||!live)?(live?esriSuggest(q,c,ac.signal):esriFind('SingleLine='+encodeURIComponent(q)+'&location='+c.lng.toFixed(5)+','+c.lat.toFixed(5),ac.signal)):Promise.resolve([]),
+  !live&&!isA&&S.searchHist!==false&&q.length>=3?formerSearch(q,ac.signal):Promise.resolve([])]);
  if(seq!==psSeq||ac.signal.aborted)return;
  const out=[],seen=new Map(),add=r=>{r.d=hav(here,r.ll);
   const dup=(r.key&&seen.get(r.key))||out.find(o=>o.name===r.name&&hav(o.ll,r.ll)<1);
@@ -1326,7 +1362,11 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  for(const r of [...(es.status==='fulfilled'?es.value:[]),...(cen.status==='fulfilled'?cen.value:[])]){if(r.addr)ad(r);else{r.ord=50+out.length;add(r)}}
  for(const r of out.filter(o=>o.val==='house'||o.val==='address'||/^\d/.test(o.name)&&isA)){r.addr=true;r.kind='address';ad(r)}
  const usedEsri=es.status==='fulfilled'&&es.value.length;
- if(!out.length&&!addrs.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
+ // former & historical places: their own group, best name matches first, then nearest
+ const ql=q.toLowerCase(),hm=r=>{const n=r.name.toLowerCase();return n===ql?0:n.startsWith(ql)?1:n.includes(ql)?2:3};
+ const histL=(hs.status==='fulfilled'?hs.value:[]).filter(r=>!out.some(o=>o.name.toLowerCase()===r.name.toLowerCase()&&hav(o.ll,r.ll)<2)).map(r=>(r.d=hav(here,r.ll),r))
+  .sort((a,b)=>hm(a)-hm(b)||a.d-b.d).slice(0,6);
+ if(!out.length&&!addrs.length&&!histL.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
  // near here: more important places first, then nearer ones; best matches: hierarchy first, then how well-known
  const vb=map.getBounds(),diag=hav([vb.getWest(),vb.getSouth()],[vb.getEast(),vb.getNorth()]),near=Math.min(800,Math.max(25,diag*1.5));
  const nScore=r=>r.rank+1.5*Math.log10(r.d+1);
@@ -1334,14 +1374,17 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  const farL=out.filter(r=>!nearL.includes(r)).sort((a,b)=>a.rank-b.rank||a.ord-b.ord).slice(0,Math.max(3,10-nearL.length-(nearL.length?0:2)));
  const adL=addrs.sort((a,b)=>(a.d??1e9)-(b.d??1e9)).slice(0,5),adSet=new Set(adL);
  const nearL2=nearL.filter(r=>!adSet.has(r)),farL2=farL.filter(r=>!adSet.has(r));nearL.length=0;nearL.push(...nearL2);farL.length=0;farL.push(...farL2);
- const top=[...adL,...nearL,...farL],row=(r,i)=>{const ic=resIcon(r.val);return`<button data-i="${i}">${r.addr?'<span class="psi">🏠</span>':ic?`<img src="${ic}" alt="" class="psi">`:'<span class="psi"></span>'}<b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'&&!r.addr?` <span class="muted">· ${esc(r.kind)}</span>`:''}<span class="psd">${r.d==null?'':esc(fmtDist(r.d))}</span><br><span class="muted psw">${esc(r.where)}</span></button>`};
+ const top=[...adL,...nearL,...farL,...histL],row=(r,i)=>{const ic=resIcon(r.val);return`<button data-i="${i}"${r.hist?' class="psh-h"':''}>${r.hist?'<span class="psi">🕰</span>':r.addr?'<span class="psi">🏠</span>':ic?`<img src="${ic}" alt="" class="psi">`:'<span class="psi"></span>'}<b>${esc(r.name)}</b>${r.kind&&r.kind!=='yes'&&!r.addr?` <span class="muted">· ${esc(r.kind)}</span>`:''}${r.years?` <span class="muted">· ${esc(r.years)}</span>`:''}<span class="psd">${r.d==null?'':esc(fmtDist(r.d))}</span><br><span class="muted psw">${esc(r.where)}</span></button>`};
  const off=adL.length;
  res.innerHTML=(adL.length?`<div class="psh">Addresses</div>`+adL.map(row).join(''):'')+(nearL.length?`<div class="psh">Near here</div>`+nearL.map((r,i)=>row(r,i+off)).join(''):'')+(farL.length?`<div class="psh">${nearL.length||adL.length?'Best matches anywhere':'Best matches'}</div>`+farL.map((r,i)=>row(r,i+off+nearL.length)).join(''):'')
-  +(live?`<p class="muted psm">Press Enter for ${isA&&!key?'US street addresses and ':''}more matches worldwide</p>`:'')
-  +(!live&&isA&&!adL.length?`<p class="muted psm">No exact address found${key?'':'. Outside the US, add a free key under “Address search” for worldwide addresses'}.</p>`:'')
-  +(usedEsri?'<p class="muted psm">Addresses powered by Esri</p>':'');
+  +(histL.length?`<div class="psh">Former &amp; historical</div>`+histL.map((r,i)=>row(r,i+off+nearL.length+farL.length)).join(''):'')
+  +(live?`<p class="muted psm">Press Enter for ${isA&&!key?'US street addresses and ':''}more matches worldwide${!isA&&S.searchHist!==false?', plus former &amp; historical places':''}</p>`:'')
+  +(!live&&isA&&!adL.length?`<p class="muted psm">No exact address found${key?'':'. Outside the US, add a free key under “Search options” for worldwide addresses'}.</p>`:'')
+  +(usedEsri?'<p class="muted psm">Addresses powered by Esri</p>':'')
+  +(histL.length?'<p class="muted psm">Former places from Wikidata and the USGS place names (GNIS)</p>':'');
  res.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=top[b.dataset.i];
   if(!r.ll&&r.magic){try{const f=await esriFind('magicKey='+encodeURIComponent(r.magic)+'&SingleLine='+encodeURIComponent(r.text));if(!f.length)return;r.ll=f[0].ll}catch(e){return}}
+  if(r.hist){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),13)});res.innerHTML='';return}
   if(r.addr){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),17)});res.innerHTML='';return}
   if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
@@ -1672,6 +1715,7 @@ function unlockCoords(){
  if(TOUCH)$('#coordbox').hidden=true;else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}
 }
 $('#coordX').onclick=unlockCoords;
+$('#schist').onchange=e=>{S.searchHist=e.target.checked;save()};
 let rdown=null;
 map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p:map.getPitch()}});
 map.on('contextmenu',e=>{ // ignore the right-drag that rotates the map
@@ -2426,7 +2470,7 @@ $('#tbOlder').onclick=e=>tbStep(-1,e);$('#tbNewer').onclick=e=>tbStep(1,e);
 $('#tbIn').onchange=e=>{if(!setTimeDate(e.target.value))e.target.value=tStr(curT())};
 $('#tbIn').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 map.on('zoomend',()=>{if(timeOn())timeInfo()});
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
 boot();
 window.myMap={map,state:()=>S}; // handy from the browser console
 H.snap=content();
