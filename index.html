@@ -403,7 +403,8 @@ const zr=z=>[['<=',['get','minz'],z],['>=',['get','maxz'],z]];
 function applyPinRanks(){
  if(!map.getLayer('my-pins-text'))return;
  const R=['get','rank'],dens=z=>S.density&&S.density+1.1*z<20?[['<=',R,+(S.density+1.1*z).toFixed(1)]]:[];
- map.setFilter('my-pins-text',zoomStep(null,z=>[...zr(z),...dens(z)]));
+ map.setFilter('my-pins-text',zoomStep(['<',['get','tpl'],0],z=>[...zr(z),...dens(z)]));
+ PIN_TPL_IDS.forEach((id,i)=>{if(map.getLayer(id))map.setFilter(id,TPL.list[i]?zoomStep(['==',['get','tpl'],i],z=>[...zr(z),...dens(z)]):['==',['get','tpl'],-99])});
  map.setFilter('my-pins-dot',zoomStep(['==',['get','dot'],true],z=>[...zr(z),...dens(z)]));
  if(map.getLayer('my-pins-icon'))map.setFilter('my-pins-icon',zoomStep(['!=',['get','icon'],''],z=>[...zr(z),...dens(z)]));
 }
@@ -545,7 +546,7 @@ function renderSat(){
  b.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>{S.sat[c.dataset.s]=c.checked;applyVisibility();applyTime();save()});
  b.insertAdjacentHTML('beforeend',wbPanel());wbBind();
 }
-const PINL=['my-pins-text','my-pins-icon','my-pins-dot'];
+const PINL=['my-pins-text','my-pins-icon','my-pins-dot',...[...Array(16).keys()].map(i=>'my-pins-t'+i)];
 /* place types: pick one and the label takes the map's own look, hierarchy tier, rank, size and symbol */
 const PT=[
  {g:'Settlements',k:'capital',label:'Capital city',tier:'major',rank:()=>cityBase(),icon:'capital',sl:'place',minz:3},
@@ -578,6 +579,34 @@ const PT=[
  {g:'Landmarks',k:'hospital',label:'Hospital',size:11.5,font:'regular',rank:()=>15,icon:'hospital',sl:'poi',minz:14},
 ];
 const PTK=Object.fromEntries(PT.map(t=>[t.k,t]));
+// the base-map feature each type imitates: [source layer, feature properties, fallback POI class]
+const PT_LIKE={capital:['place',{class:'city',capital:2,rank:2}],major:['place',{class:'city',rank:3}],city:['place',{class:'city',rank:6}],
+ town:['place',{class:'town',rank:9}],village:['place',{class:'village',rank:12}],hamlet:['place',{class:'hamlet',rank:14}],suburb:['place',{class:'suburb',rank:13}],
+ country:['place',{class:'country',rank:1}],state:['place',{class:'state',rank:2}],island:['place',{class:'island',rank:10}],region:['place',{class:'region',rank:8}],
+ ocean:['water_name',{class:'ocean'}],sea:['water_name',{class:'sea'}],lake:['water_name',{class:'lake'}],river:['water_name',{class:'river'}],
+ peak:['mountain_peak',{class:'peak',rank:1},'mountain'],volcano:['mountain_peak',{class:'volcano',rank:1},'volcano'],park:['park',{class:'national_park',rank:1},'park'],
+ airport:['aerodrome_label',{class:'international',iata:'XXX',icao:'XXXX'},'airport'],station:['poi',{class:'railway',subclass:'station',rank:1}],port:['poi',{class:'harbor',subclass:'marina',rank:1}],
+ landmark:['poi',{class:'monument',subclass:'monument',rank:1}],museum:['poi',{class:'museum',subclass:'museum',rank:1}],castle:['poi',{class:'castle',subclass:'castle',rank:1}],
+ lighthouse:['poi',{class:'lighthouse',subclass:'lighthouse',rank:1}],stadium:['poi',{class:'stadium',subclass:'stadium',rank:1}],
+ university:['poi',{class:'college',subclass:'university',rank:1}],hospital:['poi',{class:'hospital',subclass:'hospital',rank:1}]};
+function evx(e,P,z){ // a small evaluator for the style's own filters and icon expressions
+ if(!Array.isArray(e))return e;const [op,...a]=e,E=x=>evx(x,P,z),num=x=>+E(x);
+ switch(op){
+  case'literal':return a[0];case'get':return a.length>1?undefined:P[a[0]];case'has':return P[a[0]]!=null;
+  case'geometry-type':return'Point';case'zoom':return z;case'id':return undefined;
+  case'==':return E(a[0])==E(a[1]);case'!=':return E(a[0])!=E(a[1]);
+  case'<':return num(a[0])<num(a[1]);case'<=':return num(a[0])<=num(a[1]);case'>':return num(a[0])>num(a[1]);case'>=':return num(a[0])>=num(a[1]);
+  case'all':return a.every(x=>E(x));case'any':return a.some(x=>E(x));case'!':return!E(a[0]);
+  case'match':{const v=E(a[0]);for(let i=1;i<a.length-1;i+=2){const l=a[i];if(Array.isArray(l)?l.includes(v):l===v)return E(a[i+1])}return E(a[a.length-1])}
+  case'case':{for(let i=0;i<a.length-1;i+=2)if(E(a[i]))return E(a[i+1]);return E(a[a.length-1])}
+  case'coalesce':for(const x of a){const v=E(x);if(v!=null&&v!=='')return v}return null;
+  case'step':{const v=E(a[0]);let r=E(a[1]);for(let i=2;i<a.length;i+=2)if(v>=a[i])r=E(a[i+1]);return r}
+  case'to-string':{const v=E(a[0]);return v==null?'':String(v)}case'to-number':return+E(a[0]);
+  case'concat':return a.map(E).join('');
+  case'in':{const v=E(a[0]),h=E(a[1]);return Array.isArray(h)?h.includes(v):String(h??'').includes(v)}
+  default:return true;
+ }
+}
 const TIER_PT={country:'country',region:'state',major:'major',city:'city',town:'town',minor:'village',water:'lake'};
 function rk(sl,cls,fb){const c=rankCfg(sl),v=cls&&c.map[cls]!=null?c.map[cls]:(c.base||c.def);return typeof v==='number'?v:Array.isArray(v)?v[0]:fb}
 const ptOf=p=>p.type&&PTK[p.type]||null;
@@ -615,6 +644,21 @@ function iconCanvas(id){
 }
 const ICON_URL={};
 function iconURL(id){return ICON_URL[id]||(ICON_URL[id]=iconCanvas(id).toDataURL())}
+let MAPICON={};
+function typeIconURL(k){ // the icon this base map actually draws for this type ('' = none)
+ if(k in MAPICON)return MAPICON[k];
+ const tp=TPL.byType[k],T=tp&&TPL.list[tp.slot];let url='';
+ try{
+  if(T){const e=T.layout['icon-image'];
+   if(e!=null){const nm=String(evx(e,{...tp.props},PTK[k]&&PTK[k].sl==='place'?5:16)||'');
+    const im=nm&&(nm.startsWith('pt-')?null:map.style.getImage(nm));
+    if(nm.startsWith('pt-'))url=iconURL(nm.slice(3));
+    else if(im&&im.data){const d=im.data,c=document.createElement('canvas');c.width=d.width;c.height=d.height;
+     c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.data),d.width,d.height),0,0);url=c.toDataURL()}}}
+  else if(PTK[k]&&PTK[k].icon)url=iconURL(PTK[k].icon);
+ }catch(err){url=PTK[k]&&PTK[k].icon?iconURL(PTK[k].icon):''}
+ return MAPICON[k]=url;
+}
 function addPinIcons(){for(const id of Object.keys(IC)){const n='pt-'+id;if(map.hasImage(n))continue;const cv=iconCanvas(id);map.addImage(n,cv.getContext('2d').getImageData(0,0,cv.width,cv.height),{pixelRatio:2})}}
 function lightMap(){const bgL=colLum(((Object.values(ORIG).find(x=>x.type==='background')||{}).paint||{})['background-color']);return bgL==null||bgL>0.6}
 function styleText(sl,prop,fb){const L=Object.values(ORIG).find(l=>l.type==='symbol'&&l['source-layer']===sl&&typeof(l.paint||{})[prop]==='string');return L?L.paint[prop]:fb}
@@ -627,7 +671,39 @@ function autoCol(t){ // the colours the map itself uses for this kind of label
  else color=styleText(t.sl,'text-color',styleText('place','text-color',lt?'#333333':'#e8e8e8'));
  return{color,halo:styleText(t.sl,'text-halo-color',lt?'#ffffff':'#000000')};
 }
-const OB_MAX=30;
+const OB_MAX=30,TPL_N=16,PIN_TPL_IDS=[...Array(TPL_N).keys()].map(i=>'my-pins-t'+i);
+let TPL={byType:{},list:[]}; // rebuilt for each base map
+const TPL_KEYS=['icon-image','icon-size','icon-anchor','icon-offset','text-anchor','text-offset','text-variable-anchor','text-radial-offset','text-justify','text-max-width','text-line-height'];
+function likeLayer(sl,P){
+ return Object.values(ORIG).find(L=>L.type==='symbol'&&L['source-layer']===sl&&!L.id.startsWith('my-')&&(L.layout||{})['text-field']!=null&&(L.layout||{})['symbol-placement']!=='line'&&(!L.filter||evx(cf(L.filter),P,14)));
+}
+function buildTemplates(){
+ TPL={byType:{},list:[]};const key={};
+ const slot=(id,layout,paint)=>{if(key[id]==null){if(TPL.list.length>=TPL_N)return null;key[id]=TPL.list.length;TPL.list.push({id,layout,paint})}return key[id]};
+ for(const t of PT){
+  const [sl,P,poi]=PT_LIKE[t.k]||[];if(!sl)continue;
+  let L=likeLayer(sl,P),props=P;
+  if(!L&&(poi||sl==='poi')){props={class:poi||P.class,subclass:poi||P.subclass,rank:1};L=likeLayer('poi',props)}
+  if(L){const k=slot(L.id,L.layout||{},L.paint||{});if(k!=null)TPL.byType[t.k]={slot:k,props}}
+  else if(t.icon||poi){ // this base map has no such labels: use the map's sprite icon (or our own), POI-style with the name underneath
+   const sp=poi||P.class,img=map.getStyle().sprite?sp:'pt-'+t.icon; // every base map here shares one sprite with these icons
+   const k=slot('fallback',{'icon-image':['get','fic'],'text-anchor':'top','text-offset':[0,0.6]},{});if(k!=null)TPL.byType[t.k]={slot:k,props:{fic:img}};
+  }
+  else{const k=slot('plain',{},{});if(k!=null)TPL.byType[t.k]={slot:k,props:{}}}
+ }
+}
+function addTemplateLayers(){
+ const textL={'text-field':['get','text'],'text-size':['interpolate',['linear'],['zoom'],3,['*',['get','size'],['case',['get','grow'],0.75,1]],12,['*',['get','size'],['case',['get','grow'],1.15,1]]],
+  'text-transform':['get','tf'],'text-letter-spacing':['get','ls'],'text-allow-overlap':true,'text-ignore-placement':true,'icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['get','rank'],
+  'text-font':['case',['==',['get','font'],'bold'],['literal',['Noto Sans Bold']],['==',['get','font'],'italic'],['literal',['Noto Sans Italic']],['literal',['Noto Sans Regular']]]};
+ const textP={'text-color':['get','color'],'text-halo-color':['get','halo'],'text-halo-width':1.6};
+ for(let i=0;i<TPL_N;i++){
+  const T=TPL.list[i],lay={},pt={};
+  if(T){for(const k of TPL_KEYS)if(T.layout[k]!=null)lay[k]=T.layout[k];for(const [k,v] of Object.entries(T.paint))if(k.startsWith('icon-'))pt[k]=v}
+  if(lay['icon-image']!=null)pt['icon-opacity']=['case',['get','noicon'],0,1];
+  map.addLayer({id:PIN_TPL_IDS[i],type:'symbol',source:'my-pins',filter:T?['==',['get','tpl'],i]:['==',['get','tpl'],-99],layout:{...lay,...textL},paint:{...pt,...textP}});
+ }
+}
 function pinProps(p){
  const ty=ptOf(p),tk=ty?ty.tier:p.tier,t=tk&&tierOf(tk),rank=+p.rank||(ty?ptRank(ty):6),ac=ty?autoCol(ty):null;
  const color=(ty?p.color||ac.color:t&&t.color||p.color),halo=ty?p.halo||ac.halo:p.halo;
@@ -638,12 +714,14 @@ function pinProps(p){
  const icon=ty&&ty.icon&&p.dot!==false?'pt-'+ty.icon:'';
  const half=icon?(IC[ty.icon][0]==='s'?IC[ty.icon][1]/2:ICON_HALF[IC[ty.icon][0]]):(!ty||!ty.icon)&&p.dot&&!ty?7:0;
  const ob=half?Math.min(OB_MAX,Math.max(1,Math.round((half+2)/size*10))):0;
- return{pid:p.pid,color,halo,size,font,dot:!icon&&!ty&&!!p.dot,icon,ob,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
+ const tp=ty&&TPL.byType[ty.k];
+ if(tp)return{...tp.props,pid:p.pid,color,halo,size,font,dot:false,icon:'',ob:0,tpl:tp.slot,noicon:p.dot===false,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
+ return{pid:p.pid,color,halo,size,font,dot:!icon&&!ty&&!!p.dot,icon,ob,tpl:-1,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
 }
 const pinMinz=p=>p.minz===''||p.minz==null?((ptOf(p)||{}).minz||0):+p.minz;
 const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:pinMinz(p),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
 function addPinLayers(){
- addPinIcons();
+ addPinIcons();buildTemplates();MAPICON={};
  map.addSource('my-pins',{type:'geojson',data:pinGeo()});
  map.addLayer({id:'my-pins-dot',type:'circle',source:'my-pins',filter:['==',['get','dot'],true],paint:{'circle-radius':5,'circle-color':['get','color'],'circle-stroke-width':2,'circle-stroke-color':['get','halo']}});
  map.addLayer({id:'my-pins-icon',type:'symbol',source:'my-pins',filter:['!=',['get','icon'],''],layout:{'icon-image':['get','icon'],'icon-allow-overlap':true,'icon-ignore-placement':true,'symbol-sort-key':['get','rank']}});
@@ -653,6 +731,7 @@ function addPinLayers(){
   'text-font':['case',['==',['get','font'],'bold'],['literal',['Noto Sans Bold']],['==',['get','font'],'italic'],['literal',['Noto Sans Italic']],['literal',['Noto Sans Regular']]],
   'symbol-sort-key':['get','rank'],'text-anchor':['case',['>',['get','ob'],0],'bottom','center'],'text-offset':['match',['get','ob'],...obs,['literal',[0,0]]]},
   paint:{'text-color':['get','color'],'text-halo-color':['get','halo'],'text-halo-width':1.6}});
+ addTemplateLayers();
 }
 const updatePins=()=>{const s=map.getSource('my-pins');if(s)s.setData(pinGeo())};
 /* Solid roads: the base styles draw small streets as hollow outlines around zoom 12.5–14,
@@ -720,7 +799,7 @@ function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();u
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();applyAll();renderLayers();renderSat();renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -874,9 +953,9 @@ function openPin(pid){
  const typeVal=()=>p.type||(p.tier&&TIER_PT[p.tier])||'';
  $('#ptype').value=typeVal();$('#pf').value=p.font||'bold';
  const refresh=()=>{ // show what the type sets, without storing it
-  const ty=ptOf(p),pr=pinProps(p),hasIcon=ty&&ty.icon;
+  const ty=ptOf(p),pr=pinProps(p),hasIcon=ty&&!!typeIconURL(ty.k);
   $('#pcustom').hidden=!!(ty||p.tier);
-  $('#pti').hidden=!hasIcon;if(hasIcon)$('#pti').src=iconURL(ty.icon);
+  $('#pti').hidden=!hasIcon;if(hasIcon)$('#pti').src=typeIconURL(ty.k);
   $('#ptinfo').textContent=ty?`${ty.tier?'Tier: '+((tierOf(ty.tier)||{}).label||ty.tier)+' · ':''}rank ${pr.rank} · ${+pr.size.toFixed(1)}px ${pr.font}${pr.tf==='uppercase'?', capitals':''} · shows from zoom ${pinMinz(p)}`:p.tier?'Tier: '+((tierOf(p.tier)||{}).label||p.tier):'';
   $('#pc').value=toHex(pr.color);$('#ph').value=toHex(pr.halo);
   $('#pcr').hidden=!(ty&&p.color);$('#phr').hidden=!(ty&&p.halo);
@@ -917,7 +996,7 @@ function renderLists(){
  $('#rules').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.g];map.flyTo({center:r.at,zoom:Math.max(map.getZoom(),r.scope==='all'?5:10)})});
  $('#rules').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.rules.splice(+b.dataset.d,1);commit()});
  $('#npins').textContent=S.pins.length?`(${S.pins.length})`:'';
- $('#pins').innerHTML=S.pins.map((p,i)=>{const ty=ptOf(p);return`<li><span class="t" data-e="${i}">${ty&&ty.icon?`<img src="${iconURL(ty.icon)}" alt="" style="width:14px;height:14px;vertical-align:-2px;margin-right:5px">`:''}${esc(p.text||'(empty)')}<small>${esc(ty?ty.label:p.tier?((tierOf(p.tier)||{}).label||''):'Custom')}</small></span><button data-g="${i}">Go</button></li>`}).join('');
+ $('#pins').innerHTML=S.pins.map((p,i)=>{const ty=ptOf(p);return`<li><span class="t" data-e="${i}">${ty&&typeIconURL(ty.k)?`<img src="${typeIconURL(ty.k)}" alt="" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:5px">`:''}${esc(p.text||'(empty)')}<small>${esc(ty?ty.label:p.tier?((tierOf(p.tier)||{}).label||''):'Custom')}</small></span><button data-g="${i}">Go</button></li>`}).join('');
  $('#pins').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openPin(S.pins[b.dataset.e].pid));
  $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8,pinMinz(p))});openPin(p.pid)});
  renderShapes();renderPlaces();
