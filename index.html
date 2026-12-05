@@ -229,7 +229,7 @@ body.pv #coords{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05c (live search with hierarchy)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05d (highway name and number)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -339,13 +339,18 @@ function wrap(e,fn){ // apply fn to the outputs of a zoom curve, or to the whole
  return fn(e);
 }
 const cond=r=>r.scope==='id'?['==',['id'],r.id]:['==',['get','name'],r.name];
+// road numbers (shields) are matched by the number itself, so "every I 35" works even where the name changes
+const condRef=r=>r.scope==='id'?['==',['id'],r.id]:['==',['to-string',['get','ref']],String(r.ref)];
+const nameOK=r=>r.scope==='id'||r.name!=null;
+const hasRefEdit=r=>r.ref!=null&&r.ref!==''&&(r.refText||r.refHidden);
+function swapGet(e,prop,rep){return Array.isArray(e)?(e[0]==='get'&&e[1]===prop&&e.length===2?rep:e.map(x=>swapGet(x,prop,rep))):e}
 const caseOf=(rs,out,fb)=>rs.length?['case',...rs.flatMap(r=>[cond(r),out(r)]),fb]:fb;
 function langExpr(){
  if(S.lang==='local')return['coalesce',['get','name'],''];
  const a=[['get','name:'+S.lang]];if(S.lang==='en')a.push(['get','name_en']);if(S.lang==='de')a.push(['get','name_de']);
  return['coalesce',...a,['get','name'],''];
 }
-const sameKey=(a,b)=>a.scope===b.scope&&(a.scope==='id'?a.sl===b.sl&&a.id===b.id:a.scope==='layer'?a.sl===b.sl&&a.name===b.name:a.name===b.name);
+const sameKey=(a,b)=>a.scope===b.scope&&(a.scope==='id'?a.sl===b.sl&&a.id===b.id:(a.name==null&&b.name==null?a.ref===b.ref:a.name===b.name)&&(a.scope!=='layer'||a.sl===b.sl));
 
 /* ---------- apply everything to the style ---------- */
 /* ---------- symbol ranks (1 = most important) ---------- */
@@ -462,16 +467,28 @@ function applyLabels(){
  for(const L of Object.values(ORIG)){
   const lay=L.layout||{},pt=L.paint||{},sl=L['source-layer'];
   if(L.type!=='symbol'||lay['text-field']==null||L.id.startsWith('my-'))continue;
-  const rs=rules.filter(r=>r.scope==='all'||r.sl===sl);
+  const rsAll=rules.filter(r=>r.scope==='all'||r.sl===sl),rs=rsAll.filter(nameOK);
+  const tfJ=JSON.stringify(lay['text-field']),isRefL=/"ref"|\{ref\}/.test(tfJ)&&!/name/.test(tfJ);
   const set=f=>{try{f()}catch(e){console.warn(L.id,e)}};
   const rr=rs.filter(r=>r.rank),RANK=caseOf(rr,r=>+r.rank,rankExpr(sl));
   set(()=>map.setLayoutProperty(L.id,'symbol-sort-key',RANK));
   set(()=>map.setFilter(L.id,S.density?densityFilter(L.filter,RANK):(L.filter??null)));
+  if(isRefL){ // highway shields and other number labels: only number changes apply here
+   const nr=rsAll.filter(hasRefEdit),NT=r=>r.refHidden?'':r.refText;
+   const pick=(fb)=>nr.length?['case',...nr.flatMap(r=>[condRef(r),NT(r)]),fb]:fb;
+   set(()=>map.setLayoutProperty(L.id,'text-field',nr.length?wrap(norm(lay['text-field'],'s'),v=>pick(v)):lay['text-field']));
+   const ic=lay['icon-image'];
+   if(ic!=null&&JSON.stringify(ic).includes('ref_length')){ // keep the shield wide enough for the new number
+    const len=nr.length?['case',...nr.flatMap(r=>[condRef(r),Math.max(1,NT(r).length)]),['get','ref_length']]:null;
+    set(()=>map.setLayoutProperty(L.id,'icon-image',len?swapGet(ic,'ref_length',['min',len,['match',['get','network'],['us-interstate','us-highway'],3,6]]):ic));
+   }
+  }else{
   const tr=rs.filter(r=>r.hidden||r.text);
-  const useLang=S.lang!=='default'&&JSON.stringify(lay['text-field']).includes('name');
+  const useLang=S.lang!=='default'&&tfJ.includes('name');
   set(()=>map.setLayoutProperty(L.id,'text-field',(tr.length||useLang||S.showRanks)
    ?wrap(useLang?langExpr():norm(lay['text-field'],'s'),v=>{const o=tr.length?caseOf(tr,r=>r.hidden?'':r.text,v):v;return S.showRanks?['case',['==',['to-string',o],''],'',['concat',['to-string',RANK],' · ',['to-string',o]]]:o})
    :lay['text-field']));
+  }
   // tier key for each feature: per-label choice first, then automatic hierarchy
   const tierR=rs.filter(r=>r.tier),auto=autoTier(sl,RANK);
   const TK=(tierR.length||auto)?caseOf(tierR,r=>r.tier==='none'?'':r.tier,auto||''):null;
@@ -895,7 +912,7 @@ map.on('click',e=>{
  const sh=shapeAt(e.point,false);if(sh){openShape(sh);return}
  const f=labelAt(e.point);
  if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
- if(f){const p=f.properties;openLabel({sl:f.sourceLayer,id:f.id??null,name:p.name??null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
+ if(f){const p=f.properties;openLabel({sl:f.sourceLayer,id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
 map.on('mousemove',e=>{
@@ -925,43 +942,50 @@ PINL.forEach(l=>map.on('touchstart',l,startTouchDrag));
 /* ---------- label editor ---------- */
 function findRule(s){
  return (s.id!=null&&S.rules.find(r=>r.scope==='id'&&r.sl===s.sl&&r.id===s.id))
+  ||(s.name==null&&s.ref!=null&&S.rules.find(r=>r.scope!=='id'&&r.name==null&&r.ref===s.ref&&(r.scope==='all'||r.sl===s.sl)))
   ||(s.name!=null&&S.rules.find(r=>r.scope==='layer'&&r.sl===s.sl&&r.name===s.name))
   ||(s.name!=null&&S.rules.find(r=>r.scope==='all'&&r.name===s.name))||null;
 }
 const radio=(v,label,cur)=>`<label class="chk"><input type="radio" name="sc" value="${v}" ${v===cur?'checked':''}> ${esc(label)}</label>`;
 function openLabel(s,prev){
- if(s.name==null&&s.id==null){
+ if(s.name==null&&s.id==null&&s.ref==null){
   ed.innerHTML=`<div class="card"><div class="cardh"><b>Can't edit this one</b><button class="x" id="edx" aria-label="Close">×</button></div><p class="muted">This label has no name or id (often a road number). You can hide all of “${esc(nm(s.sl))}” under Show / hide layers.</p></div>`;
   $('#edx').onclick=closeEd;return;
  }
  const r=prev||findRule(s)||{};const scope=r.scope||(s.id!=null?'id':'all');
+ const hasName=s.name!=null||s.id!=null&&s.ref==null,hasRef=s.ref!=null;
  ed.innerHTML=`<div class="card"><div class="cardh"><b>Edit map label</b><button class="x" id="edx" aria-label="Close">×</button></div>
  <p class="orig">${esc(s.name??'(no name)')}${s.alt&&s.alt!==s.name?` <span>· ${esc(s.alt)}</span>`:''}<br><small>${esc(nm(s.sl))}</small></p>
- <label>Label text<input id="lt" value="${esc(r.hidden&&!r.text?(s.shown||s.name||''):(r.text||s.shown||s.name||''))}"></label>
+ ${hasName?`<label>${hasRef?'Name':'Label text'}<input id="lt" value="${esc(r.hidden&&!r.text?(s.shown||s.name||''):(r.text||(hasRef&&s.name!=null?s.name:s.shown)||s.name||''))}"></label>`:''}
+ ${hasRef?`<div class="two"><label>Number<input id="lref" value="${esc(r.refText||s.ref)}" autocomplete="off"></label><label class="chk" style="align-self:end"><input type="checkbox" id="lrh" ${r.refHidden?'checked':''}> Hide number</label></div>
+ <p class="muted" style="margin-top:0">The number is the highway shield / route number (“${esc(s.ref)}”). ${hasName?'The name and number change separately.':''}</p>`:''}
  <fieldset><legend>Apply to</legend>
   ${s.id!=null?radio('id','Just this one',scope):''}
-  ${s.name!=null?radio('layer',`Every “${s.name}” in ${nm(s.sl)}`,scope)+radio('all',`Every “${s.name}” on the map`,scope):''}
+  ${s.name!=null?radio('layer',`Every “${s.name}” in ${nm(s.sl)}`,scope)+radio('all',`Every “${s.name}” on the map`,scope)
+   :hasRef?radio('layer',`Every road numbered “${s.ref}” in ${nm(s.sl)}`,scope)+radio('all',`Everything numbered “${s.ref}” on the map`,scope):''}
+  ${s.name!=null&&hasRef?`<p class="muted" style="margin:4px 0 0">A new number applies to every road numbered “${esc(s.ref)}” unless you pick “Just this one”.</p>`:''}
  </fieldset>
  <div class="row"><label class="chk"><input type="checkbox" id="lcOn" ${r.color?'checked':''}> Custom color</label><input type="color" id="lc" value="${esc(r.color||'#d6336c')}"></div>
  <label>Hierarchy tier<select id="ltier"><option value="">${S.autoTiers&&(s.sl==='place'||s.sl==='water_name')?'Automatic':'Style default'}</option>${S.tiers.map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}${S.autoTiers?'<option value="none">Style default (skip hierarchy)</option>':''}</select></label>
  <label>Rank (1 = most important)<input type="number" id="lrank" min="1" max="20" step="1" value="${r.rank||''}" placeholder="Automatic: ${rankJS(s.sl,s.props||r.props)}"></label>
  <label>Extra size <output id="lso">${r.size||1}×</output><input type="range" id="ls" min="0.5" max="3" step="0.1" value="${r.size||1}"></label>
- <label class="chk"><input type="checkbox" id="lh" ${r.hidden?'checked':''}> Hide this label</label>
+ ${hasName?`<label class="chk"><input type="checkbox" id="lh" ${r.hidden?'checked':''}> Hide ${hasRef?'the name':'this label'}</label>`:''}
  <div class="btns"><button id="lsave" class="pri">Save</button>${r.scope?'<button id="ldel" class="danger">Undo change</button>':''}</div></div>`;
  $('#ltier').value=r.tier||'';
  $('#edx').onclick=closeEd;
  $('#lc').oninput=()=>$('#lcOn').checked=true;
  $('#ls').oninput=()=>$('#lso').textContent=$('#ls').value+'×';
- $('#lt').onkeydown=e=>{if(e.key==='Enter')$('#lsave').click()};
+ for(const id of ['#lt','#lref'])if($(id))$(id).onkeydown=e=>{if(e.key==='Enter')$('#lsave').click()};
  $('#lsave').onclick=()=>{
   const nr={scope:(document.querySelector('input[name=sc]:checked')||{}).value||scope,sl:s.sl,id:s.id,name:s.name,alt:s.alt,at:s.at||r.at,
-   shown:s.shown||s.name,text:(v=>v===(s.shown||s.name||'')?'':v)($('#lt').value.trim()),hidden:$('#lh').checked,color:$('#lcOn').checked?$('#lc').value:'',size:+$('#ls').value,tier:$('#ltier').value,props:s.props||r.props,rank:(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#lrank').value)};
+   shown:s.shown||s.name,text:$('#lt')?(v=>v===(hasRef&&s.name!=null?s.name:(s.shown||s.name||''))?'':v)($('#lt').value.trim()):'',hidden:hasName&&$('#lh').checked,
+   ref:s.ref,refText:hasRef?(v=>v===s.ref?'':v)($('#lref').value.trim()):'',refHidden:hasRef&&$('#lrh').checked,color:$('#lcOn').checked?$('#lc').value:'',size:+$('#ls').value,tier:$('#ltier').value,props:s.props||r.props,rank:(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#lrank').value)};
   S.rules=S.rules.filter(x=>x!==r&&!sameKey(x,nr));
-  if(nr.text||nr.hidden||nr.color||nr.size!==1||nr.tier||nr.rank)S.rules.push(nr);
+  if(nr.text||nr.hidden||nr.refText||nr.refHidden||nr.color||nr.size!==1||nr.tier||nr.rank)S.rules.push(nr);
   commit();closeEd();
  };
  if(r.scope)$('#ldel').onclick=()=>{S.rules=S.rules.filter(x=>x!==r);commit();closeEd()};
- {const t=$('#lt');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
+ {const t=$('#lt')||$('#lref');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
  if(innerWidth<=700)$('#side').classList.remove('min');
 }
 const closeEd=()=>{ed.innerHTML=''};
@@ -1070,7 +1094,7 @@ function openPin(pid){
 const scopeTxt=r=>r.scope==='id'?'this one only':r.scope==='layer'?'all in '+nm(r.sl):'everywhere';
 function renderLists(){
  $('#nrules').textContent=S.rules.length?`(${S.rules.length})`:'';
- $('#rules').innerHTML=S.rules.length?S.rules.map((r,i)=>`<li><span class="t" data-e="${i}">${esc(r.name??'#'+r.id)} → ${r.hidden?'<i>hidden</i>':esc(r.text||r.name||'')}<small>${esc(scopeTxt(r))}${r.color?' · color':''}${r.tier?' · '+esc(r.tier==='none'?'no tier':(tierOf(r.tier)||{}).label||r.tier):''}${r.size&&r.size!==1?' · '+r.size+'×':''}${r.rank?' · rank '+r.rank:''}</small></span>${r.at?`<button data-g="${i}">Go</button>`:''}<button data-d="${i}" aria-label="Undo">✕</button></li>`).join(''):'<p class="muted">None yet — click a label on the map.</p>';
+ $('#rules').innerHTML=S.rules.length?S.rules.map((r,i)=>`<li><span class="t" data-e="${i}">${r.text||r.hidden||r.name!=null&&!hasRefEdit(r)?`${esc(r.name??'#'+r.id)} → ${r.hidden?'<i>hidden</i>':esc(r.text||r.name||'')}`:''}${hasRefEdit(r)?`${r.text||r.hidden?'<br>':''}${r.name!=null&&!(r.text||r.hidden)?esc(r.name)+': ':''}number ${esc(r.ref)} → ${r.refHidden?'<i>hidden</i>':esc(r.refText)}`:''}<small>${esc(scopeTxt(r))}${r.color?' · color':''}${r.tier?' · '+esc(r.tier==='none'?'no tier':(tierOf(r.tier)||{}).label||r.tier):''}${r.size&&r.size!==1?' · '+r.size+'×':''}${r.rank?' · rank '+r.rank:''}</small></span>${r.at?`<button data-g="${i}">Go</button>`:''}<button data-d="${i}" aria-label="Undo">✕</button></li>`).join(''):'<p class="muted">None yet — click a label on the map.</p>';
  $('#rules').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.e];openLabel({...r,shown:r.shown??r.name},r)});
  $('#rules').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.g];map.jumpTo({center:r.at,zoom:Math.max(map.getZoom(),r.scope==='all'?5:10)})});
  $('#rules').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.rules.splice(+b.dataset.d,1);commit()});
