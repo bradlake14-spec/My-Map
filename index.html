@@ -227,7 +227,7 @@ body.pv #coords{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05 (instant search jumps)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1070,12 +1070,12 @@ function renderLists(){
  $('#nrules').textContent=S.rules.length?`(${S.rules.length})`:'';
  $('#rules').innerHTML=S.rules.length?S.rules.map((r,i)=>`<li><span class="t" data-e="${i}">${esc(r.name??'#'+r.id)} → ${r.hidden?'<i>hidden</i>':esc(r.text||r.name||'')}<small>${esc(scopeTxt(r))}${r.color?' · color':''}${r.tier?' · '+esc(r.tier==='none'?'no tier':(tierOf(r.tier)||{}).label||r.tier):''}${r.size&&r.size!==1?' · '+r.size+'×':''}${r.rank?' · rank '+r.rank:''}</small></span>${r.at?`<button data-g="${i}">Go</button>`:''}<button data-d="${i}" aria-label="Undo">✕</button></li>`).join(''):'<p class="muted">None yet — click a label on the map.</p>';
  $('#rules').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.e];openLabel({...r,shown:r.shown??r.name},r)});
- $('#rules').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.g];map.flyTo({center:r.at,zoom:Math.max(map.getZoom(),r.scope==='all'?5:10)})});
+ $('#rules').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const r=S.rules[b.dataset.g];map.jumpTo({center:r.at,zoom:Math.max(map.getZoom(),r.scope==='all'?5:10)})});
  $('#rules').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.rules.splice(+b.dataset.d,1);commit()});
  $('#npins').textContent=S.pins.length?`(${S.pins.length})`:'';
  $('#pins').innerHTML=S.pins.map((p,i)=>{const ty=ptOf(p);return`<li><span class="t" data-e="${i}">${ty&&typeIconURL(ty.k)?`<img src="${typeIconURL(ty.k)}" alt="" style="width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:5px">`:''}${esc(p.text||'(empty)')}<small>${esc(ty?ty.label:p.tier?((tierOf(p.tier)||{}).label||''):'Custom')}</small></span><button data-g="${i}">Go</button></li>`}).join('');
  $('#pins').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>openPin(S.pins[b.dataset.e].pid));
- $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.flyTo({center:p.c,zoom:Math.max(map.getZoom(),8,pinMinz(p))});openPin(p.pid)});
+ $('#pins').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.pins[b.dataset.g];map.jumpTo({center:p.c,zoom:Math.max(map.getZoom(),8,pinMinz(p))});openPin(p.pid)});
  renderShapes();renderPlaces();
 }
 function renderColors(){
@@ -1468,7 +1468,7 @@ function openShape(sid){
  $('#sdel').onclick=()=>{S.shapes=S.shapes.filter(y=>y!==x);close();updateShapes();save();renderShapes()};
  if(innerWidth<=700)$('#side').classList.remove('min');
 }
-function fitTo(c){if(!c.length)return;const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15})}
+function fitTo(c){if(!c.length)return;const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15,animate:false})}
 function renderShapes(){
  $('#nshapes').textContent=S.shapes.length?`(${S.shapes.length})`:'';
  $('#shapes').innerHTML=S.shapes.map((x,i)=>`<li><span class="sw" style="background:${esc(x.color)}"></span><span class="t" data-e="${i}">${esc(x.name||(x.type==='area'?'Unnamed area':'Unnamed line'))}<small>${x.type==='area'?'Area':'Line'} · ${x.c.length} points</small></span><button data-g="${i}">Go</button></li>`).join('');
@@ -1548,7 +1548,7 @@ function renderPlaces(){
  $('#nplaces').textContent=S.places.length?`(${S.places.length})`:'';
  $('#places').innerHTML=S.places.map((p,i)=>`<li><span class="t" data-g="${i}">${esc(p.name)}<small>zoom ${p.z.toFixed(1)}</small></span><button data-r="${i}" aria-label="Rename">Rename</button><button data-d="${i}" aria-label="Delete">✕</button></li>`).join('')||'<p class="muted">None yet.</p>';
  const L=$('#places');
- L.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.places[b.dataset.g];map.flyTo({center:p.c,zoom:p.z,bearing:p.b||0,pitch:p.p||0})});
+ L.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const p=S.places[b.dataset.g];map.jumpTo({center:p.c,zoom:p.z,bearing:p.b||0,pitch:p.p||0})});
  L.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.places.splice(+b.dataset.d,1);save();renderPlaces()});
  L.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
   const i=+b.dataset.r,li=b.closest('li');
