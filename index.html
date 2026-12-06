@@ -73,7 +73,7 @@ li button{padding:3px 8px;font-size:12px}
 .tctl button{padding:2px 8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rh{font-weight:600;margin:12px 0 2px}
-.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.rzg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:6px 0}.rzc{display:flex;align-items:center;gap:4px;font-size:12px}.rzc span{width:18px;text-align:right;color:var(--mute)}.rzc input{width:100%;min-width:0;padding:3px 4px}.rzc.ch input{border-color:#1d6fd6}.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
 .rrow small{color:var(--mute);margin-left:6px;font-size:12px}
 .rrow input{width:64px;padding:4px 6px;font-size:14px}
 .rrow.ch input{border-color:var(--acc)}
@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06f (more label types)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06h (same rank, same zoom)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -271,7 +271,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const STYLES={liberty:['Liberty (colorful)','https://tiles.openfreemap.org/styles/liberty'],bright:['Bright','https://tiles.openfreemap.org/styles/bright'],positron:['Positron (light, minimal)','https://tiles.openfreemap.org/styles/positron'],dark:['Dark','https://tiles.openfreemap.org/styles/dark'],fiord:['Fiord (dark blue)','https://tiles.openfreemap.org/styles/fiord'],satellite:['Satellite + labels','https://tiles.openfreemap.org/styles/liberty']};
 const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const isSat=()=>S.style==='satellite';
-const NAMES={place:'Place names',water_name:'Water names',transportation:'Roads & rail',transportation_name:'Road names',poi:'Points of interest',building:'Buildings',boundary:'Borders',landuse:'Land use',landcover:'Land cover',park:'Parks',water:'Water',waterway:'Rivers & streams',aeroway:'Airport runways',aerodrome_label:'Airport names',housenumber:'House numbers',mountain_peak:'Mountain peaks'};
+const NAMES={place:'Place names',water_name:'Water names',transportation:'Roads & rail',transportation_name:'Road names',poi:'Points of interest',building:'Buildings',boundary:'Borders',landuse:'Land use',landcover:'Land cover',park:'Parks',water:'Water',waterway:'Rivers & streams',aeroway:'Airport runways',aerodrome_label:'Airport names',housenumber:'House numbers',mountain_peak:'Mountain peaks',osm_extra:'More places (live from OpenStreetMap)'};
 const nm=sl=>NAMES[sl]||sl||'Other';
 const GROUPS=[
  ['land','Land','#f8f4f0',L=>L.type==='background'?'background-color':0],
@@ -294,7 +294,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -376,13 +376,14 @@ const RANKS={
  place:{label:'Place names',by:'class',map:{continent:1,country:[2,2],state:5,province:5,city:[6,4],town:11,village:13,suburb:14,quarter:14,hamlet:16,neighbourhood:16,locality:16,isolated_dwelling:17},def:15},
  water_name:{label:'Water names',by:'class',map:{ocean:3,sea:5,lake:12,bay:12,strait:12,lagoon:13,river:14},def:13},
  transportation_name:{label:'Road names',by:'class',map:{motorway:12,trunk:13,primary:14,secondary:15,tertiary:16},def:18},
- poi:{label:'Points of interest',base:[15,5],def:15},
- mountain_peak:{label:'Mountain peaks',base:[13,4],def:13},
+ poi:{label:'Points of interest',by:'subclass',map:{viewpoint:16,ruins:15,courthouse:15,government:15,border_control:14,marina:15,motel:16,caravan_site:16,recycling:16,winter_sports:13,motor:15,karting:16,horse_racing:15},base:[15,5],def:15},
+ mountain_peak:{label:'Mountain peaks',by:'class',map:{volcano:12,saddle:15,ridge:15,cliff:16,arete:16},base:[13,4],def:13},
  aerodrome_label:{label:'Airport names',def:13},
- park:{label:'Parks',def:15},
+ park:{label:'Parks',by:'class',map:{national_park:11,nature_reserve:13,protected_area:14},def:15},
+ osm_extra:{label:'More places (live)',by:'k',map:{ghost:14,military:14,border:14,power:15,mine:15,fort:15,historic:15,ruins:15,casino:15,arena:14,race_track:15,business:15,trainyard:16,landfill:16,tower:16,rest_area:16,hill:16,cave:16,bridge:16,tunnel:16,exit:16},def:16},
  housenumber:{label:'House numbers',def:20}
 };
-const RANK_NAMES={continent:'Continent',country:'Country',state:'State',province:'Province',city:'City',town:'Town',village:'Village',suburb:'Suburb',quarter:'Quarter',hamlet:'Hamlet',neighbourhood:'Neighborhood',locality:'Locality',isolated_dwelling:'Isolated house',ocean:'Ocean',sea:'Sea',lake:'Lake',bay:'Bay',strait:'Strait',lagoon:'Lagoon',river:'River',motorway:'Motorway',trunk:'Trunk road',primary:'Primary road',secondary:'Secondary road',tertiary:'Tertiary road'};
+const RANK_NAMES={continent:'Continent',country:'Country',state:'State',province:'Province',city:'City',town:'Town',village:'Village',suburb:'Suburb',quarter:'Quarter',hamlet:'Hamlet',neighbourhood:'Neighborhood',locality:'Locality',isolated_dwelling:'Isolated house',ocean:'Ocean',sea:'Sea',lake:'Lake',bay:'Bay',strait:'Strait',lagoon:'Lagoon',river:'River',viewpoint:'Viewpoint',ruins:'Ruins',courthouse:'Courthouse',government:'Government office',border_control:'Border crossing',marina:'Marina',motel:'Motel',caravan_site:'RV park',recycling:'Recycling',winter_sports:'Ski resort',motor:'Motor racing',karting:'Karting',horse_racing:'Horse racing',volcano:'Volcano',saddle:'Pass / saddle',ridge:'Ridge',cliff:'Cliff',arete:'Arête',national_park:'National park',nature_reserve:'Nature reserve',protected_area:'Protected area',ghost:'Ghost town',military:'Military base',border:'Border crossing',power:'Power plant / wind farm',mine:'Mine / quarry',fort:'Fort',historic:'Historic site / battlefield',casino:'Casino',arena:'Arena',race_track:'Race track',business:'Business district',trainyard:'Train yard',landfill:'Landfill',tower:'Tower',rest_area:'Rest area',hill:'Hill',cave:'Cave',bridge:'Bridge',tunnel:'Tunnel',exit:'Highway exit',motorway:'Motorway',trunk:'Trunk road',primary:'Primary road',secondary:'Secondary road',tertiary:'Tertiary road'};
 function rankCfg(sl){
  const c=RANKS[sl]||{def:15},o=S.rankOv[sl]||{},m={};
  if(c.map)for(const [k,v] of Object.entries(c.map))m[k]=Array.isArray(v)?[o[k]??v[0],v[1]]:(o[k]??v);
@@ -414,6 +415,20 @@ function cf(f){ // legacy filter syntax -> expression syntax
  }
  return f;
 }
+/* same rank, same zoom: each rank 1–20 has one zoom it shows from, for every label on the map and your own */
+const RZ_DEF={1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17};
+function rzOf(r){const t=S.rankZoom||RZ_DEF;r=Math.min(20,Math.max(1,Math.round(+r)||1));return +(t[r]??RZ_DEF[r])}
+function rzCut(z){let c=0;for(let r=1;r<=20;r++)if(rzOf(r)<=z)c=r;return c} // highest rank shown at zoom z
+function rzOn(){return S.rankZoomOn!==false}
+function cutAt(z){ // the highest rank allowed at zoom z (by rank zoom and declutter), or 20+ for no limit
+ let c=rzOn()?rzCut(z):99;if(S.density){const d=+(S.density+1.1*z).toFixed(1);if(d<c)c=d}return c}
+function labelFilter(f,RANK){
+ if(!rzOn()&&!S.density)return f??null;
+ const base=f==null?null:cf(f);
+ const out=z=>{const c=cutAt(z);if(c>=20)return base??true;const k=['<=',['to-number',RANK],c];return base?['all',base,k]:k};
+ const e=['step',['zoom'],out(0)];for(let z=1;z<=22;z++){e.push(z,out(z));if(cutAt(z)>=20)break}
+ return e;
+}
 function densityFilter(f,RANK){ // hide labels whose rank is too low for the current zoom
  const base=f==null?null:cf(f);
  const out=z=>{const cut=+(S.density+1.1*z).toFixed(1);if(cut>=20)return base??true;const c=['<=',RANK,cut];return base?['all',base,c]:c};
@@ -428,7 +443,7 @@ function zoomStep(base,extra){ // a filter that is a step on whole zoom levels; 
 const zr=z=>[['<=',['get','minz'],z],['>=',['get','maxz'],z]];
 function applyPinRanks(){
  if(!map.getLayer('my-pins-text'))return;
- const R=['get','rank'],dens=z=>S.density&&S.density+1.1*z<20?[['<=',R,+(S.density+1.1*z).toFixed(1)]]:[];
+ const R=['get','rank'],dens=z=>S.density&&S.density+1.1*z<20?[['<=',R,+(S.density+1.1*z).toFixed(1)]]:[]; // own labels: rank zoom comes through their auto min zoom
  map.setFilter('my-pins-text',zoomStep(['<',['get','tpl'],0],z=>[...zr(z),...dens(z)]));
  PIN_TPL_IDS.forEach((id,i)=>{if(map.getLayer(id))map.setFilter(id,TPL.list[i]?zoomStep(['==',['get','tpl'],i],z=>[...zr(z),...dens(z)]):['==',['get','tpl'],-99])});
  map.setFilter('my-pins-dot',zoomStep(['==',['get','dot'],true],z=>[...zr(z),...dens(z)]));
@@ -489,7 +504,8 @@ function applyLabels(){
   const set=f=>{try{f()}catch(e){console.warn(L.id,e)}};
   const rr=rs.filter(r=>r.rank),RANK=caseOf(rr,r=>+r.rank,rankExpr(sl));
   set(()=>map.setLayoutProperty(L.id,'symbol-sort-key',RANK));
-  set(()=>map.setFilter(L.id,S.density?densityFilter(L.filter,RANK):(L.filter??null)));
+  set(()=>map.setFilter(L.id,labelFilter(L.filter,RANK)));
+  set(()=>map.setLayerZoomRange(L.id,rzOn()?0:(L.minzoom??0),L.maxzoom??24));
   if(isRefL){ // highway shields and other number labels: only number changes apply here
    const nr=rsAll.filter(hasRefEdit),NT=r=>r.refHidden?'':r.refText;
    const pick=(fb)=>nr.length?['case',...nr.flatMap(r=>[condRef(r),NT(r)]),fb]:fb;
@@ -560,7 +576,7 @@ function satKeeps(L){ // which non-label layers stay drawn over the imagery
  if(L.type==='line'&&sl==='waterway')return S.sat.rivers;
  return false;
 }
-function applyVisibility(){
+function applyVisibility(){setTimeout(()=>{if(typeof xtLoad==='function')xtLoad()},50);
  for(const L of Object.values(ORIG)){const sl=L['source-layer'];
   if(!sl&&!(isSat()&&L.type!=='background'))continue;
   if(L.id.startsWith('my-'))continue;
@@ -846,7 +862,7 @@ function pinProps(p){
  if(tp)return{...tp.props,pid:p.pid,color,halo,size,font,dot:false,icon:'',ob:0,tpl:tp.slot,noicon:p.dot===false,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
  return{pid:p.pid,color,halo,size,font,dot:!icon&&!ty&&!!p.dot,icon,ob,tpl:-1,grow:!!t,tf:upper?'uppercase':'none',ls:upper?0.1:(font==='italic'?0.04:0),rank,text:S.showRanks?rank+' · '+p.text:p.text};
 }
-const pinMinz=p=>p.minz===''||p.minz==null?((ptOf(p)||{}).minz||0):+p.minz;
+const pinMinz=p=>p.minz===''||p.minz==null?(rzOn()?rzOf(pinProps(p).rank):((ptOf(p)||{}).minz||0)):+p.minz;
 const pinGeo=()=>({type:'FeatureCollection',features:S.pins.map(p=>({type:'Feature',properties:{...pinProps(p),minz:pinMinz(p),maxz:p.maxz===''||p.maxz==null?24:+p.maxz},geometry:{type:'Point',coordinates:p.c}}))});
 function addPinLayers(){
  addPinIcons();buildTemplates();MAPICON={};
@@ -926,8 +942,10 @@ function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();u
 
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
+ try{addMoreLabels()}catch(e){console.warn('more labels',e)}
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
+ if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -952,7 +970,7 @@ map.on('click',e=>{
  const f=labelAt(e.point);
  if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
  if(!f&&TOUCH&&!mode){lockCoords([e.lngLat.lng,e.lngLat.lat]);return}
- if(f){const p=f.properties;openLabel({sl:f.sourceLayer,id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
+ if(f){const p=f.properties;openLabel({sl:f.sourceLayer||(ORIG[f.layer.id]||{})['source-layer'],id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
 map.on('mousemove',e=>{
@@ -1102,7 +1120,7 @@ function openPin(pid){
   $('#ptinfo').textContent=ty?`${ty.tier?'Tier: '+((tierOf(ty.tier)||{}).label||ty.tier)+' · ':''}rank ${pr.rank} · ${+pr.size.toFixed(1)}px ${pr.font}${pr.tf==='uppercase'?', capitals':''} · shows from zoom ${pinMinz(p)}`:p.tier?'Tier: '+((tierOf(p.tier)||{}).label||p.tier):'';
   $('#pc').value=toHex(pr.color);$('#ph').value=toHex(pr.halo);
   $('#pcr').hidden=!(ty&&p.color);$('#phr').hidden=!(ty&&p.halo);
-  $('#prank').placeholder='Auto: '+(ty?ptRank(ty):6);$('#pmin').placeholder=ty?'Auto: '+ty.minz:'0';
+  $('#prank').placeholder='Auto: '+(ty?ptRank(ty):6);$('#pmin').placeholder='Auto: '+(rzOn()?rzOf(pr.rank):ty?ty.minz:0);
   $('#pdl').textContent=hasIcon?'Show the place symbol':'Show a dot under it';
   $('#pd').closest('label').hidden=!!(ty&&!hasIcon);
  };
@@ -1168,7 +1186,11 @@ function renderRanks(){
  $('#ranks').innerHTML=`<p class="muted">Every label has a rank from 1 (most important) to 20. Lower ranks win when labels collide. Change one label's rank from its editor, or a whole type below.</p>
  <label class="chk"><input type="checkbox" id="rshow" ${S.showRanks?'checked':''}> Show rank numbers on the map</label>
  <label class="muted">Declutter <output id="rdo">${dens?dens:'Off'}</output><input type="range" id="rd" min="0" max="10" step="1" value="${dens}"></label>
- <p class="muted" id="rdn">${dens?`Zoomed out, only ranks up to ${dens} show; about one more rank appears per zoom level.`:'Off: every label the base map draws can show.'}</p>
+ <p class="muted" id="rdn">${dens?`Zoomed out, only ranks up to ${dens} show; about one more rank appears per zoom level.`:'Off: no extra thinning.'}</p>
+ <label class="chk"><input type="checkbox" id="rzon" ${rzOn()?'checked':''}> Same rank, same zoom</label>
+ <p class="muted">${rzOn()?'Every label of a rank (the map\'s and your own) starts showing at the same zoom. A label you gave its own “shows from zoom” keeps it.':'Off: each kind of label uses the base map\'s own zoom.'}</p>
+ ${rzOn()?`<div class="rzg">${Array.from({length:20},(_,i)=>i+1).map(r=>`<label class="rzc${rzOf(r)!==RZ_DEF[r]?' ch':''}"><span>${r}</span><input type="number" min="0" max="22" step="1" value="${rzOf(r)}" data-rz="${r}" aria-label="Rank ${r} shows from zoom"></label>`).join('')}</div>
+ <p class="muted" style="margin-top:2px">Rank → shows from zoom. Lower ranks never show later than higher ones.</p><div class="btns"><button id="rzreset">Reset zooms</button></div>`:''}
  ${Object.entries(RANKS).filter(([sl])=>present.has(sl)).map(([sl,c])=>{const k=rankCfg(sl),o=S.rankOv[sl]||{};
   const rows=Object.entries(k.map).map(([key,v])=>row(sl,key,RANK_NAMES[key]||key,Array.isArray(v)?v[0]:v,Array.isArray(v)?` to ${v[0]+v[1]} by size`:'',o[key]!=null));
   if(k.base)rows.push(row(sl,'$base','All',k.base[0],` to ${k.base[0]+k.base[1]} by importance`,o.$base!=null));
@@ -1180,6 +1202,11 @@ function renderRanks(){
  $('#rshow').onchange=e=>{S.showRanks=e.target.checked;save();reapply()};
  $('#rd').oninput=e=>{S.density=+e.target.value;$('#rdo').textContent=S.density||'Off';save();reapply()};
  $('#rd').onchange=renderRanks;
+ $('#rzon').onchange=e=>{S.rankZoomOn=e.target.checked;save();reapply();renderRanks()};
+ R.querySelectorAll('[data-rz]').forEach(x=>x.onchange=()=>{const r=+x.dataset.rz,v=Math.min(22,Math.max(0,Math.round(+x.value)||0)),t={...RZ_DEF,...(S.rankZoom||{})};
+  t[r]=v;for(let k=1;k<r;k++)if(t[k]>v)t[k]=v;for(let k=r+1;k<=20;k++)if(t[k]<v)t[k]=v; // keep zooms in rank order
+  S.rankZoom=t;save();reapply();renderRanks()});
+ if($('#rzreset'))$('#rzreset').onclick=()=>{S.rankZoom={...RZ_DEF};save();reapply();renderRanks()};
  R.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{const v=Math.min(20,Math.max(1,Math.round(+x.value)||1));(S.rankOv[x.dataset.sl]??={})[x.dataset.k]=v;save();reapply();renderRanks();renderHier()});
  $('#rreset').onclick=()=>{S.rankOv={};save();reapply();renderRanks();renderHier()};
 }
@@ -2288,7 +2315,7 @@ function tS(){return S.time||(S.time={...DEF.time})}
 function timeOn(){return !!(S.time&&S.time.on)}
 function tFollow(){return timeOn()&&tS().img!==false}
 function nowHidden(sl){return timeOn()&&tS().hideNow&&NOW_SL.has(sl)}
-const NOW_SL=new Set(['transportation','transportation_name','building','housenumber','poi','aerodrome_label','aeroway','place','boundary','landuse','park']);
+const NOW_SL=new Set(['transportation','transportation_name','building','housenumber','poi','aerodrome_label','aeroway','place','boundary','landuse','park','osm_extra']);
 function parseMD(str){ // "1914", "1914-06", "1914-06-28", "500 BC", "-500"
  let s=String(str||'').trim().replace(/\s+/g,' ');if(!s)return null;
  let bc=false;const m0=s.match(/^(.*?)\s*(B\.?C\.?E?\.?)$/i);if(m0){bc=true;s=m0[1]}
@@ -2723,6 +2750,119 @@ async function topoInfo(){ // find the map-scale field once, so close-up views p
  try{const j=await (await fetch(TOPO_SVC+'?f=json')).json();const f=(j.fields||[]).find(f=>/scale/i.test(f.name)&&/Integer|Double|Single/.test(f.type));TOPO.scaleField=f?f.name:null}catch(e){}
 }
 function usBefore(){return(map.getStyle().layers.find(l=>l.type==='symbol'&&!l.id.startsWith('my-')&&!l.id.startsWith('ohm-')&&!l.id.startsWith('hb-'))||{}).id}
+
+/* ---------- more labels on the map itself ----------
+   1. peaks, passes, ridges and park names straight from the map's own data (most styles here don't draw them)
+   2. symbols for kinds of points the map already has but draws without one (viewpoints, ruins, border crossings…)
+   3. a live layer from OpenStreetMap for the rest (hills, caves, forts, military bases, mines, exits…), loaded as you zoom in */
+const XT={tiles:new Map(),busy:false,queue:0,fail:0,ep:0,fc:{type:'FeatureCollection',features:[]}};
+function mapTextCols(){
+ const st=map.getStyle(),bg=(st.layers.find(l=>l.type==='background')||{}).paint||{},lum=colLum(bg['background-color']),lt=lum==null||lum>0.45;
+ const poi=st.layers.find(l=>l['source-layer']==='poi'&&l.type==='symbol');
+ return{lt,txt:(poi&&typeof poi.paint['text-color']==='string')?poi.paint['text-color']:lt?'#666666':'#b8b8b8',halo:lt?'#ffffff':'#1b1b1b',peak:lt?'#7b5d3f':'#d2b48c',park:lt?'#2f6b2a':'#8fc77f'};
+}
+function addMoreLabels(){
+ const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
+ const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
+ const before=(st.layers.find(l=>l.type==='symbol'&&l['source-layer']==='place')||{}).id;
+ const C=mapTextCols(),ft=w=>[w==='i'?'Noto Sans Italic':w==='b'?'Noto Sans Bold':'Noto Sans Regular'];
+ const ele=S.units==='mi'?['concat',['to-string',['get','ele_ft']],' ft']:['concat',['to-string',['get','ele']],' m'];
+ // symbols for points the map has but draws plain
+ for(const l of st.layers)if(l['source-layer']==='poi'&&l.type==='symbol'&&l.layout&&l.layout['icon-image']!=null){
+  const ic=l.layout['icon-image'];
+  map.setLayoutProperty(l.id,'icon-image',['match',['get','subclass'],'viewpoint','star','ruins','square_stroked','border_control','roadblock','recycling','waste_basket',
+   'government','town_hall','winter_sports','skiing',['motor','karting','motocross','horse_racing','dog_racing'],'car','caravan_site','campsite',typeof ic==='string'?ic:ic]);
+ }
+ if(!has('mountain_peak')){
+  map.addLayer({id:'xt-peak',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:8,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['peak','volcano','saddle'],true,false]],
+   layout:{'icon-image':['match',['get','class'],'volcano','volcano','saddle','triangle_stroked','mountain'],'icon-size':['interpolate',['linear'],['zoom'],8,0.75,13,1],
+    'text-field':['concat',['get','name'],['case',['has','ele'],['concat','\n',ele],'']],'text-font':ft('i'),'text-size':['interpolate',['linear'],['zoom'],8,10,14,12],
+    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
+   paint:{'text-color':C.peak,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
+  map.addLayer({id:'xt-ridge',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:11,filter:['match',['get','class'],['ridge','cliff','arete'],true,false],
+   layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':ft('i'),'text-size':11,'text-letter-spacing':0.15,'text-max-angle':30},
+   paint:{'text-color':C.peak,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
+ }
+ if(!has('park')){
+  map.addLayer({id:'xt-park',type:'symbol',source:src,'source-layer':'park',minzoom:6,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['has','name']],
+   layout:{'icon-image':'park','icon-size':0.9,'text-field':['get','name'],'text-font':ft(''),'text-size':['match',['get','class'],'national_park',12.5,11.5],
+    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
+   paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
+ }
+ // live OpenStreetMap layer
+ map.addSource('xt-osm',{type:'geojson',data:XT.fc});
+ map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,
+  layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['get','it'],['literal',ft('i')],['literal',ft('')]],'text-size':11,
+   'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true},
+  paint:{'text-color':C.txt,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
+}
+// what each OpenStreetMap feature is: [type key, symbol ('' = text only), shows from zoom, italic]
+function xtKind(t){
+ const n=t.name||'',v=(k,re)=>t[k]&&re.test(t[k]);
+ if(t['abandoned:place']||t.historic==='ghost_town')return['ghost','',11,1];
+ if(t.historic==='fort')return['fort','castle',13];
+ if(v('historic',/^(battlefield|archaeological_site)$/))return[t.historic==='battlefield'?'historic':'ruins',t.historic==='battlefield'?'star_stroked':'square_stroked',13];
+ if(t.landuse==='military'||v('military',/^(base|airfield|naval_base|barracks|training_area)$/))return['military','square',11];
+ if(t.power==='plant')return['power','industry',12];
+ if(t.landuse==='quarry'||t.man_made==='mineshaft'||t.landuse==='mining')return['mine','triangle_stroked',12];
+ if(t.landuse==='landfill')return['landfill','waste_basket',13];
+ if(t.landuse==='commercial')return['business','commercial',13];
+ if(t.railway==='yard'||t.landuse==='railway')return['trainyard','railway',13];
+ if(t.amenity==='casino')return['casino','star_stroked',14];
+ if(t.building==='arena'||(t.leisure==='stadium'&&/arena|center|centre|coliseum/i.test(n)))return['arena','stadium',13];
+ if(t.leisure==='track'&&v('sport',/motor|karting|horse_racing|dog_racing/))return['race_track','car',13];
+ if(v('highway',/^(rest_area|services)$/))return['rest_area','picnic_site',13];
+ if(v('man_made',/^(tower|water_tower)$/))return['tower','triangle',14];
+ if(t.natural==='hill')return['hill','mountain',12];
+ if(t.natural==='cave_entrance')return['cave','',14,1];
+ if(t.man_made==='bridge'||t['bridge:name'])return['bridge','',14];
+ if(t['tunnel:name'])return['tunnel','',14];
+ if(t.highway==='motorway_junction')return['exit','',13];
+ return null;
+}
+const XT_Q=`(nwr["abandoned:place"]["name"];nwr["historic"~"^(ghost_town|fort|battlefield|archaeological_site)$"]["name"];
+nwr["landuse"~"^(military|quarry|landfill|commercial|railway)$"]["name"];nwr["military"~"^(base|airfield|naval_base|barracks|training_area)$"]["name"];
+nwr["power"="plant"]["name"];nwr["man_made"~"^(mineshaft|tower|water_tower|bridge)$"]["name"];nwr["railway"="yard"]["name"];
+nwr["amenity"="casino"]["name"];nwr["building"="arena"]["name"];nwr["leisure"="stadium"]["name"~"Arena|Center|Centre|Coliseum",i];
+nwr["leisure"="track"]["sport"~"motor|karting|horse_racing|dog_racing"]["name"];nwr["highway"~"^(rest_area|services)$"]["name"];
+nwr["natural"~"^(hill|cave_entrance)$"]["name"];way["bridge:name"];way["tunnel:name"];node["highway"="motorway_junction"];);out center tags qt;`;
+const XT_EP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const XT_Z=10; // fetch in z10 squares (about 40 km), each once
+function xtNeeded(){
+ if(!map.getSource('xt-osm')||S.hidden.osm_extra||(timeOn()&&tS().hideNow)||map.getZoom()<11)return[];
+ const b=map.getBounds(),n=1<<XT_Z,tx=lng=>Math.floor((lng+180)/360*n),ty=lat=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
+ const x0=tx(b.getWest()),x1=tx(b.getEast()),y0=ty(b.getNorth()),y1=ty(b.getSouth()),out=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=((x%n)+n)%n+'/'+y;if(!XT.tiles.has(k))out.push([((x%n)+n)%n,y,k])}
+ return out.length>9?[]:out;
+}
+const xtBox=(x,y)=>{const n=1<<XT_Z,lng=x/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;return[lat(y+1),lng,lat(y),lng+360/n]};
+async function xtLoad(){
+ if(XT.busy)return;const need=xtNeeded();if(!need.length)return;
+ XT.busy=true;const b=need.map(([x,y])=>xtBox(x,y)),bb=[Math.min(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[2])),Math.max(...b.map(q=>q[3]))];
+ for(const [,,k] of need)XT.tiles.set(k,null);
+ try{
+  const q=`[out:json][timeout:25][bbox:${bb.map(v=>v.toFixed(4)).join(',')}];`+XT_Q;
+  const r=await fetch(XT_EP[XT.ep%XT_EP.length],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),seen=new Set(),feats=[];
+  for(const e of j.elements||[]){const t=e.tags||{},c=e.center||(e.lat!=null?{lat:e.lat,lon:e.lon}:null);if(!c)continue;
+   const kd=xtKind(t);if(!kd)continue;let name=t.name||t['bridge:name']||t['tunnel:name']||'';
+   if(kd[0]==='exit')name=t.name?(t.ref?`Exit ${t.ref}: ${t.name}`:t.name):t.ref?'Exit '+t.ref:'';if(!name)continue;
+   const dk=kd[0]+'|'+name+'|'+c.lat.toFixed(2)+','+c.lon.toFixed(2);if(seen.has(dk))continue;seen.add(dk);
+   const pr={k:kd[0],name,ic:kd[1],mz:kd[2],it:!!kd[3],src:'OpenStreetMap'};for(const [a,v2] of Object.entries(t))if(a.startsWith('name:'))pr[a]=v2;
+   feats.push({type:'Feature',id:e.id*4+({node:0,way:1,relation:2}[e.type]||0),properties:pr,geometry:{type:'Point',coordinates:[c.lon,c.lat]}})}
+  const key=need.map(q=>q[2]);for(const k of key)XT.tiles.set(k,[]);
+  // file each feature under its square
+  for(const f of feats){const n=1<<XT_Z,[lng,lat]=f.geometry.coordinates,x=Math.floor((lng+180)/360*n),r2=lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(r2)+1/Math.cos(r2))/Math.PI)/2*n),k=x+'/'+y;
+   if(XT.tiles.has(k)&&XT.tiles.get(k))XT.tiles.get(k).push(f)}
+  while(XT.tiles.size>80)XT.tiles.delete(XT.tiles.keys().next().value);
+  XT.fc={type:'FeatureCollection',features:[...XT.tiles.values()].filter(Boolean).flat()};
+  const src=map.getSource('xt-osm');if(src)src.setData(XT.fc);XT.fail=0;
+ }catch(e){for(const [,,k] of need)XT.tiles.delete(k);XT.fail++;XT.ep++;}
+ finally{XT.busy=false}
+ if(XT.fail<4)setTimeout(xtLoad,XT.fail?4000*XT.fail:300);
+}
+let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(()=>{XT.fail=0;xtLoad()},700)});
 function addUSLayers(){
  const b=usBefore();
  map.addSource('us-topo',{type:'raster',tiles:[topoUrl(false)],tileSize:256,minzoom:5,maxzoom:16,bounds:US_BOX,attribution:'Old topo maps: USGS Historical Topographic Map Collection, Esri'});
