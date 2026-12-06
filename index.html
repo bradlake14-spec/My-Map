@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06d (radar updates when you let go of the slider)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06e (faster, steadier radar)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -2741,11 +2741,11 @@ function radWhen(){
 const radTs=ms=>{const d=new Date(ms);return d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate())+pad2(d.getUTCHours())+pad2(d.getUTCMinutes())};
 const radProd=ms=>ms>=RAD_N0Q?'N0Q':'N0R';
 function radKey(){const s=usS(),w=radWhen();return(s.radAnim?'a':'1')+(w?(w.none?'none':'h'+w.ms):'live'+radStamp())}
-/* past radar without the loop: a cache of 5-minute images, each a hidden layer that loads in the background.
-   Moving the slider swaps to a time only once its image has loaded, so the radar animates instead of blinking,
-   and the next few times in the direction you're dragging are fetched ahead. */
-const RC={ids:[],shown:null,shownMs:null,want:null,wantMs:null,since:0,last:null};
-const radCid=ms=>'us-radc'+radTs(ms);
+/* single radar image (live, or past without the loop): at most two layers. The new image loads hidden while the
+   old one stays on screen, and is swapped in once it has loaded — so changing the time or the 5-minute live refresh
+   never blanks the map, and nothing else keeps loading in the background. */
+const RC={ids:[],shown:null,shownMs:null,want:null,wantMs:null,since:0};
+const RAD_ATTR='Radar: NWS NEXRAD via Iowa Environmental Mesonet';
 function radDrop(keepCache){
  for(const l of map.getStyle().layers)if(l.id.startsWith('us-rad')&&!(keepCache&&l.id.startsWith('us-radc')))map.removeLayer(l.id);
  for(const id of Object.keys(map.getStyle().sources))if(id.startsWith('us-rad')&&!(keepCache&&id.startsWith('us-radc')))map.removeSource(id);
@@ -2753,64 +2753,70 @@ function radDrop(keepCache){
  RC.ids=RC.ids.filter(id=>map.getSource(id));if(RC.shown&&!map.getLayer(RC.shown)){RC.shown=null;RC.shownMs=null}
 }
 function radHave(ms){return RAD.look===radDayKey(ms)?RAD.have:null}
-function radOk(ms){const h=radHave(ms);return ms>=RAD_FIRST&&ms<=Date.now()-15*6e4&&(!h||h.has(ms))}
 function radSnap(ms){const h=radHave(ms);if(!h||h.has(ms))return ms;let best=null;for(const t of h)if(Math.abs(t-ms)<=18e5&&(best==null||Math.abs(t-ms)<Math.abs(best-ms)))best=t;return best}
-function radEnsure(ms){
- const id=radCid(ms),s=usS();
+function radEnsure(id,url){
  if(!map.getSource(id)){
-  map.addSource(id,{type:'raster',tiles:[RAD_ARCH+`ridge::USCOMP-${radProd(ms)}-${radTs(ms)}/{z}/{x}/{y}.png`],tileSize:256,maxzoom:8,bounds:US_BOX,attribution:'Radar: NWS NEXRAD via Iowa Environmental Mesonet'});
-  map.addLayer({id,type:'raster',source:id,layout:{visibility:s.radar?'visible':'none'},paint:{'raster-opacity':0.001,'raster-fade-duration':0,'raster-resampling':'nearest'}},usBefore());
+  map.addSource(id,{type:'raster',tiles:[url],tileSize:256,maxzoom:8,bounds:US_BOX,attribution:RAD_ATTR});
+  map.addLayer({id,type:'raster',source:id,layout:{visibility:usS().radar?'visible':'none'},paint:{'raster-opacity':0.001,'raster-fade-duration':0,'raster-resampling':'nearest'}},usBefore());
  }
  RC.ids=RC.ids.filter(x=>x!==id);RC.ids.push(id);
- while(RC.ids.length>48){const k=RC.ids.findIndex(x=>x!==RC.shown&&x!==RC.want);if(k<0)break;const old=RC.ids.splice(k,1)[0];if(map.getLayer(old))map.removeLayer(old);if(map.getSource(old))map.removeSource(old)}
+ // keep only what's on screen and what's coming
+ for(const old of RC.ids.slice())if(old!==RC.shown&&old!==id){if(map.getLayer(old))map.removeLayer(old);if(map.getSource(old))map.removeSource(old);RC.ids=RC.ids.filter(x=>x!==old)}
  return id;
 }
-function radScrubTo(ms,dir){
- const t=radSnap(ms);RAD.miss=t==null;if(t==null){usStatus();return}
- RC.want=radEnsure(t);RC.wantMs=t;RC.since=Date.now();
- const ahead=dir?6:2;
- for(let k=1;k<=ahead;k++){const a=t+(dir||1)*k*3e5;if(radOk(a))radEnsure(a)}
- for(let k=1;k<=(dir?1:2);k++){const a=t-(dir||1)*k*3e5;if(radOk(a))radEnsure(a)}
- RC.want=radEnsure(t); // keep the wanted one newest so it is never evicted
- radTryShow();usStatus();
+function radScrubTo(ms){
+ const t=radSnap(ms);RAD.miss=t==null;if(t==null){radPut(null);return}
+ radWant('us-radc'+radTs(t),RAD_ARCH+`ridge::USCOMP-${radProd(t)}-${radTs(t)}/{z}/{x}/{y}.png`,t);
 }
-function radTryShow(force){
- let id=RC.want,ms=RC.wantMs;if(!id||!map.getLayer(id))return;
- if(!force&&!map.isSourceLoaded(id)){
-  // not loaded yet: step to the loaded image closest to where you're heading, so the radar keeps moving as images arrive
-  let best=null,bm=null;const cur=RC.shownMs;
-  for(const x of RC.ids){if(x===id||!map.getLayer(x)||!map.isSourceLoaded(x))continue;const t=radMsOf(x);
-   if(cur!=null&&Math.abs(t-ms)>=Math.abs(cur-ms))continue;if(bm==null||Math.abs(t-ms)<Math.abs(bm-ms)){best=x;bm=t}}
-  if(best){radPut(best,bm)}
-  if(Date.now()-RC.since<1500){clearTimeout(RC.tm);RC.tm=setTimeout(()=>radTryShow(),1600);return}
- }
- radPut(id,ms);
+function radWant(id,url,ms){
+ if(RC.shown===id){RC.want=id;RC.wantMs=ms;usStatus();return}
+ RC.want=radEnsure(id,url);RC.wantMs=ms;RC.since=Date.now();radTryShow();usStatus();
 }
-function radMsOf(id){const t=id.slice(7);return Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12))}
+function radTryShow(){
+ const id=RC.want;if(!id||!map.getLayer(id))return;
+ // swap once loaded; after 6 s show it anyway (tiles that did arrive appear, the rest keep retrying)
+ if(!map.isSourceLoaded(id)&&Date.now()-RC.since<6000){clearTimeout(RC.tm);RC.tm=setTimeout(radTryShow,6100);return}
+ radPut(id,RC.wantMs);
+}
 function radPut(id,ms){
  const op=usS().radOp;
- if(RC.shown&&RC.shown!==id&&map.getLayer(RC.shown))map.setPaintProperty(RC.shown,'raster-opacity',0.001);
- map.setPaintProperty(id,'raster-opacity',op);RC.shown=id;RC.shownMs=ms;usStatus();
+ if(RC.shown&&RC.shown!==id&&map.getLayer(RC.shown)){map.removeLayer(RC.shown);map.removeSource(RC.shown);RC.ids=RC.ids.filter(x=>x!==RC.shown)}
+ if(id){map.setPaintProperty(id,'raster-opacity',op);RC.shown=id;RC.shownMs=ms;if(ms==null)RAD.at=new Date()}else{RC.shown=null;RC.shownMs=null}
+ usStatus();
 }
-map.on('sourcedata',e=>{if(RC.want&&RC.shown!==RC.want&&e.sourceId&&e.sourceId.startsWith('us-radc')&&map.isSourceLoaded(e.sourceId))radTryShow()});
+map.on('sourcedata',e=>{const id=e.sourceId;if(!id||!id.startsWith('us-rad'))return;
+ if(id===RC.want&&RC.shown!==id&&map.isSourceLoaded(id))radTryShow();
+ radSlow();});
+/* the radar server sometimes drops or delays tiles: retry a failed image a few times (with a growing wait) instead of leaving holes */
+const RRT={};
+map.on('error',e=>{const id=e.sourceId;if(!id||!id.startsWith('us-rad'))return;
+ const r=RRT[id]=RRT[id]||{n:0,t:0};if(r.t||r.n>=4)return;
+ r.t=setTimeout(()=>{r.t=0;r.n++;const src=map.getSource(id);if(!src)return;const u=src.tiles[0].replace(/([?&])r=\d+&?/,'$1').replace(/[?&]$/,'');src.setTiles([u+(u.includes('?')?'&':'?')+'r='+r.n])},2000*(r.n+1));
+ RAD.err=Date.now();radSlow();});
+function radSlow(){clearTimeout(RAD.slowT);RAD.slowT=setTimeout(usStatus,150)}
+function radLoading(){const id=RC.want||(RAD.frames[RAD.i]||{}).id;return!!(id&&map.getSource(id)&&(!map.isSourceLoaded(id)||(RRT[id]&&RRT[id].t)))}
 function addRadar(){
- const s=usS(),b=usBefore(),w=radWhen(),cache=!!(w&&!w.none&&!s.radAnim);
- radDrop(cache);
+ const s=usS(),b=usBefore(),w=radWhen(),single=!s.radAnim&&!(w&&w.none);
+ radDrop(single);for(const k in RRT)if(!map.getSource(k)){clearTimeout(RRT[k].t);delete RRT[k]}
  RAD.frames=[];RAD.key=radKey();RAD.stamp=radStamp();RAD.hist=w;RAD.miss=false;
  if(w&&w.none){RAD.i=0;usStatus();return}
- if(cache){RAD.i=0;radScrubTo(w.ms,0);radLookup(w.ms);return}
+ if(single){RAD.i=0;
+  if(w){radScrubTo(w.ms);radLookup(w.ms)}
+  else{radWant('us-radcL'+RAD.stamp,RAD_URL('nexrad-n0q-900913')+'?_='+RAD.stamp,null);if(!RAD.at)RAD.at=new Date()}
+  return}
  let list;
  if(w){const have=RAD.look===radDayKey(w.ms)?RAD.have:null;
-  list=(s.radAnim?RAD_STEPS:['']).map(m=>{const ago=m?+m.slice(1,3):0;return{ago,ms:w.ms-ago*6e4}});
+  list=RAD_STEPS.map(m=>{const ago=m?+m.slice(1,3):0;return{ago,ms:w.ms-ago*6e4}});
   if(have){ // skip gaps; with no image at the exact time, use the nearest one within 30 minutes
    if(!have.has(w.ms)){let best=null;for(const t of have)if(Math.abs(t-w.ms)<=18e5&&(best==null||Math.abs(t-w.ms)<Math.abs(best-w.ms)))best=t;
     if(best==null){RAD.miss=true;RAD.i=0;usStatus();return}
     list=list.map(f=>({ago:f.ago,ms:f.ms-w.ms+best}))}
    list=list.filter(f=>have.has(f.ms))}
   list=list.map(f=>({ago:f.ago,ms:f.ms,url:RAD_ARCH+`ridge::USCOMP-${radProd(f.ms)}-${radTs(f.ms)}/{z}/{x}/{y}.png`}));
- }else list=(s.radAnim?RAD_STEPS:['']).map(m=>({ago:m?+m.slice(1,3):0,url:RAD_URL('nexrad-n0q-900913'+(m?'-'+m:''))+'?_='+RAD.stamp}));
+ }else list=RAD_STEPS.map(m=>({ago:m?+m.slice(1,3):0,url:RAD_URL('nexrad-n0q-900913'+(m?'-'+m:''))+'?_='+RAD.stamp}));
+ // the loop: 12 frames at a lower detail (zoom 7) so they load about four times faster
  list.forEach((f,i)=>{const id='us-rad'+i,last=i===list.length-1;
-  map.addSource(id,{type:'raster',tiles:[f.url],tileSize:256,maxzoom:w?8:9,bounds:US_BOX,...(last?{attribution:'Radar: NWS NEXRAD via Iowa Environmental Mesonet'}:{})});
+  map.addSource(id,{type:'raster',tiles:[f.url],tileSize:256,maxzoom:7,bounds:US_BOX,...(last?{attribution:RAD_ATTR}:{})});
   map.addLayer({id,type:'raster',source:id,layout:{visibility:s.radar?'visible':'none'},paint:{'raster-opacity':last?s.radOp:0.001,'raster-fade-duration':0,'raster-resampling':'nearest'}},b);
   RAD.frames.push({id,ago:f.ago,ms:f.ms})});
  RAD.i=RAD.frames.length-1;if(!w)RAD.at=new Date();usStatus();
@@ -2839,7 +2845,8 @@ function applyRadar(){
  if(s.radar&&RAD.key!==radKey())addRadar();
  for(const l of map.getStyle().layers)if(l.id.startsWith('us-rad'))map.setLayoutProperty(l.id,'visibility',s.radar?'visible':'none');
  radShow(RAD.frames.length-1);
- if(s.radar&&s.radAnim&&RAD.frames.length>1){let hold=0;RAD.anim=setInterval(()=>{if(RAD.i===RAD.frames.length-1&&hold++<3)return;hold=0;radShow((RAD.i+1)%RAD.frames.length)},450)}
+ if(s.radar&&s.radAnim&&RAD.frames.length>1){let hold=0;RAD.anim=setInterval(()=>{if(RAD.i===RAD.frames.length-1&&hold++<3)return;hold=0;const n=RAD.frames.length;
+  for(let k=1;k<=n;k++){const j=(RAD.i+k)%n,f=RAD.frames[j];if(j===n-1||(map.getSource(f.id)&&map.isSourceLoaded(f.id))){radShow(j);break}}},450)}
  $('#tRadar').classList.toggle('on',!!s.radar);$('#tRadar').setAttribute('aria-pressed',!!s.radar);
  usStatus();
 }
@@ -2903,8 +2910,8 @@ function usStatus(){
  if(s.radar){const f=RAD.frames[RAD.i]||{ago:0},w=RAD.hist,leg='<span class="radleg" title="Light rain → heavy rain and hail"></span>';let t;
   if(w&&w.none)t='None before January 1995';
   else if(w){const cached=!s.radAnim,at=new Date(cached&&RC.shownMs?RC.shownMs:(f.ms||w.ms)),busy=cached&&RC.want&&RC.want!==RC.shown;
-   t=`${at.toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'})} ${at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})}${busy?' · loading…':''}${RAD.miss?' · no image saved near this time':w.clamped?' · latest saved':''}${RAD.miss?'':leg}`}
-  else t=`${s.radAnim&&f.ago?'−'+f.ago+' min':'Live'} · updated ${RAD.at?RAD.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}${leg}`;
+   t=`${at.toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'})} ${at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})}${busy||radLoading()?(RAD.err&&Date.now()-RAD.err<15e3?' · radar server slow, retrying…':' · loading…'):''}${RAD.miss?' · no image saved near this time':w.clamped?' · latest saved':''}${RAD.miss?'':leg}`}
+  else t=`${s.radAnim&&f.ago?'−'+f.ago+' min':'Live'} · updated ${RAD.at?RAD.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}${radLoading()?(RAD.err&&Date.now()-RAD.err<15e3?' · radar server slow, retrying…':' · loading…'):''}${leg}`;
   $('#usRadS').innerHTML=t}
  if($('#usInfo'))$('#usInfo').innerHTML='';
 }
