@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06e (faster, steadier radar)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06f (more label types)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -682,6 +682,28 @@ for(const [k,label,cls,rank,minz,icon] of [['saddle','Mountain pass / saddle','s
  if(!PT.some(t=>t.k===k))PT.push({g:'Nature',k,label,size:11.5,font:'regular',rank:()=>rank,sl:'mountain_peak',minz,like:['mountain_peak',{class:cls,rank:1},icon]});
 for(const [k,label,cls,rank,minz] of [['road','Road / street name','minor',17,14],['highway','Highway name','motorway',12,9],['trail','Trail / path name','path',17,14]])
  if(!PT.some(t=>t.k===k))PT.push({g:'Roads',k,label,size:11,font:'regular',rank:()=>rank,sl:'transportation_name',minz,like:['transportation_name',{class:cls}]});
+// still more: history, infrastructure, travel and leisure (base-map symbols where it has one)
+for(const [g,k,label,cls,rank,minz] of [
+ ['Nature','viewpoint','Viewpoint / overlook','star',16,14],
+ ['Landmarks','ruins','Ruins / archaeological site','square_stroked',15,13],['Landmarks','historic','Historic site / battlefield','star_stroked',15,13],
+ ['Landmarks','fort','Fort','castle',15,13],['Landmarks','tower','Tower / water tower','triangle',16,14],
+ ['Education & services','courthouse','Courthouse / government office','town_hall',15,14],
+ ['Industry','military','Military base','square',14,11],['Industry','power','Power plant / wind farm','industry',15,12],
+ ['Industry','mine','Mine / quarry','triangle_stroked',15,12],['Industry','landfill','Landfill / recycling','waste_basket',16,13],
+ ['Industry','business','Business district / office park','commercial',15,13],
+ ['Transport','border','Border crossing / checkpoint','roadblock',14,11],['Transport','rest_area','Rest area','picnic_site',16,13],
+ ['Transport','marina','Marina','harbor',15,13],['Transport','trainyard','Train yard','railway',16,13],
+ ['Lodging & leisure','motel','Motel','lodging',16,15],['Lodging & leisure','rv_park','RV park','campsite',16,14],['Lodging & leisure','casino','Casino','star_stroked',15,14],
+ ['Sports','arena','Arena','stadium',14,13],['Sports','race_track','Race track','car',15,13],['Sports','ski_resort','Ski resort','skiing',13,10],
+])if(!PT.some(t=>t.k===k))PT.push({g,k,label,size:11.5,font:'regular',rank:()=>rank,sl:'poi',minz,poi:cls});
+// parks above an ordinary park, and a hill below a peak
+for(const [k,label,cls,rank,minz,size] of [['national_park','National park','national_park',11,7,13],['nature_reserve','Nature reserve','nature_reserve',13,9,12]])
+ if(!PT.some(t=>t.k===k))PT.push({g:'Nature',k,label,size,font:'regular',rank:()=>rank,icon:'park',sl:'park',minz,like:['park',{class:cls,rank:1},'park']});
+if(!PT.some(t=>t.k==='hill'))PT.push({g:'Nature',k:'hill',label:'Hill',size:10.5,font:'regular',rank:()=>16,icon:'peak',sl:'mountain_peak',minz:13,like:['mountain_peak',{class:'peak',rank:5},'mountain']});
+// text-only names, styled like the map's small place names
+for(const [g,k,label,rank,minz,font] of [['Settlements','ghost','Ghost town / former town',14,11,'italic'],['Nature','cave','Cave',16,14,'italic'],
+ ['Landmarks','bridge','Bridge',16,14,'regular'],['Landmarks','tunnel','Tunnel',16,14,'regular'],['Transport','exit','Highway exit / interchange',16,13,'regular']])
+ if(!PT.some(t=>t.k===k))PT.push({g,k,label,size:11,font,rank:()=>rank,sl:k==='ghost'?'place':'poi',minz,like:['place',{class:k==='ghost'?'village':'locality',rank:12}]});
 // the order groups appear in
 const PT_GROUPS=['Settlements','Areas','Water','Landforms','Nature','Transport','Roads','Landmarks','Religion','Education & services','Health','Food & drink','Shopping','Lodging & leisure','Sports','Industry'];
 const PTK=Object.fromEntries(PT.map(t=>[t.k,t]));
