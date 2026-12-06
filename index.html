@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06i (cities ranked by population)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06j (zoom per label)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -391,33 +391,11 @@ function rankCfg(sl){
 }
 const rv=v=>typeof v==='number'?v:['+',v[0],['min',['max',['-',['to-number',['get','rank'],1],1],0],v[1]]];
 const rvJS=(v,p)=>typeof v==='number'?v:v[0]+Math.min(Math.max((+(p&&p.rank)||1)-1,0),v[1]);
-/* cities by population: the map's own city rank comes from Natural Earth's "scale rank", which puts many state capitals
-   (Topeka) level with far bigger cities (Kansas City). Natural Earth's population for the same city (matched by name and that
-   scale rank) sets the rank instead: 8M+ → city rank, 3M+ → +1, 1M+ → +2, 400k+ → +3, 150k+ → +4, smaller → town rank.
-   National capitals are never below city rank +1. Only cities whose rank changes by 2 or more are listed. */
-const CITY_POP={"6":["Delhi|3","Dhaka|3","Guangzhou|3","Karachi|3"],"7":["Abu Dhabi|4","Abuja|4","Amaravati|5","Amman|4","Andorra|6","Antananarivo|4","Apia|4","Ashgabat|4","Asmara|4","Asunción|4","Baku|4","Bamako|4","Bandar Seri Begawan|4","Bangui|4","Banjul|5","Basseterre|5","Beirut|4","Belgrade|4","Belmopan|4","Belo Horizonte|5","Bern|5","Bishkek|4","Bissau|4","Bloemfontein|4","Bratislava|5","Brazzaville|4","Bridgetown|5","Bujumbura|5","Busan|5","Canberra|4","Castries|5","Chișinău|4","Colombo|4","Conakry|4","Cotonou|4","Dalian|5","Dili|4","Djibouti|5","Doha|5","Dushanbe|4","Freetown|4","Funafuti|6","Gaborone|4","Georgetown|4","Guatemala City|4","Hamilton|4","Haora|7","Harare|4","Hargeisa|4","Hechi|7","Honiara|4","Irvine|7","Islamabad|4","Jerusalem|4","Kampala|4","Kathmandu|4","Kigali|5","Kingston|4","Kingstown|5","La Paz|4","Libreville|4","Lilongwe|4","Ljubljana|5","Lomé|4","Lusaka|4","Luxembourg|6","Majuro|6","Malabo|4","Malé|4","Managua|4","Manama|5","Maputo|4","Maseru|4","Mbabane|5","Melekeok|6","Minsk|4","Mogadishu|4","Monaco|6","Montevideo|4","Moroni|6","Muscat|4","N'Djamena|4","Nagoya|5","Nassau|4","Naypyidaw|4","New Taipei|6","Niamey|4","Nicosia|4","Nouakchott|4","Nuku'alofa|4","Nur-Sultan|4","Ottawa|4","Ouagadougou|4","Palikir|6","Panama City|4","Paramaribo|4","Phnom Penh|4","Podgorica|5","Port Louis|5","Port Moresby|4","Port Vila|4","Port-au-Prince|4","Port-of-Spain|5","Praia|4","Pretoria|4","Pristina|5","Quito|4","Rabat|4","Reykjavík|4","Riga|4","Roseau|5","Saint George's|5","Saint John's|5","San José|4","San Marino|7","San Salvador|4","Sarajevo|4","Skopje|5","Sofia|4","Sucre|4","Suva|4","São Tomé|4","Tallinn|4","Tarawa|6","Tbilisi|4","Tegucigalpa|4","Thimphu|4","Tirana|4","Tunis|4","Ulaanbaatar|4","Vaduz|7","Valletta|4","Vatican City|8","Victoria|4","Vientiane|4","Vilnius|4","Wellington|4","Windhoek|4","Yamoussoukro|4","Yaoundé|4","Yerevan|4","Yokohama|6","Zagreb|4","Zhangzhou|7"],"8":["Abbottabad|8","Adana|5","Agra|5","Allahabad|5","Ankang|5","Anshan|5","Aurangabad|5","Austin|5","Baltimore|5","Baoding|7","Baoshan|5","Barquisimeto|6","Barranquilla|5","Bekasi|7","Benin City|5","Benoni|6","Benxi|6","Birmingham|5","Birmingham|6","Bridgeport|5","Bucaramanga|6","Bursa|5","Cagayan de Oro|6","Campinas|5","Can Tho|6","Changde|6","Changwon|8","Changzhou|6","Chelyabinsk|5","Chifeng|5","Cilacap|7","Ciudad Juárez|6","Cochabamba|6","Cologne|6","Columbus|6","Da Nang|5","Daegu|6","Daejeon|5","Dammam|7","Daqing|5","Datong|6","Dhanbad|5","Dnipro|5","Douala|5","Duisburg|8","Düsseldorf|7","Essen|8","Faisalabad|6","Faridabad|5","Florence|5","Fort Lauderdale|7","Ft.  Worth|5","Fukuoka|5","Fushun|6","Ganzhou|6","Gaziantep|6","George Town|5","Ghaziabad|5","Giza|6","Gujranwala|5","Gwangju|5","Haifa|7","Haikou|6","Haiphong|5","Handan|5","Hefei|5","Hengyang|5","Heze|6","Hohhot|5","Homs|6","Huaiyin|5","Huzhou|6","Ibadan|5","Ikare|7","Incheon|5","Indianapolis|5","Indore|5","Jabalpur|5","Jiamusi|5","Jianmen|6","Jilin|5","Jinhua|6","Jining|6","Jinxi|5","Kaduna|5","Kalyan|8","Kansas City|5","Karaj|7","Katowice|7","Kawasaki|8","Kharkiv|5","Khulna|5","Kochi|5","Kumasi|6","Kyoto|5","Kōbe|6","Leeds|6","Leshan|6","León|5","Lille|6","Linyi|5","Liupanshui|5","Liuzhou|6","Long Beach|6","Luan|6","Lucknow|5","Ludhiana|5","Luoyang|6","Luzhou|6","Maanshan|7","Maceió|5","Manchester|5","Mandalay|5","Mannheim|7","Maoming|7","Maracay|6","Marseille|5","Mbuji-Mayi|5","Medina|5","Meerut|5","Mesa|8","Mianyang|5","Mosul|5","Mudangiang|6","Nampo|6","Nanchong|5","Nanyang|5","Nasik|5","Natal|5","Neijiang|5","Nezahualcoyotl|8","Ningbo|5","Niterói|8","Oakland|6","Omdurman|5","Omsk|5","Orlando|5","Port Harcourt|5","Porto|6","Providence|6","Qingdao|5","Qinhuangdao|6","Quanzhou|5","Quezon City|7","Rajkot|5","Ranchi|5","Rawalpindi|6","Rosario|5","Rostov|5","Rotterdam|6","Saidu|6","San Bernardino|5","Santiago|5","Santos|6","Sendai|5","Shangqiu|6","Shangrao|7","Sharjah|8","Sheffield|8","Shijiazhuang|5","Sholapur|5","Shuyang|7","Srinagar|5","Stuttgart|6","Suining|6","Suwon|6","Suzhou|5","São Luís|5","Tabriz|5","Taian|6","Taichung|5","Tainan|6","Tangshan|6","The Hague|5","Tianshui|5","Toluca|7","Torreón|5","Turin|6","Ulsan|6","Vadodara|5","Vereeniging|6","Vijayawada|5","Vila Velha|5","Vila Velha|6","Virginia Beach|6","Vitória|6","Wanzhou|6","Warangal|6","Weifang|6","Wenzhou|5","West Palm Beach|6","Wuxi|5","Xiamen|5","Xiangtan|7","Xiangyang|6","Xiantao|6","Xianyang|6","Xinyang|6","Xuzhou|5","Yantai|5","Yiyang|6","Yongzhou|6","Yulin|5","Zaozhuang|5","Zhangjiakou|6","Zhanjiang|5","Zhongli|7","Zhucheng|8","Zhuhai|6","Zhuzhou|6","Zigong|7","İzmir|5"],"9":["Aba|7","Abeokuta|7","Ado Ekiti|7","Ajmer|8","Akron|7","Akure|7","Al Ayn|7","Al Hillah|7","Al Hillah|8","Allentown|8","Americana|8","An Nasiriyah|7","Ansan|8","Arak|7","Arlington|8","As Sulaymaniyah|7","At Taif|8","Aurora|8","Awka|7","Az Zarqa|8","Bandar Lampung|7","Bannu|7","Barcelona|7","Bareilly|7","Bari|7","Basel|7","Beihai|7","Beni Suef|7","Berkeley|8","Bhatpara|7","Bhavnagar|7","Bikaner|7","Bilaspur|7","Binjai|7","Blida|7","Bologna|7","Bonn|7","Bournemouth|8","Bradford|8","Braga|8","Brighton|7","Bristol|8","Bucheon|7","Bukittinggi|7","Butterworth|7","Bytom|8","Cabimas|8","Calabar|7","Cangzhou|7","Canoas|8","Changhua|7","Changping|7","Changzhi|7","Chaoyang|7","Chaozhou|8","Chengde|7","Cheongju|8","Chiayi|7","Chlef|7","Covington|7","Cranbourne|7","Damanhûr|7","Dehra Dun|7","Diyarbakır|7","Dortmund|8","Douma|8","Duhok|9","Duque de Caxias|8","El Mansura|7","Erzurum|7","Everett|7","Foz do Iguaçu|7","Gary|7","Gent|8","Gifu|7","Glendale|8","Gliwice|7","Goyang|7","Grand Rapids|7","Hachiōji|8","Hamah|7","Hamamatsu|7","Hanover|7","Heidelberg|8","Hengshui|8","Hisar|8","Icel|8","Ife|7","Iligan|7","Ipatinga|7","Irbid|8","Ismaïlia|7","Jaboatao|8","Jalalabad|7","Jeju|7","Jeonju|7","Jhansi|7","Jiangmen|7","Jian|7","Jiaojing|7","Jincheng|7","Jingdezhen|7","Jingmen|7","Jingzhou|8","Joliet|8","Jundiaí|8","Kansas City|8","Karbala|7","Katsina|7","Keelung|7","Kenitra|7","Khomeini Shahr|7","Kitakyūshū|7","Kitchener|8","Kryvyy Rih|8","Kumamoto|7","La Plata|7","Latakia|8","Leicester|8","Leipzig|7","Lianyungang|7","Linxia|8","Liège|8","Lowell|7","Luhansk|7","Luohe|8","Malatya|7","Malegaon|7","Mataram|7","Matola|7","Mawlamyine|7","Mazatlán|7","Mbale|7","Meizhou|7","Meknes|7","Metz|7","Miami Beach|8","Middlesbrough|7","Morelia|7","Moshi|7","Mykolayiv|8","Málaga|7","Naberezhnyye Chelny|8","Nantes|7","New Haven|7","Nottingham|7","Nova Iguaçu|8","Novo Hamburgo|7","Oceanside|7","Okayama|8","Olinda|8","Oshawa|8","Oshogbo|7","Ostrava|7","Oyo|7","Pasadena|8","Pasay City|7","Pasuruan|7","Pereira|7","Pingtung|7","Piraeus|8","Portsmouth|7","Poznań|7","Puerto la Cruz|8","Puyang|7","Qingyuan|7","Raurkela|7","Reynosa|8","Rizhao|7","Rouen|7","Saarbrücken|7","Salerno|7","San Lorenzo|8","San Mateo|8","Sangli|7","Santo André|8","Sargodha|7","Shah Alam|10","Shahrisabz|7","Shivamogga|7","Shiyan|8","Shizuoka|7","Shuangyashan|7","Shuozhou|7","Sialkote|8","Sikar|7","Siliguri|7","Sohag|7","Soledad|8","Songnam|7","Songyuan|7","Southend-on-Sea|8","Spanish Town|8","Springfield|8","Stamford|8","Stockton|7","Sunchon|8","Sunderland|8","Szczecin|7","São José dos Campos|8","São José dos Pinhais|8","Taizhou|7","Tanta|7","Taoyuan|8","Tarsus|7","Taubaté|7","Tirunelveli|7","Tiruppur|7","Tlaxcala|8","Tokushima|8","Tolyatti|7","Tongling|7","Tsu|7","Turpan|7","Ujjain|7","Urmia|8","Utrecht|7","Utsunomiya|8","Uyo|10","Viña del Mar|8","Volta Redonda|7","Wakayama|7","Wiesbaden|7","Wrocław|7","Wuppertal|8","Xalapa|8","Xiangtai|7","Xinyi|8","Xuanhua|8","Xuchang|7","Yangjiang|7","Yangquan|8","Yangzhou|8","Yanji|8","Zhanyi|7","Zhaoqing|7","Zhuozhou|8","İzmit|7","Ōita|7","Ōtsu|8"],"10":["Anchorage|3"],"11":["Agadez|4","Alice Springs|4","Anadyr|4","Arctic Bay|4","Atar|4","Bethel|4","Bismarck|4","Caxias|4","Cayenne|4","Charlottetown|4","Cheyenne|4","Churchill|4","Cold Bay|4","Comodoro Rivadavia|4","Cruzeiro do Sul|4","Darwin|4","Dikson|4","Djenné|4","Dongola|4","Erdenet|4","Fairbanks|4","Fort Good Hope|4","Fort Severn|4","Ghardaia|4","Grootfontein|4","Helena|4","Hobart|4","Ji-Paraná|4","Jiayuguan|4","Juneau|4","Kodiak|4","Leticia|4","Magadan|4","Menongue|4","Mitú|4","N'Délé|4","Nain|4","Naujaat|4","Nizhneyansk|4","Nome|4","Nuuk|4","Obo|4","Palana|4","Pierre|4","Point Hope|4","Port-Gentil|4","Prince Rupert|4","Prudhoe Bay|4","Puerto Deseado|4","Punta Arenas|4","Resolute|4","Riberalta|4","Río Gallegos|4","Sabha|4","Santa Fe|4","St. John's|4","Stanley|4","Tamanrasset|4","Thunder Bay|4","Tiksi|4","Timbuktu|4","Townsville|4","Tromsø|4","Trondheim|4","Utqiaġvik|4","Valdez|4","Vilhena|4","Wau|4","Whitehorse|4","Yellowknife|4"]};
-const CITY_POP_IX=(()=>{const m=new Map();for(const [r,a] of Object.entries(CITY_POP))for(const k of a)m.set(k,+r);return m})();
-function cityPopRank(b){const c=rankCfg('place').map,cb=Array.isArray(c.city)?c.city[0]:+c.city||6;return b>=11?(typeof c.town==='number'?c.town:11):cb+(b-6)}
-function placeRankExpr(fb){ // fb: the usual rank for this class
- const key=['concat',['coalesce',['get','name:en'],['get','name_en'],['get','name'],''],'|',['to-string',['get','rank']]];
- const arms=Object.entries(CITY_POP).flatMap(([r,a])=>[a,cityPopRank(+r)]);
- return['match',key,...arms,fb];
-}
-function cityDefault(v){ // unchanged cities: the map's rank, with small (scale rank 6+) and unmatched cities at town rank
- const c=rankCfg('place').map,town=typeof c.town==='number'?c.town:11;
- return['case',['>=',['to-number',['get','rank'],99],7],town,rv(v)];
-}
 function rankExpr(sl){
  const c=rankCfg(sl),fb=c.base?rv(c.base):c.def,e=Object.entries(c.map);
- if(sl==='place'&&c.map.city!=null){ // population decides for cities, towns and villages Natural Earth knows
-  const arm=([k,v])=>[k,k==='city'?placeRankExpr(cityDefault(v)):(k==='town'||k==='village')?placeRankExpr(rv(v)):rv(v)];
-  return['match',['to-string',['get','class']],...e.flatMap(arm),fb];
- }
  return c.by&&e.length?['match',['to-string',['get',c.by]],...e.flatMap(([k,v])=>[k,rv(v)]),fb]:fb;
 }
 function rankJS(sl,p){
- if(sl==='place'&&p&&['city','town','village'].includes(p.class)){const b=CITY_POP_IX.get((p['name:en']||p.name_en||p.name||'')+'|'+p.rank);
-  if(b!=null)return cityPopRank(b);if(p.class==='city'&&(+p.rank||99)>=7){const t=rankCfg('place').map.town;return typeof t==='number'?t:11}}
  const c=rankCfg(sl),v=c.by&&p&&c.map[p[c.by]]!=null?c.map[p[c.by]]:(c.base||c.def);
  return Math.min(20,Math.max(1,rvJS(v,p)));
 }
@@ -441,7 +419,7 @@ function cf(f){ // legacy filter syntax -> expression syntax
 const RZ_DEF={1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17};
 function rzOf(r){const t=S.rankZoom||RZ_DEF;r=Math.min(20,Math.max(1,Math.round(+r)||1));return +(t[r]??RZ_DEF[r])}
 function rzCut(z){let c=0;for(let r=1;r<=20;r++)if(rzOf(r)<=z)c=r;return c} // highest rank shown at zoom z
-function rzOn(){return S.rankZoomOn!==false}
+function rzOn(){return false} // rank no longer sets zoom (back to each layer's own zoom)
 function cutAt(z){ // the highest rank allowed at zoom z (by rank zoom and declutter), or 20+ for no limit
  let c=rzOn()?rzCut(z):99;if(S.density){const d=+(S.density+1.1*z).toFixed(1);if(d<c)c=d}return c}
 function labelFilter(f,RANK){
@@ -526,8 +504,18 @@ function applyLabels(){
   const set=f=>{try{f()}catch(e){console.warn(L.id,e)}};
   const rr=rs.filter(r=>r.rank),RANK=caseOf(rr,r=>+r.rank,rankExpr(sl));
   set(()=>map.setLayoutProperty(L.id,'symbol-sort-key',RANK));
-  set(()=>map.setFilter(L.id,labelFilter(L.filter,RANK)));
-  set(()=>map.setLayerZoomRange(L.id,rzOn()?0:(L.minzoom??0),L.maxzoom??24));
+  // zoom range: the layer's own, unless a label was given its own
+  const zrs=rs.filter(r=>(r.minz!==''&&r.minz!=null)||(r.maxz!==''&&r.maxz!=null)),lmin=L.minzoom??0,lmax=L.maxzoom??24;
+  let F=labelFilter(L.filter,RANK),zlo=lmin,zhi=lmax;
+  if(zrs.length){
+   const zc=r=>{const a=[];if(r.minz!==''&&r.minz!=null)a.push(['>=',['zoom'],+r.minz]);else if(lmin)a.push(['>=',['zoom'],lmin]);
+    if(r.maxz!==''&&r.maxz!=null)a.push(['<',['zoom'],+r.maxz+1]);return a.length?['all',...a]:true};
+   const zf=caseOf(zrs,zc,lmin?['>=',['zoom'],lmin]:true);F=F==null?zf:['all',F===L.filter?cf(F):F,zf];
+   zlo=Math.min(lmin,...zrs.filter(r=>r.minz!==''&&r.minz!=null).map(r=>+r.minz));
+   zhi=Math.max(lmax,...zrs.filter(r=>r.maxz!==''&&r.maxz!=null).map(r=>Math.min(24,+r.maxz+1)));
+  }
+  set(()=>map.setFilter(L.id,F));
+  set(()=>map.setLayerZoomRange(L.id,zlo,zhi));
   if(isRefL){ // highway shields and other number labels: only number changes apply here
    const nr=rsAll.filter(hasRefEdit),NT=r=>r.refHidden?'':r.refText;
    const pick=(fb)=>nr.length?['case',...nr.flatMap(r=>[condRef(r),NT(r)]),fb]:fb;
@@ -992,7 +980,7 @@ map.on('click',e=>{
  const f=labelAt(e.point);
  if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
  if(!f&&TOUCH&&!mode){lockCoords([e.lngLat.lng,e.lngLat.lat]);return}
- if(f){const p=f.properties;openLabel({sl:f.sourceLayer||(ORIG[f.layer.id]||{})['source-layer'],id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank,name:p.name,'name:en':p['name:en'],name_en:p.name_en},at:[e.lngLat.lng,e.lngLat.lat]})}
+ if(f){const p=f.properties;openLabel({lid:f.layer.id,sl:f.sourceLayer||(ORIG[f.layer.id]||{})['source-layer'],id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank,name:p.name,'name:en':p['name:en'],name_en:p.name_en},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
 map.on('mousemove',e=>{
@@ -1027,6 +1015,8 @@ function findRule(s){
   ||(s.name!=null&&S.rules.find(r=>r.scope==='all'&&r.name===s.name))||null;
 }
 const radio=(v,label,cur)=>`<label class="chk"><input type="radio" name="sc" value="${v}" ${v===cur?'checked':''}> ${esc(label)}</label>`;
+const zv=id=>{const v=$(id)&&$(id).value.trim();return v===''||v==null?'':Math.min(22,Math.max(0,Math.round(+v)||0))};
+function layerMinz(sl){const z=Object.values(ORIG).filter(L=>L['source-layer']===sl&&L.type==='symbol'&&(L.layout||{})['text-field']!=null).map(L=>L.minzoom??0);return z.length?Math.min(...z):0}
 function openLabel(s,prev){
  if(s.name==null&&s.id==null&&s.ref==null){
   ed.innerHTML=`<div class="card"><div class="cardh"><b>Can't edit this one</b><button class="x" id="edx" aria-label="Close">×</button></div><p class="muted">This label has no name or id (often a road number). You can hide all of “${esc(nm(s.sl))}” under Show / hide layers.</p></div>`;
@@ -1048,6 +1038,8 @@ function openLabel(s,prev){
  <div class="row"><label class="chk"><input type="checkbox" id="lcOn" ${r.color?'checked':''}> Custom color</label><input type="color" id="lc" value="${esc(r.color||'#d6336c')}"></div>
  <label>Hierarchy tier<select id="ltier"><option value="">${S.autoTiers&&(s.sl==='place'||s.sl==='water_name')?'Automatic':'Style default'}</option>${S.tiers.map(t=>`<option value="${t.k}">${esc(t.label)}</option>`).join('')}${S.autoTiers?'<option value="none">Style default (skip hierarchy)</option>':''}</select></label>
  <label>Rank (1 = most important)<input type="number" id="lrank" min="1" max="20" step="1" value="${r.rank||''}" placeholder="Automatic: ${rankJS(s.sl,s.props||r.props)}"></label>
+ <div class="two"><label>Shows from zoom<input type="number" id="lminz" min="0" max="22" step="1" value="${r.minz??''}" placeholder="Map: ${s.lid&&ORIG[s.lid]?+(ORIG[s.lid].minzoom??0).toFixed(1):layerMinz(s.sl)}"></label><label>Hidden after zoom<input type="number" id="lmaxz" min="0" max="22" step="1" value="${r.maxz??''}" placeholder="Never"></label></div>
+ <p class="muted" style="margin-top:0">Leave empty for the map's own zoom. A label can't show before the map's data has it (smaller places only exist from about zoom 7–12).</p>
  <label>Extra size <output id="lso">${r.size||1}×</output><input type="range" id="ls" min="0.5" max="3" step="0.1" value="${r.size||1}"></label>
  ${hasName?`<label class="chk"><input type="checkbox" id="lh" ${r.hidden?'checked':''}> Hide ${hasRef?'the name':'this label'}</label>`:''}
  <div class="btns"><button id="lsave" class="pri">Save</button>${r.scope?'<button id="ldel" class="danger">Undo change</button>':''}</div></div>`;
@@ -1057,11 +1049,11 @@ function openLabel(s,prev){
  $('#ls').oninput=()=>$('#lso').textContent=$('#ls').value+'×';
  for(const id of ['#lt','#lref'])if($(id))$(id).onkeydown=e=>{if(e.key==='Enter')$('#lsave').click()};
  $('#lsave').onclick=()=>{
-  const nr={scope:(document.querySelector('input[name=sc]:checked')||{}).value||scope,sl:s.sl,id:s.id,name:s.name,alt:s.alt,at:s.at||r.at,
+  const nr={lid:s.lid||r.lid,scope:(document.querySelector('input[name=sc]:checked')||{}).value||scope,sl:s.sl,id:s.id,name:s.name,alt:s.alt,at:s.at||r.at,
    shown:s.shown||s.name,text:$('#lt')?(v=>v===(hasRef&&s.name!=null?s.name:(s.shown||s.name||''))?'':v)($('#lt').value.trim()):'',hidden:hasName&&$('#lh').checked,
-   ref:s.ref,refText:hasRef?(v=>v===s.ref?'':v)($('#lref').value.trim()):'',refHidden:hasRef&&$('#lrh').checked,color:$('#lcOn').checked?$('#lc').value:'',size:+$('#ls').value,tier:$('#ltier').value,props:s.props||r.props,rank:(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#lrank').value)};
+   ref:s.ref,refText:hasRef?(v=>v===s.ref?'':v)($('#lref').value.trim()):'',refHidden:hasRef&&$('#lrh').checked,color:$('#lcOn').checked?$('#lc').value:'',size:+$('#ls').value,tier:$('#ltier').value,props:s.props||r.props,rank:(v=>v?Math.min(20,Math.max(1,Math.round(v))):'')(+$('#lrank').value),minz:zv('#lminz'),maxz:zv('#lmaxz')};
   S.rules=S.rules.filter(x=>x!==r&&!sameKey(x,nr));
-  if(nr.text||nr.hidden||nr.refText||nr.refHidden||nr.color||nr.size!==1||nr.tier||nr.rank)S.rules.push(nr);
+  if(nr.text||nr.hidden||nr.refText||nr.refHidden||nr.color||nr.size!==1||nr.tier||nr.rank||nr.minz!==''||nr.maxz!=='')S.rules.push(nr);
   commit();closeEd();
  };
  if(r.scope)$('#ldel').onclick=()=>{S.rules=S.rules.filter(x=>x!==r);commit();closeEd()};
@@ -1208,11 +1200,8 @@ function renderRanks(){
  $('#ranks').innerHTML=`<p class="muted">Every label has a rank from 1 (most important) to 20. Lower ranks win when labels collide. Change one label's rank from its editor, or a whole type below.</p>
  <label class="chk"><input type="checkbox" id="rshow" ${S.showRanks?'checked':''}> Show rank numbers on the map</label>
  <label class="muted">Declutter <output id="rdo">${dens?dens:'Off'}</output><input type="range" id="rd" min="0" max="10" step="1" value="${dens}"></label>
- <p class="muted" id="rdn">${dens?`Zoomed out, only ranks up to ${dens} show; about one more rank appears per zoom level.`:'Off: no extra thinning.'}</p>
- <label class="chk"><input type="checkbox" id="rzon" ${rzOn()?'checked':''}> Same rank, same zoom</label>
- <p class="muted">${rzOn()?'Every label of a rank (the map\'s and your own) starts showing at the same zoom. A label you gave its own “shows from zoom” keeps it.':'Off: each kind of label uses the base map\'s own zoom.'}</p>
- ${rzOn()?`<div class="rzg">${Array.from({length:20},(_,i)=>i+1).map(r=>`<label class="rzc${rzOf(r)!==RZ_DEF[r]?' ch':''}"><span>${r}</span><input type="number" min="0" max="22" step="1" value="${rzOf(r)}" data-rz="${r}" aria-label="Rank ${r} shows from zoom"></label>`).join('')}</div>
- <p class="muted" style="margin-top:2px">Rank → shows from zoom. Lower ranks never show later than higher ones.</p><div class="btns"><button id="rzreset">Reset zooms</button></div>`:''}
+ <p class="muted" id="rdn">${dens?`Zoomed out, only ranks up to ${dens} show; about one more rank appears per zoom level.`:'Off: every label the base map draws can show.'}</p>
+
  ${Object.entries(RANKS).filter(([sl])=>present.has(sl)).map(([sl,c])=>{const k=rankCfg(sl),o=S.rankOv[sl]||{};
   const rows=Object.entries(k.map).map(([key,v])=>row(sl,key,RANK_NAMES[key]||key,Array.isArray(v)?v[0]:v,Array.isArray(v)?` to ${v[0]+v[1]} by size`:'',o[key]!=null));
   if(k.base)rows.push(row(sl,'$base','All',k.base[0],` to ${k.base[0]+k.base[1]} by importance`,o.$base!=null));
@@ -1224,11 +1213,6 @@ function renderRanks(){
  $('#rshow').onchange=e=>{S.showRanks=e.target.checked;save();reapply()};
  $('#rd').oninput=e=>{S.density=+e.target.value;$('#rdo').textContent=S.density||'Off';save();reapply()};
  $('#rd').onchange=renderRanks;
- $('#rzon').onchange=e=>{S.rankZoomOn=e.target.checked;save();reapply();renderRanks()};
- R.querySelectorAll('[data-rz]').forEach(x=>x.onchange=()=>{const r=+x.dataset.rz,v=Math.min(22,Math.max(0,Math.round(+x.value)||0)),t={...RZ_DEF,...(S.rankZoom||{})};
-  t[r]=v;for(let k=1;k<r;k++)if(t[k]>v)t[k]=v;for(let k=r+1;k<=20;k++)if(t[k]<v)t[k]=v; // keep zooms in rank order
-  S.rankZoom=t;save();reapply();renderRanks()});
- if($('#rzreset'))$('#rzreset').onclick=()=>{S.rankZoom={...RZ_DEF};save();reapply();renderRanks()};
  R.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{const v=Math.min(20,Math.max(1,Math.round(+x.value)||1));(S.rankOv[x.dataset.sl]??={})[x.dataset.k]=v;save();reapply();renderRanks();renderHier()});
  $('#rreset').onclick=()=>{S.rankOv={};save();reapply();renderRanks();renderHier()};
 }
@@ -2796,7 +2780,7 @@ function addMoreLabels(){
    'government','town_hall','winter_sports','skiing',['motor','karting','motocross','horse_racing','dog_racing'],'car','caravan_site','campsite',typeof ic==='string'?ic:ic]);
  }
  if(!has('mountain_peak')){
-  map.addLayer({id:'xt-peak',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:8,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['peak','volcano','saddle'],true,false]],
+  map.addLayer({id:'xt-peak',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:8,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['peak','volcano','saddle'],true,false],['any',['!=',['get','class'],'saddle'],['>=',['zoom'],12]]],
    layout:{'icon-image':['match',['get','class'],'volcano','volcano','saddle','triangle_stroked','mountain'],'icon-size':['interpolate',['linear'],['zoom'],8,0.75,13,1],
     'text-field':['concat',['get','name'],['case',['has','ele'],['concat','\n',ele],'']],'text-font':ft('i'),'text-size':['interpolate',['linear'],['zoom'],8,10,14,12],
     'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
@@ -2806,14 +2790,14 @@ function addMoreLabels(){
    paint:{'text-color':C.peak,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
  if(!has('park')){
-  map.addLayer({id:'xt-park',type:'symbol',source:src,'source-layer':'park',minzoom:6,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['has','name']],
+  map.addLayer({id:'xt-park',type:'symbol',source:src,'source-layer':'park',minzoom:6,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['has','name'],['any',['==',['get','class'],'national_park'],['>=',['zoom'],9]]],
    layout:{'icon-image':'park','icon-size':0.9,'text-field':['get','name'],'text-font':ft(''),'text-size':['match',['get','class'],'national_park',12.5,11.5],
     'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
  // live OpenStreetMap layer
  map.addSource('xt-osm',{type:'geojson',data:XT.fc});
- map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,
+ map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,filter:['>=',['zoom'],['get','mz']],
   layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['get','it'],['literal',ft('i')],['literal',ft('')]],'text-size':11,
    'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true},
   paint:{'text-color':C.txt,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
