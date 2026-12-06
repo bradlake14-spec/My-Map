@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06j (zoom per label)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06k (missing labels fixed)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -2770,20 +2770,25 @@ function mapTextCols(){
 function addMoreLabels(){
  const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
  const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
- const before=(st.layers.find(l=>l.type==='symbol'&&l['source-layer']==='place')||{}).id;
+ // lowest priority: below every label the map already has, so these never push one of the map's own labels off
+ const before=(st.layers.find(l=>l.type==='symbol')||{}).id;
  const C=mapTextCols(),ft=w=>[w==='i'?'Noto Sans Italic':w==='b'?'Noto Sans Bold':'Noto Sans Regular'];
  const ele=S.units==='mi'?['concat',['to-string',['get','ele_ft']],' ft']:['concat',['to-string',['get','ele']],' m'];
  // symbols for points the map has but draws plain
  for(const l of st.layers)if(l['source-layer']==='poi'&&l.type==='symbol'&&l.layout&&l.layout['icon-image']!=null){
   const ic=l.layout['icon-image'];
-  map.setLayoutProperty(l.id,'icon-image',['match',['get','subclass'],'viewpoint','star','ruins','square_stroked','border_control','roadblock','recycling','waste_basket',
-   'government','town_hall','winter_sports','skiing',['motor','karting','motocross','horse_racing','dog_racing'],'car','caravan_site','campsite',typeof ic==='string'?ic:ic]);
+  // older styles write icons as "{class}_11": turn that into an expression so it keeps working
+  const orig=typeof ic==='string'?(ic.includes('{')?['concat',...ic.split(/(\{[^}]+\})/).filter(Boolean).map(t=>/^\{.+\}$/.test(t)?['to-string',['get',t.slice(1,-1)]]:t)]:ic):ic;
+  // a new symbol only where this map's icon set has it; otherwise exactly what the map drew before
+  const pick=['match',['get','subclass'],'viewpoint','star','ruins','square_stroked','border_control','roadblock','recycling','waste_basket',
+   'government','town_hall','winter_sports','skiing',['motor','karting','motocross','horse_racing','dog_racing'],'car','caravan_site','campsite',''];
+  try{map.setLayoutProperty(l.id,'icon-image',['coalesce',['image',pick],['image',orig]])}catch(e){console.warn('poi icons',e)}
  }
  if(!has('mountain_peak')){
   map.addLayer({id:'xt-peak',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:8,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['peak','volcano','saddle'],true,false],['any',['!=',['get','class'],'saddle'],['>=',['zoom'],12]]],
    layout:{'icon-image':['match',['get','class'],'volcano','volcano','saddle','triangle_stroked','mountain'],'icon-size':['interpolate',['linear'],['zoom'],8,0.75,13,1],
     'text-field':['concat',['get','name'],['case',['has','ele'],['concat','\n',ele],'']],'text-font':ft('i'),'text-size':['interpolate',['linear'],['zoom'],8,10,14,12],
-    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
+    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true,'icon-optional':true},
    paint:{'text-color':C.peak,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
   map.addLayer({id:'xt-ridge',type:'symbol',source:src,'source-layer':'mountain_peak',minzoom:11,filter:['match',['get','class'],['ridge','cliff','arete'],true,false],
    layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':ft('i'),'text-size':11,'text-letter-spacing':0.15,'text-max-angle':30},
@@ -2792,14 +2797,14 @@ function addMoreLabels(){
  if(!has('park')){
   map.addLayer({id:'xt-park',type:'symbol',source:src,'source-layer':'park',minzoom:6,filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['has','name'],['any',['==',['get','class'],'national_park'],['>=',['zoom'],9]]],
    layout:{'icon-image':'park','icon-size':0.9,'text-field':['get','name'],'text-font':ft(''),'text-size':['match',['get','class'],'national_park',12.5,11.5],
-    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true},
+    'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true,'icon-optional':true},
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
  // live OpenStreetMap layer
  map.addSource('xt-osm',{type:'geojson',data:XT.fc});
  map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,filter:['>=',['zoom'],['get','mz']],
   layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['get','it'],['literal',ft('i')],['literal',ft('')]],'text-size':11,
-   'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true},
+   'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true,'icon-optional':true},
   paint:{'text-color':C.txt,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
 }
 // what each OpenStreetMap feature is: [type key, symbol ('' = text only), shows from zoom, italic]
