@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06c (radar animates while dragging)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06d (radar updates when you let go of the slider)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -2893,19 +2893,16 @@ $('#usDB').onclick=e=>radDayStep(e.shiftKey?-365:-1);$('#usDF').onclick=e=>radDa
 $('#usCB').onclick=e=>radStep(e.shiftKey?-60:-5);$('#usCF').onclick=e=>radStep(e.shiftKey?60:5);
 // drag through the day: the clock follows the thumb; the radar catches up a moment after each move
 let radDT=0;
-$('#usClkR').oninput=e=>{const m=+e.target.value,prev=radClock(),dir=Math.sign(m-(prev.h*60+prev.mi))||1,v=pad2(Math.floor(m/60))+':'+pad2(m%60);
- RAD.drag=true;usS().radClock=v;$('#usClock').value=v;const s=usS();if(!s.radar)return;
- const w=radWhen();if(!w||w.none){clearTimeout(radDT);radDT=setTimeout(applyRadar,60);return}
- if(s.radAnim){clearInterval(RAD.anim);RAD.anim=0;for(const f of RAD.frames)if(map.getLayer(f.id))map.setPaintProperty(f.id,'raster-opacity',0.001)}
- RAD.hist=w;radScrubTo(w.ms,dir);radLookup(w.ms)};
-$('#usClkR').onchange=()=>{RAD.drag=false;save();if(usS().radar){if(usS().radAnim)applyRadar();else RAD.key=radKey()}usBar()};
+// dragging only moves the clock; the radar changes once you let go
+$('#usClkR').oninput=e=>{const m=+e.target.value,v=pad2(Math.floor(m/60))+':'+pad2(m%60);RAD.drag=true;$('#usClock').value=v};
+$('#usClkR').onchange=e=>{const m=+e.target.value;RAD.drag=false;usS().radClock=pad2(Math.floor(m/60))+':'+pad2(m%60);save();if(usS().radar)applyRadar();usBar()};
 function applyUS(){applyTopo();applyRadar();usBar();$('#tTopo').classList.toggle('on',!!usS().topo);$('#tTopo').setAttribute('aria-pressed',!!usS().topo)}
 function usStatus(){
  const s=usS();if(!$('#usbar'))return;
  if(s.topo){const Y=topoYear();$('#usTopoS').textContent=Y==null?'newest editions (to 2006)':'newest edition as of '+Y}
  if(s.radar){const f=RAD.frames[RAD.i]||{ago:0},w=RAD.hist,leg='<span class="radleg" title="Light rain → heavy rain and hail"></span>';let t;
   if(w&&w.none)t='None before January 1995';
-  else if(w){const cached=!s.radAnim||RAD.drag,at=new Date(cached&&RC.shownMs?RC.shownMs:(f.ms||w.ms)),busy=cached&&RC.want&&RC.want!==RC.shown;
+  else if(w){const cached=!s.radAnim,at=new Date(cached&&RC.shownMs?RC.shownMs:(f.ms||w.ms)),busy=cached&&RC.want&&RC.want!==RC.shown;
    t=`${at.toLocaleDateString(undefined,{weekday:'short',year:'numeric',month:'short',day:'numeric'})} ${at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})}${busy?' · loading…':''}${RAD.miss?' · no image saved near this time':w.clamped?' · latest saved':''}${RAD.miss?'':leg}`}
   else t=`${s.radAnim&&f.ago?'−'+f.ago+' min':'Live'} · updated ${RAD.at?RAD.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}${leg}`;
   $('#usRadS').innerHTML=t}
