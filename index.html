@@ -159,7 +159,7 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 .frl{list-style:none;padding:0;margin:6px 0}.frl li{display:block!important;padding:5px 0;border-bottom:1px solid var(--line)}.frl .t{display:block;cursor:pointer}.frl small{display:block;color:#c92a2a}
 .frb{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}.frb button{padding:2px 7px;min-height:0;font-size:12px}.frb button.on{background:var(--acc);color:#fff}
 .frh{width:14px;height:14px;border-radius:3px;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px #0008;cursor:move}
-#usbar{position:absolute;right:10px;bottom:var(--usb,62px);z-index:4;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;width:min(380px,calc(100% - 20px));box-sizing:border-box}#usbar .usr+.usr{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}.ush{display:flex;gap:8px;align-items:center;margin-bottom:3px}.ush .muted{margin-left:auto}#usbar .tbrow{margin-top:3px}#usbar button{padding:3px 8px;min-height:30px;flex:none}#usbar input[type=range]{flex:1;min-width:50px;margin:0}#usTYi{width:70px;flex:none;text-align:center;padding:4px}#usDate{flex:1;min-width:0;padding:4px}#usClock{width:auto;padding:4px}.seg{display:inline-flex}.seg button{border-radius:0!important;min-height:26px!important;padding:2px 10px!important}.seg button:first-child{border-radius:6px 0 0 6px!important}.seg button:last-child{border-radius:0 6px 6px 0!important;margin-left:-1px}.seg button[aria-pressed=true]{background:#1d6fd6;color:#fff;border-color:#1d6fd6}#usRadS:empty{display:none}#usbar{padding-right:30px}#usMin{position:absolute;top:3px;right:3px;border:0!important;background:none!important;padding:2px 7px!important;min-height:0!important;font-size:14px;color:var(--mute)}#usbar.min .tbrow,#usbar.min #usPastR,#usbar.min .ush label{display:none!important}#usbar.min .ush{margin:0}#usbar [hidden]{display:none!important}
+#xtchip{position:absolute;left:50%;transform:translateX(-50%);top:var(--tlb,58px);z-index:3;background:var(--bg);box-shadow:0 1px 4px #0003;border-radius:12px;padding:3px 10px;font-size:12px;color:var(--mute);pointer-events:none}#xtchip[hidden]{display:none}#usbar{position:absolute;right:10px;bottom:var(--usb,62px);z-index:4;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;width:min(380px,calc(100% - 20px));box-sizing:border-box}#usbar .usr+.usr{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}.ush{display:flex;gap:8px;align-items:center;margin-bottom:3px}.ush .muted{margin-left:auto}#usbar .tbrow{margin-top:3px}#usbar button{padding:3px 8px;min-height:30px;flex:none}#usbar input[type=range]{flex:1;min-width:50px;margin:0}#usTYi{width:70px;flex:none;text-align:center;padding:4px}#usDate{flex:1;min-width:0;padding:4px}#usClock{width:auto;padding:4px}.seg{display:inline-flex}.seg button{border-radius:0!important;min-height:26px!important;padding:2px 10px!important}.seg button:first-child{border-radius:6px 0 0 6px!important}.seg button:last-child{border-radius:0 6px 6px 0!important;margin-left:-1px}.seg button[aria-pressed=true]{background:#1d6fd6;color:#fff;border-color:#1d6fd6}#usRadS:empty{display:none}#usbar{padding-right:30px}#usMin{position:absolute;top:3px;right:3px;border:0!important;background:none!important;padding:2px 7px!important;min-height:0!important;font-size:14px;color:var(--mute)}#usbar.min .tbrow,#usbar.min #usPastR,#usbar.min .ush label{display:none!important}#usbar.min .ush{margin:0}#usbar [hidden]{display:none!important}
 .radleg{display:inline-block;width:70px;height:7px;margin-left:6px;border-radius:3px;vertical-align:1px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
 body.pv #usbar{bottom:var(--usb,92px)}@media(max-width:700px){#usbar{bottom:auto!important;top:var(--tlb,58px);right:10px}}
 #psearch{display:none}
@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06k (missing labels fixed)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06l (faster live places)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -249,7 +249,7 @@ body.pv #coordbox{bottom:64px}
   <div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
-  <div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
+  <div id="xtchip" hidden>Loading more places…</div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
   <div id="usRadR" class="usr" hidden><div class="ush"><b>Radar</b><span class="seg"><button id="usLive" aria-pressed="true">Live</button><button id="usPast" aria-pressed="false">Past</button></span><label class="chk" style="margin:0"><input type="checkbox" id="usLoop"> Loop hour</label></div>
   <div id="usPastR" hidden><div class="tbrow"><button id="usDB" aria-label="Day before" title="Day before (Shift: a year)">◀</button><input type="date" id="usDate" min="1995-01-01" aria-label="Radar date"><button id="usDF" aria-label="Day after" title="Day after (Shift: a year)">▶</button><input type="time" id="usClock" step="300" aria-label="Radar time of day"><span id="usTz" class="muted"></span></div>
   <div class="tbrow"><button id="usCB" aria-label="5 minutes earlier" title="5 minutes earlier (Shift: 1 hour)">◀</button><input type="range" id="usClkR" min="0" max="1435" step="5" aria-label="Radar time of day slider" title="Drag through the day"><button id="usCF" aria-label="5 minutes later" title="5 minutes later (Shift: 1 hour)">▶</button></div></div>
@@ -2761,7 +2761,7 @@ function usBefore(){return(map.getStyle().layers.find(l=>l.type==='symbol'&&!l.i
    1. peaks, passes, ridges and park names straight from the map's own data (most styles here don't draw them)
    2. symbols for kinds of points the map already has but draws without one (viewpoints, ruins, border crossings…)
    3. a live layer from OpenStreetMap for the rest (hills, caves, forts, military bases, mines, exits…), loaded as you zoom in */
-const XT={tiles:new Map(),busy:false,queue:0,fail:0,ep:0,fc:{type:'FeatureCollection',features:[]}};
+const XT={tiles:new Map(),feats:new Map(),busy:0,fail:0,fc:{type:'FeatureCollection',features:[]}};
 function mapTextCols(){
  const st=map.getStyle(),bg=(st.layers.find(l=>l.type==='background')||{}).paint||{},lum=colLum(bg['background-color']),lt=lum==null||lum>0.45;
  const poi=st.layers.find(l=>l['source-layer']==='poi'&&l.type==='symbol');
@@ -2831,49 +2831,83 @@ function xtKind(t){
  if(t.highway==='motorway_junction')return['exit','',13];
  return null;
 }
-const XT_Q=`(nwr["abandoned:place"]["name"];nwr["historic"~"^(ghost_town|fort|battlefield|archaeological_site)$"]["name"];
-nwr["landuse"~"^(military|quarry|landfill|commercial|railway)$"]["name"];nwr["military"~"^(base|airfield|naval_base|barracks|training_area)$"]["name"];
-nwr["power"="plant"]["name"];nwr["man_made"~"^(mineshaft|tower|water_tower|bridge)$"]["name"];nwr["railway"="yard"]["name"];
+// two sets: the main places (asked for in bigger squares from zoom 11) and the busy small stuff (exits, bridges, tunnels,
+// business districts — only from zoom 13, in smaller squares) so the main query stays quick
+const XT_SETS={
+ main:{z:10,minView:11,q:`(nwr["abandoned:place"]["name"];nwr["historic"="ghost_town"]["name"];nwr["historic"="fort"]["name"];nwr["historic"="battlefield"]["name"];nwr["historic"="archaeological_site"]["name"];
+nwr["landuse"="military"]["name"];nwr["military"~"^(base|airfield|naval_base|barracks|training_area)$"]["name"];nwr["power"="plant"]["name"];
+nwr["landuse"="quarry"]["name"];nwr["man_made"="mineshaft"]["name"];nwr["landuse"="landfill"]["name"];nwr["landuse"="railway"]["name"];nwr["railway"="yard"]["name"];
 nwr["amenity"="casino"]["name"];nwr["building"="arena"]["name"];nwr["leisure"="stadium"]["name"~"Arena|Center|Centre|Coliseum",i];
-nwr["leisure"="track"]["sport"~"motor|karting|horse_racing|dog_racing"]["name"];nwr["highway"~"^(rest_area|services)$"]["name"];
-nwr["natural"~"^(hill|cave_entrance)$"]["name"];way["bridge:name"];way["tunnel:name"];node["highway"="motorway_junction"];);out center tags qt;`;
-const XT_EP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-const XT_Z=10; // fetch in z10 squares (about 40 km), each once
-function xtNeeded(){
- if(!map.getSource('xt-osm')||S.hidden.osm_extra||(timeOn()&&tS().hideNow)||map.getZoom()<11)return[];
- const b=map.getBounds(),n=1<<XT_Z,tx=lng=>Math.floor((lng+180)/360*n),ty=lat=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
- const x0=tx(b.getWest()),x1=tx(b.getEast()),y0=ty(b.getNorth()),y1=ty(b.getSouth()),out=[];
- for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=((x%n)+n)%n+'/'+y;if(!XT.tiles.has(k))out.push([((x%n)+n)%n,y,k])}
- return out.length>9?[]:out;
+nwr["leisure"="track"]["sport"~"motor|karting|horse_racing|dog_racing"]["name"];nwr["highway"="rest_area"]["name"];nwr["highway"="services"]["name"];
+nwr["man_made"~"^(tower|water_tower)$"]["name"];nwr["natural"="hill"]["name"];nwr["natural"="cave_entrance"]["name"];);out center tags qt;`},
+ detail:{z:12,minView:13,q:`(nwr["landuse"="commercial"]["name"];nwr["man_made"="bridge"]["name"];way["bridge:name"];way["tunnel:name"];node["highway"="motorway_junction"];);out center tags qt;`}};
+const XT_EP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const XT_DAYS=14; // places kept on this device for two weeks, so a second visit is instant
+const XDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r=indexedDB.open('myOsmMap.places',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))},
+ async get(k){try{const db=await this.open();return await new Promise(ok=>{const q=db.transaction('t').objectStore('t').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}},
+ async put(k,v){try{const db=await this.open();await new Promise(ok=>{const t=db.transaction('t','readwrite');t.objectStore('t').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}}};
+const tile2=(z,lng,lat)=>{const n=1<<z,r=lat*Math.PI/180;return[Math.floor((lng+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]};
+function xtNeeded(set){
+ const S2=XT_SETS[set];
+ if(!map.getSource('xt-osm')||S.hidden.osm_extra||(timeOn()&&tS().hideNow)||map.getZoom()<S2.minView)return[];
+ const b=map.getBounds(),n=1<<S2.z,[x0,y0]=tile2(S2.z,b.getWest(),b.getNorth()),[x1,y1]=tile2(S2.z,b.getEast(),b.getSouth()),c=map.getCenter(),[cx,cy]=tile2(S2.z,c.lng,c.lat),out=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=set+'/'+S2.z+'/'+(((x%n)+n)%n)+'/'+y;if(!XT.tiles.has(k))out.push([((x%n)+n)%n,y,k,Math.hypot(x-cx,y-cy)])}
+ return out.sort((a,b)=>a[3]-b[3]).slice(0,6); // nearest squares first
 }
-const xtBox=(x,y)=>{const n=1<<XT_Z,lng=x/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;return[lat(y+1),lng,lat(y),lng+360/n]};
-async function xtLoad(){
- if(XT.busy)return;const need=xtNeeded();if(!need.length)return;
- XT.busy=true;const b=need.map(([x,y])=>xtBox(x,y)),bb=[Math.min(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[2])),Math.max(...b.map(q=>q[3]))];
- for(const [,,k] of need)XT.tiles.set(k,null);
+const xtBox=(z,x,y)=>{const n=1<<z,lng=x/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;return[lat(y+1),lng,lat(y),lng+360/n]};
+function xtParse(j){
+ const seen=new Set(),feats=[];
+ for(const e of j.elements||[]){const t=e.tags||{},c=e.center||(e.lat!=null?{lat:e.lat,lon:e.lon}:null);if(!c)continue;
+  const kd=xtKind(t);if(!kd)continue;let name=t.name||t['bridge:name']||t['tunnel:name']||'';
+  if(kd[0]==='exit')name=t.name?(t.ref?`Exit ${t.ref}: ${t.name}`:t.name):t.ref?'Exit '+t.ref:'';if(!name)continue;
+  const dk=kd[0]+'|'+name+'|'+c.lat.toFixed(2)+','+c.lon.toFixed(2);if(seen.has(dk))continue;seen.add(dk);
+  const pr={k:kd[0],name,ic:kd[1],mz:kd[2],it:!!kd[3],src:'OpenStreetMap'};for(const [a,v2] of Object.entries(t))if(a.startsWith('name:'))pr[a]=v2;
+  feats.push({type:'Feature',id:e.id*4+({node:0,way:1,relation:2}[e.type]||0),properties:pr,geometry:{type:'Point',coordinates:[+c.lon.toFixed(5),+c.lat.toFixed(5)]}})}
+ return feats;
+}
+// ask two servers at once and use whichever answers first (the public servers are often busy)
+async function xtFetch(q){
+ const ctl=XT_EP.map(()=>new AbortController()),order=[XT.fail%3,(XT.fail+1)%3];
+ const one=i=>fetch(XT_EP[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl[i].signal})
+  .then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/runtime error|timed out/i.test(j.remark))throw new Error(j.remark);return j});
+ try{return await Promise.any(order.map(one))}finally{ctl.forEach(c=>{try{c.abort()}catch(e){}})}
+}
+function xtPublish(){
+ while(XT.feats.size>12000)XT.feats.delete(XT.feats.keys().next().value);
+ XT.fc={type:'FeatureCollection',features:[...XT.feats.values()]};
+ const src=map.getSource('xt-osm');if(src)src.setData(XT.fc);
+}
+function xtAdd(feats){for(const f of feats){XT.feats.delete(f.id);XT.feats.set(f.id,f)}}
+function xtChip(){const el=$('#xtchip');if(el)el.hidden=!XT.busy}
+async function xtLoadSet(set){
+ const need=xtNeeded(set);if(!need.length)return false;
+ for(const [,,k] of need)XT.tiles.set(k,'busy');
+ // saved on this device?
+ const hits=await Promise.all(need.map(([,,k])=>XDB.get(k))),fresh=[],got=[];
+ need.forEach((t,i)=>{const h=hits[i];if(h&&Date.now()-h.t<XT_DAYS*864e5){xtAdd(h.f);XT.tiles.set(t[2],'done')}else fresh.push(t)});
+ if(hits.some(Boolean))xtPublish();
+ if(!fresh.length)return true;
+ XT.busy++;xtChip();
  try{
-  const q=`[out:json][timeout:25][bbox:${bb.map(v=>v.toFixed(4)).join(',')}];`+XT_Q;
-  const r=await fetch(XT_EP[XT.ep%XT_EP.length],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const j=await r.json(),seen=new Set(),feats=[];
-  for(const e of j.elements||[]){const t=e.tags||{},c=e.center||(e.lat!=null?{lat:e.lat,lon:e.lon}:null);if(!c)continue;
-   const kd=xtKind(t);if(!kd)continue;let name=t.name||t['bridge:name']||t['tunnel:name']||'';
-   if(kd[0]==='exit')name=t.name?(t.ref?`Exit ${t.ref}: ${t.name}`:t.name):t.ref?'Exit '+t.ref:'';if(!name)continue;
-   const dk=kd[0]+'|'+name+'|'+c.lat.toFixed(2)+','+c.lon.toFixed(2);if(seen.has(dk))continue;seen.add(dk);
-   const pr={k:kd[0],name,ic:kd[1],mz:kd[2],it:!!kd[3],src:'OpenStreetMap'};for(const [a,v2] of Object.entries(t))if(a.startsWith('name:'))pr[a]=v2;
-   feats.push({type:'Feature',id:e.id*4+({node:0,way:1,relation:2}[e.type]||0),properties:pr,geometry:{type:'Point',coordinates:[c.lon,c.lat]}})}
-  const key=need.map(q=>q[2]);for(const k of key)XT.tiles.set(k,[]);
-  // file each feature under its square
-  for(const f of feats){const n=1<<XT_Z,[lng,lat]=f.geometry.coordinates,x=Math.floor((lng+180)/360*n),r2=lat*Math.PI/180,y=Math.floor((1-Math.log(Math.tan(r2)+1/Math.cos(r2))/Math.PI)/2*n),k=x+'/'+y;
-   if(XT.tiles.has(k)&&XT.tiles.get(k))XT.tiles.get(k).push(f)}
-  while(XT.tiles.size>80)XT.tiles.delete(XT.tiles.keys().next().value);
-  XT.fc={type:'FeatureCollection',features:[...XT.tiles.values()].filter(Boolean).flat()};
-  const src=map.getSource('xt-osm');if(src)src.setData(XT.fc);XT.fail=0;
- }catch(e){for(const [,,k] of need)XT.tiles.delete(k);XT.fail++;XT.ep++;}
- finally{XT.busy=false}
- if(XT.fail<4)setTimeout(xtLoad,XT.fail?4000*XT.fail:300);
+  const z=XT_SETS[set].z,b=fresh.map(([x,y])=>xtBox(z,x,y)),bb=[Math.min(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[2])),Math.max(...b.map(q=>q[3]))];
+  const j=await xtFetch(`[out:json][timeout:30][bbox:${bb.map(v=>v.toFixed(4)).join(',')}];`+XT_SETS[set].q);
+  const feats=xtParse(j);xtAdd(feats);xtPublish();XT.fail=0;
+  // save each square's places (a place goes with the square its middle is in; big areas are kept whole either way)
+  const per=new Map(fresh.map(t=>[t[2],[]]));
+  for(const f of feats){const [x,y]=tile2(z,...f.geometry.coordinates),k=set+'/'+z+'/'+x+'/'+y;if(per.has(k))per.get(k).push(f);else per.get(fresh[0][2]).push(f)}
+  for(const [k,f] of per){XT.tiles.set(k,'done');XDB.put(k,{t:Date.now(),f})}
+ }catch(e){for(const [,,k] of fresh)XT.tiles.delete(k);XT.fail++;throw e}
+ finally{XT.busy--;xtChip()}
+ return true;
 }
-let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(()=>{XT.fail=0;xtLoad()},700)});
+let xtRun=false;
+async function xtLoad(){
+ if(xtRun)return;xtRun=true;
+ try{for(const set of ['main','detail']){try{await xtLoadSet(set)}catch(e){break}}}
+ finally{xtRun=false}
+ if(xtNeeded('main').length||xtNeeded('detail').length)setTimeout(xtLoad,XT.fail?Math.min(20000,3000*XT.fail):200);
+}
+let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(xtLoad,400)});
 function addUSLayers(){
  const b=usBefore();
  map.addSource('us-topo',{type:'raster',tiles:[topoUrl(false)],tileSize:256,minzoom:5,maxzoom:16,bounds:US_BOX,attribution:'Old topo maps: USGS Historical Topographic Map Collection, Esri'});
