@@ -159,6 +159,9 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 .frl{list-style:none;padding:0;margin:6px 0}.frl li{display:block!important;padding:5px 0;border-bottom:1px solid var(--line)}.frl .t{display:block;cursor:pointer}.frl small{display:block;color:#c92a2a}
 .frb{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}.frb button{padding:2px 7px;min-height:0;font-size:12px}.frb button.on{background:var(--acc);color:#fff}
 .frh{width:14px;height:14px;border-radius:3px;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px #0008;cursor:move}
+#uschip{position:absolute;right:10px;bottom:62px;z-index:3;background:var(--bg);box-shadow:0 1px 4px #0003;border-radius:8px;padding:5px 9px;font-size:12px;line-height:1.5;max-width:260px}
+.radleg{display:inline-block;width:70px;height:7px;margin-left:6px;border-radius:3px;vertical-align:1px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
+body.pv #uschip{bottom:92px}@media(max-width:700px){#uschip{bottom:auto;top:58px;right:10px}}
 #psearch{display:none}
 body.pv #app{grid-template-columns:1fr;grid-template-rows:1fr}
 body.pv #side{display:none}
@@ -212,6 +215,7 @@ body.pv #coordbox{bottom:64px}
     <option value="default">Style default</option><option value="local">Local names</option><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="it">Italian</option><option value="pt">Portuguese</option><option value="ru">Russian</option><option value="ja">Japanese</option><option value="zh">Chinese</option><option value="ar">Arabic</option>
    </select>
   </div></details>
+  <details id="usD"><summary>US maps &amp; radar</summary><div id="usov"></div></details>
   <details id="framesD"><summary>Old aerial photos <span id="nframes"></span></summary><div id="frames"></div></details>
   <details id="timeD"><summary>Historical mode <span id="ntime"></span></summary><div id="timeP"></div></details>
   <details><summary>Roads</summary><div id="roads"></div></details>
@@ -237,14 +241,15 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05h (old aerial photos from EarthExplorer)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-05i (old topo maps + live radar)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
-  <button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
+  <div id="uschip" hidden></div>
   <div id="tbar" hidden><button id="tbX" aria-label="Turn off historical mode" title="Turn off historical mode">✕</button><div id="tbLbl">Map date</div><div class="tbrow"><button id="tbOlder" aria-label="One year earlier" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="tbRange" min="0" max="1000" step="1" aria-label="Map date slider"><button id="tbNewer" aria-label="One year later" title="One year later (Shift: 10 years)">▶</button><input id="tbIn" aria-label="Map date" title="A year (1914), an exact date (1914-06-28) or a year BC (500 BC)" autocomplete="off"></div><div id="tbInfo"></div></div></div>
  <div id="nomap" hidden><div><b>The map can't load here.</b><p>This page is being shown somewhere that blocks map servers — for example the file preview inside Claude. Download <b>My Map.html</b> and open it directly in your browser (Firefox, Chrome, Edge…), where the map and all your settings work.</p><p class="muted" id="nomapwhy"></p></div></div>
 </div>
@@ -285,7 +290,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -295,7 +300,7 @@ let PREVIEW=false;
  const code=fromHash?location.hash.slice(9):(!edit&&window.__MYMAP_EMBED)||null;
  if(code){try{S=Object.assign({},DEF,dec(code));PREVIEW=fromHash||window.__MYMAP_MODE!=='edit'}catch(e){console.warn('Bad map code',e)}}}
 const LIVE=PREVIEW&&window.name==='mymap-live';
-S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();
+S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);S.us=Object.assign({},DEF.us,S.us);fixTiers();
 function fixTiers(){ // keep tiers complete even after imports of older backups
  const old=Array.isArray(S.tiers)?S.tiers:[];
  S.tiers=TIERS_DEF.map(d=>({...d,...(old.find(t=>t.k===d.k)||{})}));
@@ -896,7 +901,7 @@ function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();u
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -2405,6 +2410,7 @@ let tRaf=0;
 function applyTime(){ // filters + visibility for the historical layers; cheap enough for every slider step
  if(!map.getSource||!map.getSource('ohm'))return;
  if((S.frames||[]).length)applyFrames();
+ if(usS().topo)applyTopo();usStatus();
  const on=timeOn(),t=tS(),sat=isSat();
  for(const sp of ohmSpecs()){
   if(!map.getLayer(sp.id))continue;
@@ -2669,7 +2675,98 @@ function renderFrames(){
 }
 // drop files straight onto the map too
 for(const ev of['dragover','drop'])$('#map').addEventListener(ev,e=>{if(PREVIEW||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop')importFiles([...e.dataTransfer.files])});
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderFrames();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();closeEd();updUndo()}
+/* ================= US overlays: old USGS topo maps (follow the map date) + live weather radar ================= */
+const TOPO_SVC='https://historical1.arcgis.com/arcgis/rest/services/USA_Historical_Topo_Maps/ImageServer';
+const RAD_URL=l=>`https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${l}/{z}/{x}/{y}.png`;
+const US_BOX=[-179.9,17.5,-64,71.6];
+function usS(){return S.us||(S.us={topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false})}
+const TOPO={scaleField:undefined,years:null};
+function topoYear(){if(!timeOn())return null;const y=curT().y;return Math.max(1879,Math.min(2006,y))}
+function topoUrl(detailed){
+ const px=devicePixelRatio>1?512:256,Y=topoYear();
+ const where=[Y!=null?`DateCurrent <= ${Y}`:'',detailed&&TOPO.scaleField?`${TOPO.scaleField} <= 63360`:''].filter(Boolean).join(' AND ');
+ const rule={mosaicMethod:'esriMosaicAttribute',sortField:'DateCurrent',sortValue:String(Y??3000),ascending:true,...(where?{where}:{})};
+ return `${TOPO_SVC}/exportImage?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=${px},${px}&format=png32&transparent=true&f=image&mosaicRule=${encodeURIComponent(JSON.stringify(rule))}`;
+}
+async function topoInfo(){ // find the map-scale field once, so close-up views prefer detailed quads over 1:250,000 sheets
+ if(TOPO.scaleField!==undefined)return;TOPO.scaleField=null;
+ try{const j=await (await fetch(TOPO_SVC+'?f=json')).json();const f=(j.fields||[]).find(f=>/scale/i.test(f.name)&&/Integer|Double|Single/.test(f.type));TOPO.scaleField=f?f.name:null}catch(e){}
+}
+function usBefore(){return(map.getStyle().layers.find(l=>l.type==='symbol'&&!l.id.startsWith('my-')&&!l.id.startsWith('ohm-')&&!l.id.startsWith('hb-'))||{}).id}
+function addUSLayers(){
+ const b=usBefore();
+ map.addSource('us-topo',{type:'raster',tiles:[topoUrl(false)],tileSize:256,minzoom:5,maxzoom:16,bounds:US_BOX,attribution:'Old topo maps: USGS Historical Topographic Map Collection, Esri'});
+ map.addLayer({id:'us-topo',type:'raster',source:'us-topo',minzoom:5,layout:{visibility:'none'},paint:{'raster-opacity':usS().topoOp,'raster-fade-duration':150}},b);
+ map.addSource('us-topo-d',{type:'raster',tiles:[topoUrl(true)],tileSize:256,minzoom:11,maxzoom:16,bounds:US_BOX});
+ map.addLayer({id:'us-topo-d',type:'raster',source:'us-topo-d',minzoom:11,layout:{visibility:'none'},paint:{'raster-opacity':usS().topoOp,'raster-fade-duration':150}},b);
+ RAD.frames=[];addRadar();applyUS();
+}
+let topoT=0;
+function applyTopo(){
+ if(!map.getLayer||!map.getLayer('us-topo'))return;const s=usS(),on=!!s.topo;
+ map.setLayoutProperty('us-topo','visibility',on?'visible':'none');
+ map.setLayoutProperty('us-topo-d','visibility',on&&TOPO.scaleField?'visible':'none');
+ for(const id of['us-topo','us-topo-d'])map.setPaintProperty(id,'raster-opacity',s.topoOp);
+ if(!on)return;
+ clearTimeout(topoT);topoT=setTimeout(async()=>{await topoInfo();const a=map.getSource('us-topo'),d=map.getSource('us-topo-d');
+  const u0=topoUrl(false),u1=topoUrl(true);if(a&&a.tiles[0]!==u0)a.setTiles([u0]);if(d&&d.tiles[0]!==u1)d.setTiles([u1]);
+  map.setLayoutProperty('us-topo-d','visibility',TOPO.scaleField?'visible':'none');usStatus()},250);
+}
+/* radar: newest national composite every 5 minutes, optionally the last hour as a loop */
+const RAD={frames:[],i:0,anim:0,stamp:0,at:null,tick:0};
+const RAD_STEPS=['m55m','m50m','m45m','m40m','m35m','m30m','m25m','m20m','m15m','m10m','m05m',''];
+function radStamp(){return Math.floor(Date.now()/3e5)}
+function addRadar(){
+ for(const l of map.getStyle().layers)if(l.id.startsWith('us-rad'))map.removeLayer(l.id);
+ for(const id of Object.keys(map.getStyle().sources))if(id.startsWith('us-rad'))map.removeSource(id);
+ const s=usS(),st=RAD.stamp=radStamp(),b=usBefore(),list=s.radAnim?RAD_STEPS:[''];RAD.frames=[];
+ list.forEach((m,i)=>{const id='us-rad'+i,lay='nexrad-n0q-900913'+(m?'-'+m:'');
+  map.addSource(id,{type:'raster',tiles:[RAD_URL(lay)+'?_='+st],tileSize:256,maxzoom:9,bounds:US_BOX,...(i===list.length-1?{attribution:'Radar: NWS NEXRAD via Iowa Environmental Mesonet'}:{})});
+  map.addLayer({id,type:'raster',source:id,layout:{visibility:s.radar?'visible':'none'},paint:{'raster-opacity':i===list.length-1?s.radOp:0.001,'raster-fade-duration':0,'raster-resampling':'nearest'}},b);
+  RAD.frames.push({id,ago:m?+m.slice(1,3):0})});
+ RAD.i=RAD.frames.length-1;RAD.at=new Date();usStatus();
+}
+function radShow(i){const s=usS();RAD.frames.forEach((f,k)=>{if(map.getLayer(f.id))map.setPaintProperty(f.id,'raster-opacity',k===i?s.radOp:0.001)});RAD.i=i;usStatus()}
+function applyRadar(){
+ if(!map.getStyle)return;const s=usS();
+ clearInterval(RAD.anim);RAD.anim=0;
+ const wantN=s.radAnim?RAD_STEPS.length:1;
+ if(RAD.frames.length!==wantN||(s.radar&&radStamp()!==RAD.stamp)){if(map.getStyle())addRadar()}
+ for(const f of RAD.frames)if(map.getLayer(f.id))map.setLayoutProperty(f.id,'visibility',s.radar?'visible':'none');
+ radShow(RAD.frames.length-1);
+ if(s.radar&&s.radAnim){let hold=0;RAD.anim=setInterval(()=>{if(RAD.i===RAD.frames.length-1&&hold++<3)return;hold=0;radShow((RAD.i+1)%RAD.frames.length)},450)}
+ $('#tRadar').classList.toggle('on',!!s.radar);$('#tRadar').setAttribute('aria-pressed',!!s.radar);
+}
+// keep it live: new tiles every 5 minutes while radar is on
+setInterval(()=>{if(usS().radar&&radStamp()!==RAD.stamp&&map.getStyle()){addRadar();applyRadar()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usS().radar&&radStamp()!==RAD.stamp&&map.getStyle()){addRadar();applyRadar()}});
+function applyUS(){applyTopo();applyRadar();$('#tTopo').classList.toggle('on',!!usS().topo);$('#tTopo').setAttribute('aria-pressed',!!usS().topo)}
+function usStatus(){
+ const s=usS(),el=$('#uschip');if(!el)return;const parts=[];
+ if(s.topo){const Y=topoYear();parts.push(`<b>Old topo</b> ${Y==null?'newest editions (to 2006)':timeOn()&&curT().y<1879?'none before 1879':'as of '+Y}`)}
+ if(s.radar){const f=RAD.frames[RAD.i]||{ago:0};parts.push(`<b>Radar</b> ${s.radAnim&&f.ago?'−'+f.ago+' min':'live'} · updated ${RAD.at?RAD.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}<span class="radleg" title="Light rain → heavy rain and hail"></span>`)}
+ el.innerHTML=parts.join('<br>');el.hidden=!parts.length;
+ if($('#usInfo'))$('#usInfo').innerHTML=parts.join('<br>');
+}
+function renderUS(){
+ const s=usS();
+ $('#usov').innerHTML=`<label class="chk"><input type="checkbox" id="ust" ${s.topo?'checked':''}> <span><b>Old USGS topo maps, 1879–2006</b></span></label>
+ <p class="muted" style="margin:0 0 4px 22px">180,000 scanned government maps showing roads, railroads, towns and names as they were. In historical mode each spot shows the newest edition on or before the map date; otherwise the newest edition. From zoom 5; close in, the detailed quads are preferred.</p>
+ <label style="margin-left:22px">Opacity <output>${Math.round(s.topoOp*100)}%</output><input type="range" id="usto" min="0.2" max="1" step="0.05" value="${s.topoOp}"></label>
+ <label class="chk"><input type="checkbox" id="usr" ${s.radar?'checked':''}> <span><b>Weather radar, live</b></span></label>
+ <p class="muted" style="margin:0 0 4px 22px">National Weather Service radar for the lower 48, refreshed every 5 minutes.</p>
+ <label class="chk" style="margin-left:22px"><input type="checkbox" id="usra" ${s.radAnim?'checked':''}> Loop the last hour</label>
+ <label style="margin-left:22px">Opacity <output>${Math.round(s.radOp*100)}%</output><input type="range" id="usro" min="0.2" max="1" step="0.05" value="${s.radOp}"></label>
+ <p class="muted" id="usInfo"></p>`;
+ const set=(k,v)=>{s[k]=v;save();applyUS()};
+ $('#ust').onchange=e=>set('topo',e.target.checked);$('#usr').onchange=e=>set('radar',e.target.checked);$('#usra').onchange=e=>set('radAnim',e.target.checked);
+ $('#usto').oninput=e=>{s.topoOp=+e.target.value;e.target.previousElementSibling.textContent=Math.round(s.topoOp*100)+'%';applyTopo()};$('#usto').onchange=()=>save();
+ $('#usro').oninput=e=>{s.radOp=+e.target.value;e.target.previousElementSibling.textContent=Math.round(s.radOp*100)+'%';radShow(RAD.i)};$('#usro').onchange=()=>save();
+ usStatus();
+}
+$('#tTopo').onclick=()=>{usS().topo=!usS().topo;save();applyUS();renderUS()};
+$('#tRadar').onclick=()=>{usS().radar=!usS().radar;save();applyUS();renderUS()};
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);S.us=Object.assign({},DEF.us,S.us);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderFrames();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();renderUS();closeEd();updUndo()}
 boot();
 window.myMap={map,state:()=>S}; // handy from the browser console
 H.snap=content();
