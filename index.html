@@ -109,7 +109,7 @@ li button{padding:3px 8px;font-size:12px}
 #infocard{position:absolute;left:10px;bottom:44px;z-index:5;width:min(360px,calc(100% - 20px));max-height:min(70vh,calc(100% - 120px));overflow:auto;background:var(--bg);box-shadow:0 4px 18px #0005;border-radius:12px;font-size:13px;line-height:1.45;overscroll-behavior:contain}#infocard[hidden]{display:none}
 #infocard .ich{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}#infocard .ich b{flex:1;font:12.5px ui-monospace,Menlo,Consolas,monospace}#infocard .ich button{padding:2px 8px;min-height:28px}
 #infocard details{border-bottom:1px solid var(--line)}#infocard summary{padding:8px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}#infocard summary::-webkit-details-marker{display:none}#infocard summary::after{content:'▸';margin-left:auto;color:var(--mute);transition:transform .15s}#infocard details[open] summary::after{transform:rotate(90deg)}
-#infocard .icb{padding:0 12px 10px}#infocard .big{font-size:26px;font-weight:600;line-height:1.1}#infocard .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}#infocard .kv span:nth-child(odd){color:var(--mute)}#infocard .hrs{display:flex;gap:2px;overflow-x:auto;padding:4px 0}#infocard .hrs div{flex:none;width:44px;text-align:center;font-size:11.5px}#infocard .days div{display:grid;grid-template-columns:48px 26px 1fr auto;gap:6px;align-items:center;padding:2px 0}#infocard .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#4dabf7,#ffa94d)}#infocard a{color:#1d6fd6}#infocard .wl{margin:0;padding-left:16px}#infocard .ift{padding:8px 12px;color:var(--mute);font-size:11.5px}
+#infocard .icb{padding:0 12px 10px}#infocard .big{font-size:26px;font-weight:600;line-height:1.1}#infocard .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}#infocard .kv span:nth-child(odd){color:var(--mute)}#infocard .hrs{display:flex;gap:2px;overflow-x:auto;padding:4px 0}#infocard .hrs div{flex:none;width:44px;text-align:center;font-size:11.5px}#infocard .days div{display:grid;grid-template-columns:48px 26px 1fr auto;gap:6px;align-items:center;padding:2px 0}#infocard .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#4dabf7,#ffa94d)}#infocard a{color:#1d6fd6}#infocard .wl{margin:0;padding-left:16px}#infocard table.mt{border-collapse:collapse;font-size:11.5px;width:100%}#infocard .mt td,#infocard .mt th{padding:2px 5px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}#infocard pre.raw{font:11px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:var(--line);padding:6px 8px;border-radius:6px;max-height:240px;overflow:auto;margin:4px 0}#infocard .seg button{min-height:26px}#infocard .ift{padding:8px 12px;color:var(--mute);font-size:11.5px}
 @media(max-width:700px){#infocard{left:0;right:0;bottom:0;width:auto;max-height:calc(100% - 6px);border-radius:14px 14px 0 0}body.ic #coordbox{display:none}}
 #coordX{border:0;border-left:1px solid var(--line);background:none;padding:2px 8px;min-height:0;color:var(--mute);font-size:13px}#coordX:hover{color:#e03131}
 #modebar{top:60px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
@@ -248,7 +248,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06r (past weather date fix)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06t (more METAR details)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1847,7 +1847,9 @@ $('#coordX').onclick=unlockCoords;
    All free sources with no key: Open-Meteo (weather, history from 1940, elevation, air quality, marine), OpenStreetMap Nominatim
    (address), Wikipedia (nearby articles). Each section loads only when it's open; answers are kept for 10 minutes. */
 const INFO={prev:null,cache:new Map(),seq:0};
-function infoS(){S.info=Object.assign({},DEF.info,S.info);S.info.open=Object.assign({},DEF.info.open,S.info.open);return S.info}
+function infoS(){ // fill in defaults without replacing the object (so settings changed on it are kept)
+ const I=S.info||(S.info={});for(const [k,v] of Object.entries(DEF.info))if(I[k]===undefined)I[k]=typeof v==='object'&&v?{...v}:v;
+ for(const [k,v] of Object.entries(DEF.info.open))if(I.open[k]===undefined)I.open[k]=v;return I}
 function infoUS(){const u=infoS().units;return u?u==='us':/^en-US|^en-LR|^my/i.test(navigator.language||'en-US')}
 async function ijson(u,ttl){
  const c=INFO.cache.get(u);if(c&&Date.now()-c.t<(ttl||6e5))return c.p;
@@ -1876,8 +1878,12 @@ function openInfo(){
  $('#icX').onclick=closeInfo;$('#icR').onclick=()=>{INFO.cache.clear();openInfo()};
  $('#icU').onclick=()=>{I.units=infoUS()?'metric':'us';save();openInfo()};
  $('#icAuto').onchange=e=>{I.auto=e.target.checked;save()};
- card.onchange=e=>{if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
- card.onclick=e=>{if(e.target.id==='icCopyA'&&INFO.addr){navigator.clipboard&&navigator.clipboard.writeText(INFO.addr).catch(()=>{});e.target.textContent='Copied'}};
+ card.onchange=e=>{if(e.target.id==='icStn'){INFO.station=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
+  if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
+ card.onclick=e=>{const ps=e.target.closest&&e.target.closest('[data-psrc]');
+  if(ps){I.pastSrc=ps.dataset.psrc;save();const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
+  if(e.target.id==='icRawCopy'){const t=$('#icRaw');if(t&&navigator.clipboard)navigator.clipboard.writeText(t.textContent).catch(()=>{});e.target.textContent='Copied';return}
+  if(e.target.id==='icCopyA'&&INFO.addr){navigator.clipboard&&navigator.clipboard.writeText(INFO.addr).catch(()=>{});e.target.textContent='Copied'}};
  card.querySelectorAll('details').forEach(d=>{d.ontoggle=()=>{I.open[d.dataset.s]=d.open;save();if(d.open)infoLoad(d.dataset.s,lat,lon,q)};if(d.open)infoLoad(d.dataset.s,lat,lon,q)});
 }
 function closeInfo(){$('#infocard').hidden=true;$('#coordInfo').classList.remove('on');document.body.classList.remove('ic')}
@@ -1899,6 +1905,87 @@ function moon(d){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14),age=((((d.g
  return{name:names[i][0],ic:names[i][1],illum,age,nextFull:next(4),nextNew:next(0)}}
 function hav(a,b){const R=6371.0088,r=x=>x*Math.PI/180,dl=r(b[1]-a[1]),dg=r(b[0]-a[0]),h=Math.sin(dl/2)**2+Math.cos(r(a[1]))*Math.cos(r(b[1]))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function brg(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[0]-a[0]))*Math.cos(r(b[1])),x=Math.cos(r(a[1]))*Math.sin(r(b[1]))-Math.sin(r(a[1]))*Math.cos(r(b[1]))*Math.cos(r(b[0]-a[0]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+/* ---- past weather from airport weather stations: METAR archive at the Iowa Environmental Mesonet (IEM) ----
+   Station lists come from IEM by network (JSONP, kept on this device for 30 days); the day's reports come from IEM's ASOS service. */
+const IEM='https://mesonet.agron.iastate.edu';
+async function iemCached(key,url,days){
+ const h=await XDB.get('iem/'+key);if(h&&Date.now()-h.t<days*864e5)return h.v;
+ const v=await jsonp(url,20000);XDB.put('iem/'+key,{t:Date.now(),v});return v;
+}
+async function iemStations(lat,lon){
+ const nets=await iemCached('networks',IEM+'/geojson/networks.py',30);
+ const bb=g=>{let a=[180,90,-180,-90];const walk=c=>{if(typeof c[0]==='number'){a=[Math.min(a[0],c[0]),Math.min(a[1],c[1]),Math.max(a[2],c[0]),Math.max(a[3],c[1])]}else c.forEach(walk)};walk(g.coordinates);return a};
+ let near=(nets.features||[]).filter(f=>/ASOS$/.test(f.id)&&f.geometry).map(f=>{const b=bb(f.geometry),pad=1.5;
+  const dx=lon<b[0]-pad?b[0]-pad-lon:lon>b[2]+pad?lon-b[2]-pad:0,dy=lat<b[1]-pad?b[1]-pad-lat:lat>b[3]+pad?lat-b[3]-pad:0;return[f.id,dx+dy]}).filter(x=>x[1]===0).map(x=>x[0]);
+ if(!near.length)return[];
+ near=near.slice(0,4);
+ const lists=await Promise.all(near.map(n=>iemCached('net/'+n,IEM+'/geojson/network.py?network='+n,30).catch(()=>null)));
+ const out=[];for(let i=0;i<lists.length;i++)for(const f of (lists[i]&&lists[i].features)||[]){const c=f.geometry&&f.geometry.coordinates;if(!c)continue;
+  out.push({id:f.id,net:near[i],name:f.properties.sname,tz:f.properties.tzname,b:f.properties.archive_begin,e:f.properties.archive_end,elev:f.properties.elevation,ll:c,km:hav(c,[lon,lat])})}
+ return out.sort((a,b)=>a.km-b.km);
+}
+function parseCSV2(t){const L=t.trim().split(/\r?\n/);const h=L.shift().split(',');return L.map(l=>{const v=l.split(',');const o={};h.forEach((k,i)=>o[k]=v[i]);
+ if(v.length>h.length)o.metar=v.slice(h.length-1).join(',');return o})}
+const cover={CLR:'Clear',SKC:'Clear',FEW:'Few clouds',SCT:'Scattered clouds',BKN:'Broken clouds',OVC:'Overcast',VV:'Sky obscured',NSC:'No significant clouds',CAVOK:'Clear'};
+async function metarDay(lat,lon,day){
+ let st;try{st=await iemStations(lat,lon)}catch(e){return'<p class="muted">Couldn’t reach the IEM station list right now. Try ↻.</p>'}
+ const ok=s=>(!s.b||s.b<=day)&&(!s.e||s.e>=day);
+ const cand=st.filter(ok).slice(0,8);
+ if(!cand.length)return`<p class="muted">No airport weather station with records for ${day} within reach of this spot.</p>`;
+ const s=cand.find(x=>x.id===INFO.station)||cand[0];
+ const pick=`<label class="muted" style="display:block;margin-top:6px">Station <select id="icStn" style="width:auto;max-width:100%">${cand.map(x=>`<option value="${esc(x.id)}" ${x.id===s.id?'selected':''}>${esc(x.id)} · ${esc(x.name||'')} · ${idist(x.km)} · ${(x.b||'?').slice(0,4)}–${x.e?x.e.slice(0,4):'now'}</option>`).join('')}</select></label>`;
+ const d0=Date.parse(day+'T00:00:00Z'),iso=t=>new Date(t).toISOString().slice(0,16)+'Z',tz=s.tz||'UTC';
+ const url=`${IEM}/cgi-bin/request/asos.py?station=${encodeURIComponent(s.id)}&data=tmpf,dwpf,relh,drct,sknt,gust,p01i,vsby,skyc1,skyl1,skyc2,skyl2,skyc3,skyl3,skyc4,skyl4,wxcodes,feel,snowdepth,mslp,alti,ice_accretion_1hr,peak_wind_gust,peak_wind_drct,peak_wind_time,metar&tz=${encodeURIComponent(tz)}&format=onlycomma&missing=empty&trace=T&report_type=3,4&sts=${iso(d0-12*36e5)}&ets=${iso(d0+36*36e5)}`;
+ let rows;try{const r=await fetch(url);if(r.status===429)throw new Error('busy — wait a second and try ↻');if(!r.ok)throw new Error('HTTP '+r.status);rows=parseCSV2(await r.text())}
+ catch(e){return pick+`<p class="muted">Couldn’t load the reports (${esc(e.message)}). <a href="${url.replace('format=onlycomma','format=comma')}" target="_blank" rel="noopener">Open them on the IEM site</a>.</p>`}
+ rows=rows.filter(r=>r.valid&&r.valid.startsWith(day));
+ if(!rows.length)return pick+`<p class="muted">${esc(s.id)} has no reports saved for ${day}. Try another station.</p>`;
+ const us=infoUS(),u=U(),num=v=>v===''||v==null||v==='T'?null:+v,T=f=>f==null?null:us?f:(f-32)*5/9,W=k=>k==null?null:us?k*1.15078:k*1.852;
+ const temps=rows.map(r=>num(r.tmpf)).filter(v=>v!=null),hi=temps.length?Math.max(...temps):null,lo=temps.length?Math.min(...temps):null;
+ // rain: the last hourly (routine) report each hour carries that hour's total
+ const byHr={};for(const r of rows){const p=r.p01i;if(p==null||p==='')continue;const h=r.valid.slice(0,13);const v=p==='T'?0.0001:+p;if(!(h in byHr)||r.valid>=byHr[h][0])byHr[h]=[r.valid,v]}
+ const rain=Object.values(byHr).reduce((a,[,v])=>a+v,0),traceOnly=rain>0&&rain<0.001;
+ const gust=Math.max(0,...rows.map(r=>num(r.gust)).filter(v=>v!=null)),wmax=Math.max(0,...rows.map(r=>num(r.sknt)).filter(v=>v!=null));
+ const wxc={};for(const r of rows)for(const c of (r.wxcodes||'').split(' ').filter(Boolean))wxc[c]=(wxc[c]||0)+1;
+ const wxs=Object.entries(wxc).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([c,n])=>`${c} (${n}×)`).join(', ');
+ const vals=k=>rows.map(r=>num(r[k])).filter(v=>v!=null),mx=a=>a.length?Math.max(...a):null,mn=a=>a.length?Math.min(...a):null;
+ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,feel=vals('feel'),rh=vals('relh'),dew=vals('dwpf'),vis=vals('vsby'),slp=vals('mslp'),alt=vals('alti'),snow=vals('snowdepth'),ice=vals('ice_accretion_1hr'),pk=vals('peak_wind_gust');
+ // read the remarks: lightning, thunder start/end, hail, 6- and 24-hour max/min groups, snow depth
+ const M=rows.map(r=>[r.valid,(r.metar||'')]),rmk=m=>{const i=m.indexOf(' RMK ');return i<0?'':m.slice(i+5)};
+ const when=v=>hm(v.replace(' ','T'));
+ const ltg=M.filter(([,m])=>/\bLTG/.test(rmk(m))),ts=M.filter(([v,m])=>/(^|\s)[-+]?(VC)?TS/.test(m.split(' RMK ')[0].split(' ').slice(2).join(' '))),hail=M.filter(([,m])=>/(^|\s)[-+]?(TS|SH)?(GR|GS)\b/.test(m.split(' RMK ')[0]));
+ const ltgTypes=[...new Set(ltg.flatMap(([,m])=>(rmk(m).match(/LTG(?:IC|CG|CC|CA)*/g)||[]).map(x=>x.replace('LTG','')).flatMap(x=>x.match(/IC|CG|CC|CA/g)||[])))],LT={IC:'in-cloud',CG:'cloud-to-ground',CC:'cloud-to-cloud',CA:'cloud-to-air'};
+ const tsBE=M.flatMap(([,m])=>(rmk(m).match(/TS[BE]\d{2,4}(?:[BE]\d{2,4})*/g)||[])).join(' ');
+ const t24=M.map(([,m])=>rmk(m).match(/(?:^|\s)4([01])(\d{3})([01])(\d{3})(?=\s|$)/)).filter(Boolean).map(g=>[(g[1]==='1'?-1:1)*g[2]/10,(g[3]==='1'?-1:1)*g[4]/10]);
+ const c2f=c=>c*9/5+32,tc=c=>us?c2f(c):c;
+ const hz=(k)=>M.filter(([,m])=>k.test(m.split(' RMK ')[0])).length;
+ const extra=[
+  feel.length?['Feels like',`${nf(T(mn(feel)))}° to ${nf(T(mx(feel)))}${u.t}`]:null,
+  rh.length?['Humidity',`${nf(mn(rh))}–${nf(mx(rh))}% (avg ${nf(avg(rh))}%)`]:null,
+  dew.length?['Dew point',`${nf(T(mn(dew)))}° to ${nf(T(mx(dew)))}${u.t}`]:null,
+  ['Lightning',ltg.length?`Yes — ${ltg.length} report${ltg.length>1?'s':''}${ltgTypes.length?' ('+ltgTypes.map(x=>LT[x]).join(', ')+')':''}, ${when(ltg[0][0])}${ltg.length>1?'–'+when(ltg[ltg.length-1][0]):''}`:'None reported'],
+  ['Thunderstorm',ts.length?`${ts.length} report${ts.length>1?'s':''}, ${when(ts[0][0])}${ts.length>1?'–'+when(ts[ts.length-1][0]):''}${tsBE?` · ${esc(tsBE)}`:''}`:'None reported'],
+  hail.length?['Hail',`${hail.length} report${hail.length>1?'s':''}`]:null,
+  hz(/(^|\s)[-+]?FZ(RA|DZ)/)?['Freezing rain/drizzle',hz(/(^|\s)[-+]?FZ(RA|DZ)/)+' reports']:null,
+  hz(/(^|\s)(FG|FZFG)\b/)?['Fog',hz(/(^|\s)(FG|FZFG)\b/)+' reports']:null,
+  vis.length?['Lowest visibility',us?nf(mn(vis),2)+' mi':nf(mn(vis)*1.609,1)+' km']:null,
+  slp.length?['Pressure (sea level)',`${nf(mn(slp),1)}–${nf(mx(slp),1)} hPa`]:alt.length?['Altimeter',`${nf(mn(alt),2)}–${nf(mx(alt),2)} inHg`]:null,
+  pk.length?['Peak wind (remarks)',`${nf(W(mx(pk)))} ${u.w}`]:null,
+  snow.length?['Snow depth',us?nf(mx(snow),0)+' in':nf(mx(snow)*2.54,0)+' cm']:null,
+  ice.length&&mx(ice)>0?['Ice accretion (max 1 h)',us?nf(mx(ice),2)+' in':nf(mx(ice)*25.4,1)+' mm']:null,
+  t24.length?['24-hour max/min (remarks)',`${nf(tc(t24[t24.length-1][0]))}° / ${nf(tc(t24[t24.length-1][1]))}${u.t}`]:null,
+ ].filter(Boolean);
+ const sky=r=>{const c=[r.skyc1,r.skyc2,r.skyc3,r.skyc4].filter(Boolean),l=[r.skyl1,r.skyl2,r.skyl3,r.skyl4];if(!c.length)return'';const k=c[c.length-1];return(cover[k]||k)+(l[c.length-1]?` ${Math.round(us?+l[c.length-1]:+l[c.length-1]*0.3048).toLocaleString()} ${us?'ft':'m'}`:'')};
+ const flag=r=>{const m=r.metar||'',f=[];if(/\bLTG/.test(rmk(m)))f.push('⚡');if(/(^|\s)[-+]?(VC)?TS/.test(m.split(' RMK ')[0].split(' ').slice(2).join(' ')))f.push('⛈️');return f.join('')};
+ const table=rows.map(r=>`<tr><td>${hm(r.valid.replace(' ','T'))}</td><td>${nf(T(num(r.tmpf)))}°</td><td>${num(r.feel)==null?'':nf(T(num(r.feel)))+'°'}</td><td>${nf(T(num(r.dwpf)))}°</td><td>${num(r.relh)==null?'':nf(num(r.relh))+'%'}</td><td>${num(r.sknt)==null?'':nf(W(num(r.sknt)))+(r.drct?' '+compass(+r.drct):'')}${num(r.gust)?' G'+nf(W(num(r.gust))):''}</td><td>${num(r.vsby)==null?'':us?nf(num(r.vsby),1):nf(num(r.vsby)*1.609,1)}</td><td>${num(r.mslp)==null?'':nf(num(r.mslp),1)}</td><td>${flag(r)} ${esc(r.wxcodes||'')}</td><td>${esc(sky(r))}</td></tr>`).join('');
+ const raw=rows.map(r=>r.metar||'').filter(Boolean).join('\n');
+ return pick+`<div class="kv" style="margin-top:8px"><span>High / low</span><span><b>${nf(T(hi))}°</b> / ${nf(T(lo))}${u.t}</span>
+ <span>Precipitation</span><span>${traceOnly?'Trace':us?nf(rain,2)+' in':nf(rain*25.4,1)+' mm'}</span><span>Max wind</span><span>${nf(W(wmax))} ${u.w}${gust?`, gusts ${nf(W(gust))}`:''}</span>
+ ${wxs?`<span>Weather</span><span>${esc(wxs)}</span>`:''}${extra.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}<span>Reports</span><span>${rows.length} (times in ${esc(tz)})</span><span>Station</span><span>${esc(s.name||s.id)} · ${idist(s.km)} away${s.elev!=null?` · ${us?Math.round(s.elev*3.28084)+' ft':Math.round(s.elev)+' m'}`:''}</span></div>
+ <details style="border:0;margin-top:6px"><summary style="padding:4px 0;font-weight:500">Every report</summary><div style="overflow-x:auto"><table class="mt"><tr><th>Time</th><th>Temp</th><th>Feels</th><th>Dew</th><th>RH</th><th>Wind (${u.w})</th><th>Vis (${us?'mi':'km'})</th><th>hPa</th><th>Wx</th><th>Sky</th></tr>${table}</table></div></details>
+ <details style="border:0"><summary style="padding:4px 0;font-weight:500">Raw METAR reports</summary><pre id="icRaw" class="raw">${esc(raw)}</pre><button id="icRawCopy">Copy all</button></details>
+ <div class="muted" style="margin-top:4px">Airport observations from the Iowa Environmental Mesonet METAR archive.</div>`;
+}
 const INFO_SECT={
  async place(lat,lon){
   const j=await ijson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=${encodeURIComponent(navigator.language||'en')}`,36e5);
@@ -1923,10 +2010,13 @@ const INFO_SECT={
   <div class="muted" style="margin-top:4px">Updated ${hm(c.time)} local time.</div>`;
  },
  async past(lat,lon){
-  const t=timeOn()?curT():null,y=new Date(Date.now()-864e5*2),def=t&&t.y>=1940?`${t.y}-${pad2(t.mo||7)}-${pad2(t.d||1)}`:`${y.getFullYear()-1}-${pad2(y.getMonth()+1)}-${pad2(y.getDate())}`;
+  const src0=infoS().pastSrc||'model',t=timeOn()?curT():null,y=new Date(Date.now()-864e5*2),def=t&&t.y>=(src0==='metar'?1900:1940)?`${t.y}-${pad2(t.mo||7)}-${pad2(t.d||1)}`:`${y.getFullYear()-1}-${pad2(y.getMonth()+1)}-${pad2(y.getDate())}`;
   const day=INFO.pastDay||def;
-  const head=`<label class="muted">Date <input type="date" id="icPD" min="1940-01-01" max="${new Date().toISOString().slice(0,10)}" value="${day}" style="width:auto"></label>${t&&!INFO.pastDay?' <span class="muted">(your map date)</span>':''}`;
-  if(day<'1940-01-01')return head+'<p class="muted">Weather records here start in 1940.</p>';
+  const src=infoS().pastSrc||'model';
+  const head=`<div class="seg" style="margin-bottom:6px"><button data-psrc="model" aria-pressed="${src==='model'}">Model (Open-Meteo)</button><button data-psrc="metar" aria-pressed="${src==='metar'}">Station (METAR)</button></div>
+  <label class="muted">Date <input type="date" id="icPD" min="${src==='metar'?'1900-01-01':'1940-01-01'}" max="${new Date().toISOString().slice(0,10)}" value="${day}" style="width:auto"></label>${t&&!INFO.pastDay?' <span class="muted">(your map date)</span>':''}`;
+  if(src==='metar')return head+await metarDay(lat,lon,day);
+  if(day<'1940-01-01')return head+'<p class="muted">Model weather starts in 1940 — switch to Station (METAR): some airports have reports from the 1920s and 30s.</p>';
   const recent=(Date.now()-Date.parse(day))/864e5<6,u=U();
   const base=recent?`https://api.open-meteo.com/v1/forecast?past_days=7&forecast_days=1`:`https://archive-api.open-meteo.com/v1/archive?start_date=${day}&end_date=${day}`;
   const j=await ijson(`${base}&latitude=${lat}&longitude=${lon}&timezone=auto${wxQ()}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset&hourly=temperature_2m,weather_code`,864e5);
