@@ -257,7 +257,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07c (street view + house numbers)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07d (US house numbers)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -646,7 +646,7 @@ function satKeeps(L){ // which non-label layers stay drawn over the imagery
  if(L.type==='line'&&sl==='waterway')return S.sat.rivers;
  return false;
 }
-function applyVisibility(){setTimeout(()=>{if(typeof xtLoad==='function')xtLoad()},50);
+function applyVisibility(){setTimeout(()=>{if(typeof xtLoad==='function'){xtLoad();nadLoad()}},50);
  for(const L of Object.values(ORIG)){const sl=L['source-layer'];
   if(!sl&&!(isSat()&&L.type!=='background'))continue;
   if(L.id.startsWith('my-'))continue;
@@ -1016,8 +1016,9 @@ map.on('style.load',()=>{
  try{prefetchGlyphs()}catch(e){}
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
+ if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -1376,6 +1377,9 @@ async function goAddress(r){
   const h=String(f.properties.housenumber||'').toLowerCase().replace(/\s/g,'');if(h!==num&&!h.split(/[;,]/).includes(num))continue;
   const g=f.geometry,c=g.type==='Point'?g.coordinates:g.type==='MultiPoint'?g.coordinates[0]:null;if(!c)continue;
   const d=hav(r.ll,c);if(d<bd){bd=d;best=c}
+ }
+ if(inUS({lng:r.ll[0],lat:r.ll[1]})){ // US: the national address points, when they're closer (or OSM has none)
+  try{await nadLoad();for(const f of XN.feats.values()){if(String(f.properties.n).toLowerCase()!==num)continue;const d=hav(r.ll,f.geometry.coordinates);if(d<bd){bd=d;best=f.geometry.coordinates}}}catch(e){}
  }
  if(best&&bd<0.25){ll=best;map.jumpTo({center:ll});lockCoords(ll,true)}
  flashAt(ll);
@@ -3153,6 +3157,36 @@ function usBefore(){return(map.getStyle().layers.find(l=>l.type==='symbol'&&!l.i
    1. peaks, passes, ridges and park names straight from the map's own data (most styles here don't draw them)
    2. symbols for kinds of points the map already has but draws without one (viewpoints, ruins, border crossings…)
    3. a live layer from OpenStreetMap for the rest (hills, caves, forts, military bases, mines, exits…), loaded as you zoom in */
+/* ---------- US house numbers from the National Address Database (USDOT, public ArcGIS service) ----------
+   Loaded only from zoom 17 over the US, in ~600 m squares, each once (kept on this device for 30 days). */
+const NAD_URL='https://services.arcgis.com/xOi1kZaI0eWDREZv/ArcGIS/rest/services/Address_Points_from_National_Address_Database_view/FeatureServer/0/query';
+const XN={tiles:new Map(),busy:0,fc:{type:'FeatureCollection',features:[]},feats:new Map()};
+const US_BOXES=[[-125,24.4,-66.8,49.5],[-170,51,-129,71.5],[-160.5,18.8,-154.6,22.4],[-67.4,17.8,-65.2,18.6]];
+const inUS=c=>US_BOXES.some(b=>c.lng>=b[0]&&c.lng<=b[2]&&c.lat>=b[1]&&c.lat<=b[3]);
+function nadNum(p){const v=p.AddNo_Full??p.ADDNO_FULL??((p.AddNum_Pre||'')+(p.Add_Number??p.ADD_NUMBER??'')+(p.AddNum_Suf||''));return v==null?'':String(v).trim()}
+async function nadTile(x,y){
+ const k='nad/16/'+x+'/'+y;if(XN.tiles.has(k))return XN.tiles.get(k);
+ const p=(async()=>{
+  const h=await XDB.get(k);if(h&&Date.now()-h.t<30*864e5)return h.f;
+  const n=1<<16,w=x/n*360-180,e=(x+1)/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI,N=lat(y),Sx=lat(y+1);
+  const u=`${NAD_URL}?where=1%3D1&geometry=${w.toFixed(6)},${Sx.toFixed(6)},${e.toFixed(6)},${N.toFixed(6)}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=true&outSR=4326&resultRecordCount=2000&f=geojson`;
+  const j=await fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const f=(j.features||[]).map((g,i)=>{const num=nadNum(g.properties||{});const c=g.geometry&&g.geometry.coordinates;return num&&c?{type:'Feature',id:g.id??(x*1e7+y*10+i),properties:{n:num,st:(g.properties.StNam_Full||g.properties.St_Name||'')},geometry:{type:'Point',coordinates:[+c[0].toFixed(6),+c[1].toFixed(6)]}}:null}).filter(Boolean);
+  XDB.put(k,{t:Date.now(),f});return f;
+ })();
+ XN.tiles.set(k,p);p.catch(()=>XN.tiles.delete(k));return p;
+}
+async function nadLoad(){
+ if(!map.getSource('xt-nad')||map.getZoom()<16.5||S.hidden.housenumber||(timeOn()&&tS().hideNow))return;
+ const c=map.getCenter();if(!inUS(c))return;
+ const b=map.getBounds(),[x0,y0]=tile2(16,b.getWest(),b.getNorth()),[x1,y1]=tile2(16,b.getEast(),b.getSouth()),jobs=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push(nadTile(x,y));if(jobs.length>12)return;
+ const r=await Promise.allSettled(jobs);let added=0;
+ for(const x of r)if(x.status==='fulfilled')for(const f of x.value)if(!XN.feats.has(f.id)){XN.feats.set(f.id,f);added++}
+ while(XN.feats.size>40000)XN.feats.delete(XN.feats.keys().next().value);
+ if(added){XN.fc={type:'FeatureCollection',features:[...XN.feats.values()]};const s2=map.getSource('xt-nad');if(s2)s2.setData(XN.fc)}
+}
+let nadT=0;map.on('moveend',()=>{clearTimeout(nadT);nadT=setTimeout(nadLoad,350)});
 const XT={tiles:new Map(),feats:new Map(),busy:0,fail:0,fc:{type:'FeatureCollection',features:[]}};
 function mapTextCols(){
  const st=map.getStyle(),bg=(st.layers.find(l=>l.type==='background')||{}).paint||{},lum=colLum(bg['background-color']),lt=lum==null||lum>0.45;
@@ -3204,6 +3238,11 @@ function addMoreLabels(){
  // house numbers on buildings, close in (these styles don't draw them)
  if(!has('housenumber'))map.addLayer({id:'xt-housenum',type:'symbol',source:src,'source-layer':'housenumber',minzoom:17,
   layout:{'text-field':['to-string',['get','housenumber']],'text-font':ft(''),'text-size':['interpolate',['linear'],['zoom'],17,10,19,12],'text-padding':2,'text-max-width':6},
+  paint:{'text-color':C.lt?'#8c7b6b':'#a9a39b','text-halo-color':C.halo,'text-halo-width':1.2}},before);
+ // US: official address points (USDOT National Address Database) — OpenStreetMap has no house numbers in much of the US
+ map.addSource('xt-nad',{type:'geojson',data:XN.fc});
+ map.addLayer({id:'xt-nad',type:'symbol',source:'xt-nad',minzoom:17,
+  layout:{'text-field':['get','n'],'text-font':ft(''),'text-size':['interpolate',['linear'],['zoom'],17,10,19,12],'text-padding':2},
   paint:{'text-color':C.lt?'#8c7b6b':'#a9a39b','text-halo-color':C.halo,'text-halo-width':1.2}},before);
  // live OpenStreetMap layer
  map.addSource('xt-osm',{type:'geojson',data:XT.fc});
