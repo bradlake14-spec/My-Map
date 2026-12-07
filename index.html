@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06n (smoother panning)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06o (labels show sooner)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -326,7 +326,7 @@ const save=()=>{hist();if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.strin
 let ORIG={},mode=null,drag=null,justDragged=false;
 const ed=$('#ed');
 
-const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},pixelRatio:Math.min(2,window.devicePixelRatio||1),fadeDuration:120,style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
+const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},pixelRatio:Math.min(2,window.devicePixelRatio||1),fadeDuration:0,style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
 map.addControl(new maplibregl.NavigationControl(),'top-right');
 map.addControl(new maplibregl.ScaleControl(),'bottom-right');
 let viewT=0;map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};
@@ -495,6 +495,25 @@ function wrapZ(e,fn){ // like wrap, but hands each output its stop zoom
  return fn(e,null);
 }
 const tm=(TK,pairs,fb)=>pairs.length?['match',TK,...pairs,fb]:fb;
+/* speed: the size, font and colour of a label repeat its rank and tier formula dozens of times (once per tier, per zoom
+   step). Work each out once per label instead ("let"), so new map areas lay out their labels much faster. */
+function letify(v,RANK,TK){
+ const rJ=JSON.stringify(RANK),tJ=TK?JSON.stringify(TK):null,vJ=JSON.stringify(v);
+ const nR=vJ.split(rJ).length-1;if(nR<2&&!(tJ&&vJ.split(tJ).length-1>=2))return v;
+ const rep=(x,useT)=>{if(!Array.isArray(x)||x[0]==='literal')return x;const j=JSON.stringify(x);
+  if(useT&&tJ&&j===tJ)return['var','tk_'];if(j===rJ)return['var','rk_'];return x.map(y=>rep(y,useT))};
+ let body=rep(v,true);
+ if(tJ&&JSON.stringify(body).includes('"tk_"'))body=['let','tk_',rep(TK,false),body];
+ return JSON.stringify(body).includes('"rk_"')?['let','rk_',RANK,body]:body;
+}
+function compactLayer(id,RANK,TK){
+ if(!map.getLayer(id))return;
+ for(const [kind,prop] of [['l','text-size'],['l','text-font'],['l','text-transform'],['l','text-letter-spacing'],['p','text-color']]){
+  const get=kind==='l'?map.getLayoutProperty.bind(map):map.getPaintProperty.bind(map),put=kind==='l'?map.setLayoutProperty.bind(map):map.setPaintProperty.bind(map);
+  const v=get(id,prop);if(!Array.isArray(v))continue;const c=letify(v,RANK,TK);if(c===v)continue;
+  try{put(id,prop,c)}catch(e){try{put(id,prop,v)}catch(e2){}}
+ }
+}
 function applyLabels(){
  const ord={id:0,layer:1,all:2},rules=[...S.rules].sort((a,b)=>ord[a.scope]-ord[b.scope]);
  for(const L of Object.values(ORIG)){
@@ -571,6 +590,7 @@ function applyLabels(){
   }
   const hr=rs.filter(r=>r.hidden);
   if(lay['icon-image']!=null)set(()=>map.setPaintProperty(L.id,'icon-opacity',hr.length?wrap(norm(pt['icon-opacity']??1,'n'),v=>caseOf(hr,()=>0,v)):pt['icon-opacity']));
+  compactLayer(L.id,RANK,TK);
  }
  try{applyPinRanks()}catch(e){console.warn(e)}
 }
@@ -954,6 +974,7 @@ function applyAll(){applyLabels();applyColors();applyRoads();applyVisibility();u
 map.on('style.load',()=>{
  styled=true;$('#nomap').hidden=true;
  try{addMoreLabels()}catch(e){console.warn('more labels',e)}
+ try{prefetchGlyphs()}catch(e){}
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
@@ -2770,6 +2791,15 @@ function mapTextCols(){
  const poi=st.layers.find(l=>l['source-layer']==='poi'&&l.type==='symbol');
  return{lt,txt:(poi&&typeof poi.paint['text-color']==='string')?poi.paint['text-color']:lt?'#666666':'#b8b8b8',halo:lt?'#ffffff':'#1b1b1b',peak:lt?'#7b5d3f':'#d2b48c',park:lt?'#2f6b2a':'#8fc77f'};
 }
+// fetch the common letters of the map's fonts up front, so labels don't wait for them the first time they appear
+const GLYPHS_DONE=new Set();
+function prefetchGlyphs(){
+ const g=map.getStyle().glyphs;if(!g||!/\{fontstack\}/.test(g))return;
+ for(const f of ['Noto Sans Regular','Noto Sans Bold','Noto Sans Italic'])for(const r of ['0-255','256-511','8192-8447']){
+  const u=g.replace('{fontstack}',encodeURIComponent(f)).replace('{range}',r);if(GLYPHS_DONE.has(u))continue;GLYPHS_DONE.add(u);
+  fetch(u,{mode:'cors',credentials:'omit'}).catch(()=>{});
+ }
+}
 function addMoreLabels(){
  const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
  const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
@@ -2850,10 +2880,11 @@ const XDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{const r
  async get(k){try{const db=await this.open();return await new Promise(ok=>{const q=db.transaction('t').objectStore('t').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}},
  async put(k,v){try{const db=await this.open();await new Promise(ok=>{const t=db.transaction('t','readwrite');t.objectStore('t').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}}};
 const tile2=(z,lng,lat)=>{const n=1<<z,r=lat*Math.PI/180;return[Math.floor((lng+180)/360*n),Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]};
-function xtNeeded(set){
- const S2=XT_SETS[set];
+function xtNeeded(set,pad){
+ const S2=XT_SETS[set];pad=pad||0;
  if(!map.getSource('xt-osm')||S.hidden.osm_extra||(timeOn()&&tS().hideNow)||map.getZoom()<S2.minView)return[];
- const b=map.getBounds(),n=1<<S2.z,[x0,y0]=tile2(S2.z,b.getWest(),b.getNorth()),[x1,y1]=tile2(S2.z,b.getEast(),b.getSouth()),c=map.getCenter(),[cx,cy]=tile2(S2.z,c.lng,c.lat),out=[];
+ const b0=map.getBounds(),dw=(b0.getEast()-b0.getWest())*pad,dh=(b0.getNorth()-b0.getSouth())*pad,b={getWest:()=>b0.getWest()-dw,getEast:()=>b0.getEast()+dw,getNorth:()=>Math.min(85,b0.getNorth()+dh),getSouth:()=>Math.max(-85,b0.getSouth()-dh)};
+ const n=1<<S2.z,[x0,y0]=tile2(S2.z,b.getWest(),b.getNorth()),[x1,y1]=tile2(S2.z,b.getEast(),b.getSouth()),c=map.getCenter(),[cx,cy]=tile2(S2.z,c.lng,c.lat),out=[];
  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=set+'/'+S2.z+'/'+(((x%n)+n)%n)+'/'+y;if(!XT.tiles.has(k))out.push([((x%n)+n)%n,y,k,Math.hypot(x-cx,y-cy)])}
  return out.sort((a,b)=>a[3]-b[3]).slice(0,6); // nearest squares first
 }
@@ -2888,8 +2919,8 @@ function xtPublish(now){
 }
 function xtAdd(feats){for(const f of feats){XT.feats.delete(f.id);XT.feats.set(f.id,f)}}
 function xtChip(){const el=$('#xtchip');if(el)el.hidden=!XT.busy}
-async function xtLoadSet(set){
- const need=xtNeeded(set);if(!need.length)return false;
+async function xtLoadSet(set,pad){
+ const need=xtNeeded(set,pad);if(!need.length)return false;
  for(const [,,k] of need)XT.tiles.set(k,'busy');
  // saved on this device?
  const hits=await Promise.all(need.map(([,,k])=>XDB.get(k))),fresh=[],got=[];
@@ -2912,7 +2943,8 @@ async function xtLoadSet(set){
 let xtRun=false;
 async function xtLoad(){
  if(xtRun)return;xtRun=true;
- try{for(const set of ['main','detail']){try{await xtLoadSet(set)}catch(e){break}}}
+ // what's on screen first, then the area around it so panning finds places already loaded
+ try{for(const [set,pad] of [['main',0],['detail',0],['main',0.6],['detail',0.4]]){try{if(await xtLoadSet(set,pad)&&pad)break}catch(e){break}}}
  finally{xtRun=false}
  // keep going while squares are missing; after 3 failures in a row wait for the next pan instead of retrying forever
  if(XT.fail<3&&(xtNeeded('main').length||xtNeeded('detail').length))setTimeout(xtLoad,XT.fail?3000*XT.fail:200);
