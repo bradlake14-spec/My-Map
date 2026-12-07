@@ -105,6 +105,12 @@ li button{padding:3px 8px;font-size:12px}
 #tools button:disabled{opacity:.45;cursor:default}
 #coordbox{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;box-shadow:0 1px 4px #0003;background:var(--bg)}
 #coords{font:12px ui-monospace,Menlo,Consolas,monospace;background:none;border:0;padding:4px 8px;min-height:0}
+#coordInfo{border:0;border-left:1px solid var(--line);background:none;padding:2px 9px;min-height:0;color:#1d6fd6;font-size:15px;font-weight:600}#coordInfo.on{background:#1d6fd6;color:#fff}
+#infocard{position:absolute;left:10px;bottom:44px;z-index:5;width:min(360px,calc(100% - 20px));max-height:min(70vh,calc(100% - 120px));overflow:auto;background:var(--bg);box-shadow:0 4px 18px #0005;border-radius:12px;font-size:13px;line-height:1.45;overscroll-behavior:contain}#infocard[hidden]{display:none}
+#infocard .ich{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}#infocard .ich b{flex:1;font:12.5px ui-monospace,Menlo,Consolas,monospace}#infocard .ich button{padding:2px 8px;min-height:28px}
+#infocard details{border-bottom:1px solid var(--line)}#infocard summary{padding:8px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}#infocard summary::-webkit-details-marker{display:none}#infocard summary::after{content:'▸';margin-left:auto;color:var(--mute);transition:transform .15s}#infocard details[open] summary::after{transform:rotate(90deg)}
+#infocard .icb{padding:0 12px 10px}#infocard .big{font-size:26px;font-weight:600;line-height:1.1}#infocard .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}#infocard .kv span:nth-child(odd){color:var(--mute)}#infocard .hrs{display:flex;gap:2px;overflow-x:auto;padding:4px 0}#infocard .hrs div{flex:none;width:44px;text-align:center;font-size:11.5px}#infocard .days div{display:grid;grid-template-columns:48px 26px 1fr auto;gap:6px;align-items:center;padding:2px 0}#infocard .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#4dabf7,#ffa94d)}#infocard a{color:#1d6fd6}#infocard .wl{margin:0;padding-left:16px}#infocard .ift{padding:8px 12px;color:var(--mute);font-size:11.5px}
+@media(max-width:700px){#infocard{left:0;right:0;bottom:0;width:auto;max-height:calc(100% - 6px);border-radius:14px 14px 0 0}body.ic #coordbox{display:none}}
 #coordX{border:0;border-left:1px solid var(--line);background:none;padding:2px 8px;min-height:0;color:var(--mute);font-size:13px}#coordX:hover{color:#e03131}
 #modebar{top:60px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
 #modebar span{display:flex;gap:6px;flex-wrap:wrap}
@@ -242,12 +248,12 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06p (lighter on phones)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06q (info card for any spot)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
   <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
-  <div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
+  <div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
   <div id="xtchip" hidden>Loading more places…</div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
@@ -295,7 +301,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={info:{auto:false,units:null,open:{place:true,wx:true,past:false,elev:true,sun:true,air:false,sea:false,wiki:false,dist:false}},us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -1823,17 +1829,159 @@ function showCoords(ll,tap){ // live coordinates under the pointer (unless a spo
 }
 // locked spot: right-click (or tap on a phone) drops the red dot and holds its coordinates until you press ✕
 function lockCoords(ll){
+ if(coordLock)INFO.prev=coordLock;
  coordLock=ll;coordLL=[ll[1],ll[0]];
  if(coordMk)coordMk.setLngLat(ll);else{const el=document.createElement('div');el.className='cmk';el.title='Locked coordinates';coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
  $('#coords').textContent=`📍 ${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;$('#coords').title='Copy these coordinates';
- $('#coordX').hidden=false;$('#coordbox').hidden=false;document.body.classList.add('clk');
+ $('#coordX').hidden=false;$('#coordInfo').hidden=false;$('#coordbox').hidden=false;document.body.classList.add('clk');
+ if(!$('#infocard').hidden||infoS().auto)openInfo();
 }
 function unlockCoords(){
+ if(coordLock)INFO.prev=coordLock;closeInfo();$('#coordInfo').hidden=true;
  coordLock=null;if(coordMk){coordMk.remove();coordMk=null}
  $('#coordX').hidden=true;$('#coords').title='Copy coordinates';document.body.classList.remove('clk');
  if(TOUCH)$('#coordbox').hidden=true;else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}
 }
 $('#coordX').onclick=unlockCoords;
+/* ---------- info card for the locked spot: weather, past weather, elevation, place, time & sun, air, ocean, Wikipedia, distance ----------
+   All free sources with no key: Open-Meteo (weather, history from 1940, elevation, air quality, marine), OpenStreetMap Nominatim
+   (address), Wikipedia (nearby articles). Each section loads only when it's open; answers are kept for 10 minutes. */
+const INFO={prev:null,cache:new Map(),seq:0};
+function infoS(){S.info=Object.assign({},DEF.info,S.info);S.info.open=Object.assign({},DEF.info.open,S.info.open);return S.info}
+function infoUS(){const u=infoS().units;return u?u==='us':/^en-US|^en-LR|^my/i.test(navigator.language||'en-US')}
+async function ijson(u,ttl){
+ const c=INFO.cache.get(u);if(c&&Date.now()-c.t<(ttl||6e5))return c.p;
+ const p=fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});INFO.cache.set(u,{t:Date.now(),p});
+ p.catch(()=>INFO.cache.delete(u));return p;
+}
+const WMO={0:['Clear','☀️','🌙'],1:['Mainly clear','🌤️','🌙'],2:['Partly cloudy','⛅','☁️'],3:['Overcast','☁️','☁️'],45:['Fog','🌫️'],48:['Freezing fog','🌫️'],
+ 51:['Light drizzle','🌦️'],53:['Drizzle','🌦️'],55:['Heavy drizzle','🌧️'],56:['Freezing drizzle','🌧️'],57:['Heavy freezing drizzle','🌧️'],61:['Light rain','🌦️'],63:['Rain','🌧️'],65:['Heavy rain','🌧️'],
+ 66:['Freezing rain','🌧️'],67:['Heavy freezing rain','🌧️'],71:['Light snow','🌨️'],73:['Snow','🌨️'],75:['Heavy snow','❄️'],77:['Snow grains','🌨️'],80:['Rain showers','🌦️'],81:['Rain showers','🌧️'],
+ 82:['Violent rain showers','⛈️'],85:['Snow showers','🌨️'],86:['Heavy snow showers','❄️'],95:['Thunderstorm','⛈️'],96:['Thunderstorm, hail','⛈️'],99:['Thunderstorm, heavy hail','⛈️']};
+const wx=(c,day)=>{const w=WMO[c]||['—','·'];return{t:w[0],i:day===0&&w[2]?w[2]:w[1]}};
+const compass=d=>d==null?'':['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((d%360)+360)%360/22.5)%16];
+const nf=(v,d=0)=>v==null||isNaN(v)?'—':(+v).toFixed(d);
+function wxQ(){const us=infoUS();return us?'&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch':''}
+const U=()=>infoUS()?{t:'°F',w:'mph',p:'in',h:'ft'}:{t:'°C',w:'km/h',p:'mm',h:'m'};
+function forecastURL(lat,lon){return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=7${wxQ()}`+
+ '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day,pressure_msl,visibility'+
+ '&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max'}
+const SECT=[['place','📍 Place'],['wx','🌤️ Weather now'],['past','🕰️ Past weather'],['elev','⛰️ Elevation'],['sun','🌅 Time, sun & moon'],['air','🌬️ Air quality & pollen'],['sea','🌊 Ocean'],['wiki','📚 Nearby on Wikipedia'],['dist','📏 Distance']];
+function openInfo(){
+ if(!coordLock)return;const [lon,lat]=coordLock,I=infoS(),card=$('#infocard'),q=++INFO.seq;
+ card.innerHTML=`<div class="ich"><b>${lat.toFixed(5)}, ${lon.toFixed(5)}</b><button id="icU" title="Switch units">${infoUS()?'°F':'°C'}</button><button id="icR" title="Refresh" aria-label="Refresh">↻</button><button id="icX" title="Close" aria-label="Close">✕</button></div>`+
+  SECT.map(([k,t])=>`<details data-s="${k}" ${I.open[k]?'open':''}><summary>${t}</summary><div class="icb" id="ic-${k}"><span class="muted">Loading…</span></div></details>`).join('')+
+  `<div class="ift"><label class="chk" style="margin:0"><input type="checkbox" id="icAuto" ${I.auto?'checked':''}> Open this card whenever I lock a spot</label><div>Weather, elevation, air &amp; ocean: Open-Meteo · Place: OpenStreetMap · Articles: Wikipedia</div></div>`;
+ card.hidden=false;$('#coordInfo').classList.add('on');document.body.classList.add('ic');
+ $('#icX').onclick=closeInfo;$('#icR').onclick=()=>{INFO.cache.clear();openInfo()};
+ $('#icU').onclick=()=>{I.units=infoUS()?'metric':'us';save();openInfo()};
+ $('#icAuto').onchange=e=>{I.auto=e.target.checked;save()};
+ card.querySelectorAll('details').forEach(d=>{d.ontoggle=()=>{I.open[d.dataset.s]=d.open;save();if(d.open)infoLoad(d.dataset.s,lat,lon,q)};if(d.open)infoLoad(d.dataset.s,lat,lon,q)});
+}
+function closeInfo(){$('#infocard').hidden=true;$('#coordInfo').classList.remove('on');document.body.classList.remove('ic')}
+$('#coordInfo').onclick=()=>{if($('#infocard').hidden)openInfo();else closeInfo()};
+async function infoLoad(k,lat,lon,q){
+ const el=$('#ic-'+k);if(!el||el.dataset.done==='1')return;el.dataset.done='1';
+ const put=h=>{if(q===INFO.seq&&$('#ic-'+k))$('#ic-'+k).innerHTML=h};
+ const fail=e=>{put(`<span class="muted">Couldn't load this right now (${esc(String(e&&e.message||e))}). Try ↻.</span>`);if($('#ic-'+k))$('#ic-'+k).dataset.done=''};
+ try{put(await (INFO_SECT[k])(lat,lon))}catch(e){fail(e)}
+}
+const idist=km=>{if(infoUS()){const mi=km*0.621371;return mi<0.1?Math.round(mi*5280)+' ft':(mi<10?mi.toFixed(2):mi.toFixed(1))+' mi'}return km<1?Math.round(km*1000)+' m':(km<10?km.toFixed(2):km.toFixed(1))+' km'};
+const ago=s=>{const m=Math.round(s/60);return Math.floor(m/60)+' h '+(m%60)+' min'};
+const tLocal=(iso)=>iso?iso.slice(11,16):'—';
+const hm=iso=>{if(!iso)return'—';const [h,m]=iso.slice(11,16).split(':').map(Number);const us=infoUS();return us?`${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`:iso.slice(11,16)};
+const dayName=(iso,i)=>i===0?'Today':new Date(iso+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'});
+function moon(d){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14),age=((((d.getTime()-ref)/864e5)%syn)+syn)%syn,f=age/syn,illum=(1-Math.cos(2*Math.PI*f))/2;
+ const names=[['New moon','🌑'],['Waxing crescent','🌒'],['First quarter','🌓'],['Waxing gibbous','🌔'],['Full moon','🌕'],['Waning gibbous','🌖'],['Last quarter','🌗'],['Waning crescent','🌘']];
+ const i=Math.floor(((f*8)+0.5))%8,next=(k)=>new Date(d.getTime()+(((k*syn/8-age)%syn)+syn)%syn*864e5);
+ return{name:names[i][0],ic:names[i][1],illum,age,nextFull:next(4),nextNew:next(0)}}
+function hav(a,b){const R=6371.0088,r=x=>x*Math.PI/180,dl=r(b[1]-a[1]),dg=r(b[0]-a[0]),h=Math.sin(dl/2)**2+Math.cos(r(a[1]))*Math.cos(r(b[1]))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function brg(a,b){const r=x=>x*Math.PI/180,y=Math.sin(r(b[0]-a[0]))*Math.cos(r(b[1])),x=Math.cos(r(a[1]))*Math.sin(r(b[1]))-Math.sin(r(a[1]))*Math.cos(r(b[1]))*Math.cos(r(b[0]-a[0]));return(Math.atan2(y,x)*180/Math.PI+360)%360}
+const INFO_SECT={
+ async place(lat,lon){
+  const j=await ijson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&accept-language=${encodeURIComponent(navigator.language||'en')}`,36e5);
+  if(j.error||!j.address)return'<span class="muted">No address here — open water or an unnamed area.</span>';
+  const a=j.address,town=a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb||'',road=[a.house_number,a.road].filter(Boolean).join(' ');
+  const rows=[['Address',road],['Neighborhood',a.neighbourhood||a.suburb||a.quarter],['Town / city',town],['County / district',a.county||a.state_district||a.district],['State / province',a.state||a.province||a.region],['Postal code',a.postcode],['Country',a.country?a.country+(a.country_code?' ('+a.country_code.toUpperCase()+')':''):'']].filter(r=>r[1]);
+  return `<div class="kv">${rows.map(([k,v])=>`<span>${k}</span><span>${esc(v)}</span>`).join('')}</div><div style="margin-top:6px"><button id="icCopyA">Copy address</button></div>`+(()=>{setTimeout(()=>{const b=$('#icCopyA');if(b)b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(j.display_name);b.textContent='Copied'}},0);return''})();
+ },
+ async wx(lat,lon){
+  const j=await ijson(forecastURL(lat,lon)),c=j.current,u=U(),w=wx(c.weather_code,c.is_day);
+  const now=c.time,hi=Math.max(0,j.hourly.time.findIndex(t=>t>=now.slice(0,13)));
+  const hrs=j.hourly.time.slice(hi,hi+24).map((t,i)=>{const k=hi+i,ww=wx(j.hourly.weather_code[k],j.hourly.is_day[k]);return`<div><div class="muted">${i?hm(t).replace(':00',''):'Now'}</div><div style="font-size:17px">${ww.i}</div><div>${nf(j.hourly.temperature_2m[k])}°</div><div class="muted">${j.hourly.precipitation_probability[k]!=null?j.hourly.precipitation_probability[k]+'%':''}</div></div>`}).join('');
+  const d=j.daily,lo=Math.min(...d.temperature_2m_min),span=Math.max(1,Math.max(...d.temperature_2m_max)-lo);
+  const days=d.time.map((t,i)=>{const ww=wx(d.weather_code[i]);const a=(d.temperature_2m_min[i]-lo)/span*100,b=(d.temperature_2m_max[i]-lo)/span*100;
+   return`<div><span>${dayName(t,i)}</span><span style="font-size:16px">${ww.i}</span><span style="position:relative;height:6px;background:var(--line);border-radius:3px"><span class="bar" style="position:absolute;left:${a}%;width:${Math.max(4,b-a)}%;top:0;bottom:0"></span></span><span>${nf(d.temperature_2m_min[i])}° / <b>${nf(d.temperature_2m_max[i])}°</b>${d.precipitation_probability_max[i]?` <span class="muted">${d.precipitation_probability_max[i]}%</span>`:''}</span></div>`}).join('');
+  return`<div style="display:flex;gap:12px;align-items:center"><div style="font-size:38px">${w.i}</div><div><div class="big">${nf(c.temperature_2m)}${u.t}</div><div>${w.t} · feels like ${nf(c.apparent_temperature)}°</div></div></div>
+  <div class="kv" style="margin-top:6px"><span>Wind</span><span>${nf(c.wind_speed_10m)} ${u.w} ${compass(c.wind_direction_10m)}${c.wind_gusts_10m?`, gusts ${nf(c.wind_gusts_10m)}`:''}</span><span>Humidity</span><span>${nf(c.relative_humidity_2m)}%</span>
+  <span>Precipitation</span><span>${nf(c.precipitation,infoUS()?2:1)} ${u.p} (last hour)</span><span>Cloud cover</span><span>${nf(c.cloud_cover)}%</span><span>UV index</span><span>${nf(c.uv_index,1)}</span>
+  <span>Pressure</span><span>${nf(c.pressure_msl)} hPa</span>${c.visibility!=null?`<span>Visibility</span><span>${infoUS()?nf(c.visibility/1609.34,1)+' mi':nf(c.visibility/1000,1)+' km'}</span>`:''}</div>
+  <div class="muted" style="margin-top:8px">Next 24 hours</div><div class="hrs">${hrs}</div><div class="muted" style="margin-top:6px">7 days</div><div class="days">${days}</div>
+  <div class="muted" style="margin-top:4px">Updated ${hm(c.time)} local time.</div>`;
+ },
+ async past(lat,lon){
+  const t=timeOn()?curT():null,y=new Date(Date.now()-864e5*2),def=t&&t.y>=1940?`${t.y}-${pad2(t.mo||7)}-${pad2(t.d||1)}`:`${y.getFullYear()-1}-${pad2(y.getMonth()+1)}-${pad2(y.getDate())}`;
+  const day=INFO.pastDay||def;
+  setTimeout(()=>{const i=$('#icPD');if(i)i.onchange=()=>{INFO.pastDay=i.value;const el=$('#ic-past');el.dataset.done='';infoLoad('past',lat,lon,INFO.seq)}},0);
+  const head=`<label class="muted">Date <input type="date" id="icPD" min="1940-01-01" max="${new Date().toISOString().slice(0,10)}" value="${day}" style="width:auto"></label>${t&&!INFO.pastDay?' <span class="muted">(your map date)</span>':''}`;
+  if(day<'1940-01-01')return head+'<p class="muted">Weather records here start in 1940.</p>';
+  const recent=(Date.now()-Date.parse(day))/864e5<6,u=U();
+  const base=recent?`https://api.open-meteo.com/v1/forecast?past_days=7&forecast_days=1`:`https://archive-api.open-meteo.com/v1/archive?start_date=${day}&end_date=${day}`;
+  const j=await ijson(`${base}&latitude=${lat}&longitude=${lon}&timezone=auto${wxQ()}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset&hourly=temperature_2m,weather_code`,864e5);
+  const i=j.daily.time.indexOf(day);if(i<0)return head+'<p class="muted">No data for that day.</p>';
+  const d=j.daily,w=wx(d.weather_code[i]);
+  const hrs=j.hourly.time.map((t2,k)=>[t2,k]).filter(([t2])=>t2.startsWith(day)&&(+t2.slice(11,13))%3===0).map(([t2,k])=>`<div><div class="muted">${hm(t2).replace(':00','')}</div><div style="font-size:16px">${wx(j.hourly.weather_code[k],1).i}</div><div>${nf(j.hourly.temperature_2m[k])}°</div></div>`).join('');
+  return head+`<div style="display:flex;gap:12px;align-items:center;margin-top:6px"><div style="font-size:34px">${w.i}</div><div><div class="big" style="font-size:22px">${nf(d.temperature_2m_max[i])}° / ${nf(d.temperature_2m_min[i])}${u.t}</div><div>${w.t}</div></div></div>
+  <div class="kv" style="margin-top:6px"><span>Precipitation</span><span>${nf(d.precipitation_sum[i],infoUS()?2:1)} ${u.p}</span>${d.snowfall_sum[i]?`<span>Snowfall</span><span>${infoUS()?nf(d.snowfall_sum[i],1)+' in':nf(d.snowfall_sum[i],1)+' cm'}</span>`:''}<span>Max wind</span><span>${nf(d.wind_speed_10m_max[i])} ${u.w}${d.wind_gusts_10m_max&&d.wind_gusts_10m_max[i]?`, gusts ${nf(d.wind_gusts_10m_max[i])}`:''}</span><span>Sunrise / sunset</span><span>${hm(d.sunrise[i])} / ${hm(d.sunset[i])}</span></div>
+  <div class="hrs" style="margin-top:6px">${hrs}</div><div class="muted">${recent?'Recent observations':'Reanalysis (ERA5), about 9–25 km detail'}.</div>`;
+ },
+ async elev(lat,lon){
+  const j=await ijson(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`,864e5),m=j.elevation&&j.elevation[0];
+  if(m==null)return'<span class="muted">No elevation here.</span>';
+  const ft=m*3.28084,main=infoUS()?`${Math.round(ft).toLocaleString()} ft`:`${Math.round(m).toLocaleString()} m`,alt=infoUS()?`${Math.round(m).toLocaleString()} m`:`${Math.round(ft).toLocaleString()} ft`;
+  return`<div class="big">${main}</div><div class="muted">${alt} above sea level${m<0?' (below sea level)':''} · Copernicus 90 m elevation model</div>`;
+ },
+ async sun(lat,lon){
+  const j=await ijson(forecastURL(lat,lon)),d=j.daily,tz=j.timezone,now=new Date();
+  let lt='';try{lt=now.toLocaleString(undefined,{timeZone:tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){lt=new Date(now.getTime()+j.utc_offset_seconds*1e3).toUTCString().slice(0,22)}
+  const off=j.utc_offset_seconds/3600,mine=-now.getTimezoneOffset()/60,diff=off-mine,mo=moon(now);
+  const dl=d.daylight_duration&&d.daylight_duration[0],pol=!d.sunrise[0]||!d.sunset[0];
+  return`<div class="big" style="font-size:22px">${esc(lt)}</div><div class="kv" style="margin-top:6px"><span>Time zone</span><span>${esc(tz)} (${j.timezone_abbreviation||''}, UTC${off>=0?'+':''}${off})</span>
+  <span>vs. your time</span><span>${diff===0?'Same as yours':(diff>0?'+':'')+diff+' h'}</span>
+  <span>Sunrise</span><span>${pol?(dl>43000?'Sun up all day':'Sun down all day'):hm(d.sunrise[0])}</span><span>Sunset</span><span>${pol?'—':hm(d.sunset[0])}</span>
+  <span>Daylight</span><span>${dl!=null?ago(dl):'—'}</span>
+  <span>Moon</span><span>${mo.ic} ${mo.name}, ${Math.round(mo.illum*100)}% lit</span><span>Next full moon</span><span>${mo.nextFull.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span>Next new moon</span><span>${mo.nextNew.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span></div>`;
+ },
+ async air(lat,lon){
+  const j=await ijson(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&timezone=auto&current=us_aqi,european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,dust,uv_index,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen`),c=j.current;
+  const aq=v=>v==null?['—','']:v<=50?['Good','#2f9e44']:v<=100?['Moderate','#f08c00']:v<=150?['Unhealthy for sensitive groups','#e8590c']:v<=200?['Unhealthy','#e03131']:v<=300?['Very unhealthy','#9c36b5']:['Hazardous','#862e9c'];
+  const [lab,col]=aq(c.us_aqi),pol=['alder','birch','grass','mugwort','olive','ragweed'].map(k=>[k,c[k+'_pollen']]).filter(([,v])=>v!=null);
+  const pl=v=>v<1?'none':v<10?'low':v<50?'moderate':v<200?'high':'very high';
+  return`<div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="color:${col}">${nf(c.us_aqi)}</span><span>US AQI · <b style="color:${col}">${lab}</b></span></div>
+  <div class="kv" style="margin-top:6px"><span>European AQI</span><span>${nf(c.european_aqi)}</span><span>PM2.5</span><span>${nf(c.pm2_5,1)} µg/m³</span><span>PM10</span><span>${nf(c.pm10,1)} µg/m³</span><span>Ozone</span><span>${nf(c.ozone)} µg/m³</span>
+  <span>Nitrogen dioxide</span><span>${nf(c.nitrogen_dioxide,1)} µg/m³</span><span>Sulphur dioxide</span><span>${nf(c.sulphur_dioxide,1)} µg/m³</span><span>Carbon monoxide</span><span>${nf(c.carbon_monoxide)} µg/m³</span>${c.dust?`<span>Dust</span><span>${nf(c.dust)} µg/m³</span>`:''}</div>
+  <div class="muted" style="margin-top:8px">Pollen (grains/m³)</div>${pol.length?`<div class="kv">${pol.map(([k,v])=>`<span>${k[0].toUpperCase()+k.slice(1)}</span><span>${nf(v,1)} · ${pl(v)}</span>`).join('')}</div>`:'<div class="muted">Pollen is only forecast for Europe.</div>'}`;
+ },
+ async sea(lat,lon){
+  let j;try{j=await ijson(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&timezone=auto&current=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,wind_wave_height,sea_surface_temperature,ocean_current_velocity,ocean_current_direction`)}
+  catch(e){return'<span class="muted">No ocean data here — this spot is on land or inland water.</span>'}
+  const c0=j.current||{},us=infoUS(),L=us?'ft':'m',c=Object.assign({},c0);if(us)for(const k of ['wave_height','swell_wave_height','wind_wave_height'])if(c[k]!=null)c[k]=c[k]*3.28084;const vals=Object.entries(c0).filter(([k,v])=>k!=='time'&&k!=='interval'&&v!=null);
+  if(!vals.length)return'<span class="muted">No ocean data here — this spot is on land or inland water.</span>';
+  const sst=c.sea_surface_temperature;
+  return`<div class="kv"><span>Waves</span><span>${nf(c.wave_height,1)} ${L} every ${nf(c.wave_period,1)} s from ${compass(c.wave_direction)}</span><span>Swell</span><span>${nf(c.swell_wave_height,1)} ${L} every ${nf(c.swell_wave_period,1)} s from ${compass(c.swell_wave_direction)}</span>
+  <span>Wind waves</span><span>${nf(c.wind_wave_height,1)} ${L}</span>${sst!=null?`<span>Sea temperature</span><span>${us?nf(sst*9/5+32)+'°F':nf(sst,1)+'°C'}</span>`:''}${c.ocean_current_velocity!=null?`<span>Current</span><span>${nf(c.ocean_current_velocity,1)} km/h toward ${compass(c.ocean_current_direction)}</span>`:''}</div>`;
+ },
+ async wiki(lat,lon){
+  const lang=(navigator.language||'en').slice(0,2);
+  const go=l=>ijson(`https://${l}.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${lat}%7C${lon}&gsradius=10000&gslimit=12&format=json&origin=*`,36e5);
+  let j=await go('en'),l='en';if(lang!=='en'&&!(j.query&&j.query.geosearch.length)){try{j=await go(lang);l=lang}catch(e){}}
+  const g=(j.query&&j.query.geosearch)||[];if(!g.length)return'<span class="muted">No Wikipedia articles within 10 km.</span>';
+  return`<ol class="wl">${g.map(a=>`<li><a href="https://${l}.wikipedia.org/?curid=${a.pageid}" target="_blank" rel="noopener">${esc(a.title)}</a> <span class="muted">${idist(a.dist/1000)}</span></li>`).join('')}</ol>`;
+ },
+ async dist(lat,lon){
+  const here=[lon,lat],c=map.getCenter(),rows=[['Map center',[c.lng,c.lat]]];if(INFO.prev&&(INFO.prev[0]!==lon||INFO.prev[1]!==lat))rows.push(['Previous red dot',INFO.prev]);
+  return`<div class="kv">${rows.map(([k,p])=>{const km=hav(p,here);return`<span>From ${k}</span><span>${idist(km)} toward ${compass(brg(p,here))} (${Math.round(brg(p,here))}°)</span>`}).join('')}</div><div class="muted" style="margin-top:4px">Straight-line (great-circle) distance.</div>`;
+ }};
 $('#schist').onchange=e=>{S.searchHist=e.target.checked;save()};
 let rdown=null;
 map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p:map.getPitch()}});
