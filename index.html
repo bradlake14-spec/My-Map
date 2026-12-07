@@ -241,7 +241,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06l (faster live places)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06n (smoother panning)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -326,10 +326,11 @@ const save=()=>{hist();if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.strin
 let ORIG={},mode=null,drag=null,justDragged=false;
 const ed=$('#ed');
 
-const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
+const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},pixelRatio:Math.min(2,window.devicePixelRatio||1),fadeDuration:120,style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
 map.addControl(new maplibregl.NavigationControl(),'top-right');
 map.addControl(new maplibregl.ScaleControl(),'bottom-right');
-map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};save()});
+let viewT=0;map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};
+ clearTimeout(viewT);viewT=setTimeout(()=>{if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},1500)}); // just the view: no undo step or sync check
 let styled=false;
 const noMap=why=>{if(styled)return;$('#nomap').hidden=false;$('#nomapwhy').textContent=why};
 map.on('error',e=>{console.warn(e.error||e);if(!map.isStyleLoaded())noMap('The map style could not be downloaded from OpenFreeMap.')});
@@ -986,9 +987,11 @@ let raf=0;
 map.on('mousemove',e=>{
  showCoords(e.lngLat,false);
  if(mode==='line'||mode==='area'||mode==='measure'){cursorLL=[e.lngLat.lng,e.lngLat.lat];updTools();if(mode==='measure')updMode()}
- if(drag||vdrag||raf)return;
+ if(drag||vdrag||raf||mode)return;
+ if((e.originalEvent&&e.originalEvent.buttons)||map.isMoving()){if(map.getCanvas().style.cursor==='pointer'||map.getCanvas().style.cursor==='move')map.getCanvas().style.cursor='';return}
+ const now=performance.now();if(now-(window.__hovT||0)<80)return;window.__hovT=now;
  raf=requestAnimationFrame(()=>{raf=0;const c=map.getCanvas();
-  c.style.cursor=mode?'crosshair':(pinAt(e.point)||vertAt(e.point))?'move':(shapeAt(e.point,false)||labelAt(e.point))?'pointer':''});
+  c.style.cursor=(pinAt(e.point)||vertAt(e.point))?'move':(shapeAt(e.point,false)||labelAt(e.point))?'pointer':''});
 });
 function startDrag(e){
  if(PREVIEW)return;
@@ -2861,7 +2864,7 @@ function xtParse(j){
   const kd=xtKind(t);if(!kd)continue;let name=t.name||t['bridge:name']||t['tunnel:name']||'';
   if(kd[0]==='exit')name=t.name?(t.ref?`Exit ${t.ref}: ${t.name}`:t.name):t.ref?'Exit '+t.ref:'';if(!name)continue;
   const dk=kd[0]+'|'+name+'|'+c.lat.toFixed(2)+','+c.lon.toFixed(2);if(seen.has(dk))continue;seen.add(dk);
-  const pr={k:kd[0],name,ic:kd[1],mz:kd[2],it:!!kd[3],src:'OpenStreetMap'};for(const [a,v2] of Object.entries(t))if(a.startsWith('name:'))pr[a]=v2;
+  const pr={k:kd[0],name,ic:kd[1],mz:kd[2]};if(kd[3])pr.it=true;for(const a of ['name:en','name:'+(S.lang||'')])if(t[a]&&t[a]!==name)pr[a]=t[a];
   feats.push({type:'Feature',id:e.id*4+({node:0,way:1,relation:2}[e.type]||0),properties:pr,geometry:{type:'Point',coordinates:[+c.lon.toFixed(5),+c.lat.toFixed(5)]}})}
  return feats;
 }
@@ -2872,9 +2875,15 @@ async function xtFetch(q){
   .then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/runtime error|timed out/i.test(j.remark))throw new Error(j.remark);return j});
  try{return await Promise.any(order.map(one))}finally{ctl.forEach(c=>{try{c.abort()}catch(e){}})}
 }
-function xtPublish(){
- while(XT.feats.size>12000)XT.feats.delete(XT.feats.keys().next().value);
- XT.fc={type:'FeatureCollection',features:[...XT.feats.values()]};
+let xtPT=0,xtPk='';
+function xtPublish(now){
+ if(!now){clearTimeout(xtPT);xtPT=setTimeout(()=>xtPublish(true),xtPk?1000:0);return}
+ while(XT.feats.size>6000)XT.feats.delete(XT.feats.keys().next().value);
+ // only the places around what you're looking at (the view and about one screen around it)
+ const b=map.getBounds(),w=b.getEast()-b.getWest(),h=b.getNorth()-b.getSouth(),W=b.getWest()-w,E=b.getEast()+w,So=b.getSouth()-h,N=b.getNorth()+h;
+ const f=map.getZoom()<11?[]:[...XT.feats.values()].filter(x=>{const [lng,lat]=x.geometry.coordinates;return lng>=W&&lng<=E&&lat>=So&&lat<=N});
+ const key=f.length+'|'+(f[0]&&f[0].id)+'|'+(f.length&&f[f.length-1].id);if(key===xtPk)return;xtPk=key;
+ XT.fc={type:'FeatureCollection',features:f};
  const src=map.getSource('xt-osm');if(src)src.setData(XT.fc);
 }
 function xtAdd(feats){for(const f of feats){XT.feats.delete(f.id);XT.feats.set(f.id,f)}}
@@ -2905,9 +2914,10 @@ async function xtLoad(){
  if(xtRun)return;xtRun=true;
  try{for(const set of ['main','detail']){try{await xtLoadSet(set)}catch(e){break}}}
  finally{xtRun=false}
- if(xtNeeded('main').length||xtNeeded('detail').length)setTimeout(xtLoad,XT.fail?Math.min(20000,3000*XT.fail):200);
+ // keep going while squares are missing; after 3 failures in a row wait for the next pan instead of retrying forever
+ if(XT.fail<3&&(xtNeeded('main').length||xtNeeded('detail').length))setTimeout(xtLoad,XT.fail?3000*XT.fail:200);
 }
-let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(xtLoad,400)});
+let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(()=>{xtPublish();if(XT.fail>=3)XT.fail=2;xtLoad()},400)});
 function addUSLayers(){
  const b=usBefore();
  map.addSource('us-topo',{type:'raster',tiles:[topoUrl(false)],tileSize:256,minzoom:5,maxzoom:16,bounds:US_BOX,attribution:'Old topo maps: USGS Historical Topographic Map Collection, Esri'});
@@ -3061,6 +3071,8 @@ let radAT=0;function radSoon(){clearTimeout(radAT);radAT=setTimeout(()=>{if(usS(
 // keep it live: new tiles every 5 minutes while live radar is on
 const radTick=()=>{if(usS().radar&&!document.hidden&&RAD.key!==radKey()&&map.getStyle()){addRadar();applyRadar()}};
 setInterval(radTick,30000);
+map.on('movestart',()=>{if(RAD.anim){clearInterval(RAD.anim);RAD.anim=0;RAD.paused=true}});
+map.on('moveend',()=>{if(RAD.paused){RAD.paused=false;if(usS().radar&&usS().radAnim)applyRadar()}});
 document.addEventListener('visibilitychange',radTick);
 /* the US bar: its own topo year and radar date/time, separate from historical mode */
 const tzName=d=>{try{return new Intl.DateTimeFormat(undefined,{timeZoneName:'short'}).formatToParts(d||new Date()).find(p=>p.type==='timeZoneName').value}catch(e){return''}};
