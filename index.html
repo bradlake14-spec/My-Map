@@ -248,7 +248,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06q (info card for any spot)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-06r (past weather date fix)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1876,6 +1876,8 @@ function openInfo(){
  $('#icX').onclick=closeInfo;$('#icR').onclick=()=>{INFO.cache.clear();openInfo()};
  $('#icU').onclick=()=>{I.units=infoUS()?'metric':'us';save();openInfo()};
  $('#icAuto').onchange=e=>{I.auto=e.target.checked;save()};
+ card.onchange=e=>{if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
+ card.onclick=e=>{if(e.target.id==='icCopyA'&&INFO.addr){navigator.clipboard&&navigator.clipboard.writeText(INFO.addr).catch(()=>{});e.target.textContent='Copied'}};
  card.querySelectorAll('details').forEach(d=>{d.ontoggle=()=>{I.open[d.dataset.s]=d.open;save();if(d.open)infoLoad(d.dataset.s,lat,lon,q)};if(d.open)infoLoad(d.dataset.s,lat,lon,q)});
 }
 function closeInfo(){$('#infocard').hidden=true;$('#coordInfo').classList.remove('on');document.body.classList.remove('ic')}
@@ -1903,7 +1905,8 @@ const INFO_SECT={
   if(j.error||!j.address)return'<span class="muted">No address here — open water or an unnamed area.</span>';
   const a=j.address,town=a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb||'',road=[a.house_number,a.road].filter(Boolean).join(' ');
   const rows=[['Address',road],['Neighborhood',a.neighbourhood||a.suburb||a.quarter],['Town / city',town],['County / district',a.county||a.state_district||a.district],['State / province',a.state||a.province||a.region],['Postal code',a.postcode],['Country',a.country?a.country+(a.country_code?' ('+a.country_code.toUpperCase()+')':''):'']].filter(r=>r[1]);
-  return `<div class="kv">${rows.map(([k,v])=>`<span>${k}</span><span>${esc(v)}</span>`).join('')}</div><div style="margin-top:6px"><button id="icCopyA">Copy address</button></div>`+(()=>{setTimeout(()=>{const b=$('#icCopyA');if(b)b.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(j.display_name);b.textContent='Copied'}},0);return''})();
+  INFO.addr=j.display_name;
+  return `<div class="kv">${rows.map(([k,v])=>`<span>${k}</span><span>${esc(v)}</span>`).join('')}</div><div style="margin-top:6px"><button id="icCopyA">Copy address</button></div>`;
  },
  async wx(lat,lon){
   const j=await ijson(forecastURL(lat,lon)),c=j.current,u=U(),w=wx(c.weather_code,c.is_day);
@@ -1922,7 +1925,6 @@ const INFO_SECT={
  async past(lat,lon){
   const t=timeOn()?curT():null,y=new Date(Date.now()-864e5*2),def=t&&t.y>=1940?`${t.y}-${pad2(t.mo||7)}-${pad2(t.d||1)}`:`${y.getFullYear()-1}-${pad2(y.getMonth()+1)}-${pad2(y.getDate())}`;
   const day=INFO.pastDay||def;
-  setTimeout(()=>{const i=$('#icPD');if(i)i.onchange=()=>{INFO.pastDay=i.value;const el=$('#ic-past');el.dataset.done='';infoLoad('past',lat,lon,INFO.seq)}},0);
   const head=`<label class="muted">Date <input type="date" id="icPD" min="1940-01-01" max="${new Date().toISOString().slice(0,10)}" value="${day}" style="width:auto"></label>${t&&!INFO.pastDay?' <span class="muted">(your map date)</span>':''}`;
   if(day<'1940-01-01')return head+'<p class="muted">Weather records here start in 1940.</p>';
   const recent=(Date.now()-Date.parse(day))/864e5<6,u=U();
