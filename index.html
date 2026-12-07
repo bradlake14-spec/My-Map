@@ -36,7 +36,7 @@ input[type=range]{width:100%}
 #search{display:flex;gap:6px;margin:0 16px 6px}
 #results{margin:0 16px}
 #results button{display:block;width:100%;text-align:left;margin:4px 0;font-size:13px}
-.cmk{width:16px;height:16px;border-radius:50%;background:#e03131;border:3px solid #fff;box-shadow:0 1px 4px #0008}
+.cmk{width:16px;height:16px;border-radius:50%;background:#e03131;border:3px solid #fff;box-shadow:0 1px 4px #0008}.cmk.ring{width:30px;height:30px;background:none;border:3px solid #e03131;box-shadow:0 0 0 2px #fff,0 1px 6px #0006}
 .psh{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:8px 0 2px;padding:0 2px}#presults .psh{padding:6px 12px 2px;margin:0}
 .psi{display:inline-block;width:14px;height:14px;object-fit:contain;vertical-align:-2px;margin-right:6px}.psw{margin-left:20px;display:inline-block}.psm{margin:6px 2px 0}
 .psd{float:right;margin-left:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}#results .muted,#presults .muted{font-size:12px}
@@ -105,6 +105,13 @@ li button{padding:3px 8px;font-size:12px}
 #tools button:disabled{opacity:.45;cursor:default}
 #coordbox{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;box-shadow:0 1px 4px #0003;background:var(--bg)}
 #coords{font:12px ui-monospace,Menlo,Consolas,monospace;background:none;border:0;padding:4px 8px;min-height:0}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;z-index:7;background:#222e;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;max-width:min(90%,420px);text-align:center;pointer-events:none}#toast[hidden]{display:none}
+#svp{position:absolute;top:0;right:0;bottom:0;width:46%;z-index:6;background:#111;display:flex;flex-direction:column;box-shadow:-2px 0 12px #0006}#svp[hidden]{display:none}
+.svh{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg)}.svh #svDate{flex:1;font-size:12px}.svh button{min-height:28px;padding:2px 9px}.svh .seg button:disabled{opacity:.4}
+#svBody{flex:1;position:relative;min-height:0;color:#ddd}#svBody>div:not(.svnav),#svBody iframe{position:absolute;inset:0;width:100%;height:100%;border:0}#svBody .svmsg{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:10px;font-size:13px}#svBody .svmsg a{color:#8ec5ff}
+#svBody img.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.svnav{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}.svnav button{background:#000a;color:#fff;border:1px solid #fff4}
+body.svon #tools{right:calc(46% + 10px)}@media(max-width:700px){body.svon #tools,body.svon #coordbox{display:none}}
+@media(max-width:700px){#svp{left:0;width:auto;bottom:auto;height:58%;box-shadow:0 2px 12px #0006}}
 #coordInfo{border:0;border-left:1px solid var(--line);background:none;padding:2px 9px;min-height:0;color:#1d6fd6;font-size:15px;font-weight:600}#coordInfo.on{background:#1d6fd6;color:#fff}
 #infocard{position:absolute;left:10px;bottom:44px;z-index:5;width:min(360px,calc(100% - 20px));max-height:min(70vh,calc(100% - 120px));overflow:auto;background:var(--bg);box-shadow:0 4px 18px #0005;border-radius:12px;font-size:13px;line-height:1.45;overscroll-behavior:contain}#infocard[hidden]{display:none}
 #infocard .ich{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}#infocard .ich b{flex:1;font:12.5px ui-monospace,Menlo,Consolas,monospace}#infocard .ich button{padding:2px 8px;min-height:28px}
@@ -224,6 +231,7 @@ body.pv #coordbox{bottom:64px}
    </select>
   </div></details>
   <details id="usD"><summary>US maps &amp; radar</summary><div id="usov"></div></details>
+  <details id="svD"><summary>Street view</summary><div id="svopt"></div></details>
   <details id="framesD"><summary>Old aerial photos <span id="nframes"></span></summary><div id="frames"></div></details>
   <details id="timeD"><summary>Historical mode <span id="ntime"></span></summary><div id="timeP"></div></details>
   <details><summary>Roads</summary><div id="roads"></div></details>
@@ -249,12 +257,12 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07a (more address sources)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07c (street view + house numbers)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
-  <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
-  <div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
+  <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tSV" title="Street view: show streets with photos, tap one to look around" aria-pressed="false">Street view</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <div id="svp" hidden role="dialog" aria-label="Street view"><div class="svh"><span class="seg" id="svTabs"><button data-sv="mly">Mapillary</button><button data-sv="pmx">Panoramax</button><button data-sv="ggl">Google</button></span><span id="svDate" class="muted"></span><button id="svX" aria-label="Close street view" title="Close">✕</button></div><div id="svBody"></div></div><div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
   <div id="xtchip" hidden>Loading more places…</div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
@@ -302,7 +310,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={info:{auto:false,units:null,open:{place:true,wx:true,past:false,elev:true,sun:true,air:false,sea:false,wiki:false,dist:false}},us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={sv:{on:false,src:'mly'},info:{auto:false,units:null,open:{place:true,wx:true,past:false,elev:true,sun:true,air:false,sea:false,wiki:false,dist:false,sv:true}},us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -1009,7 +1017,7 @@ map.on('style.load',()=>{
  ORIG={};for(const L of map.getStyle().layers)ORIG[L.id]=JSON.parse(JSON.stringify(L));
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -1029,6 +1037,7 @@ map.on('click',e=>{
  if(mode==='line'||mode==='area'){addDraftPoint(e);return}
  if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
  if(justDragged)return;
+ if(svS().on&&!mode){const h=svAt(e.point);if(h){openSV(h.ll,h.src,h.id);return}}
  const pf=pinAt(e.point);if(pf){openPin(pf.properties.pid);return}
  const sh=shapeAt(e.point,false);if(sh){openShape(sh);return}
  const f=labelAt(e.point);
@@ -1353,6 +1362,31 @@ function parseCoords(q){ // "30.27, -97.74" · "30.27 -97.74" · "30°16'12"N 97
  return[lon,lat];
 }
 let coordMk=null,coordLock=null,coordLL=null;
+/* addresses: go straight to the house number drawn on the map. Sources often give a point on the street (or interpolated
+   along it); the map's own house-number data puts the number on the building, so snap to the nearest matching number. */
+const addrNum=r=>{const m=String(r.name||'').match(/^\s*(\d+[a-z]?(?:[-\/]\d+[a-z]?)?)\b/i)||String(r.name||'').match(/\b(\d+[a-z]?)\s*$/i);return m?m[1].toLowerCase():null};
+async function goAddress(r){
+ const num=addrNum(r);let ll=r.ll;
+ map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),18)});lockCoords(ll,true);
+ if(!num)return;
+ await new Promise(ok=>{let done=false;const f=()=>{if(!done){done=true;ok()}};map.once('idle',f);setTimeout(f,4000)});
+ const src=Object.keys(map.getStyle().sources).find(k=>map.getStyle().sources[k].type==='vector')||'openmaptiles';
+ let best=null,bd=1e9;
+ for(const f of map.querySourceFeatures(src,{sourceLayer:'housenumber'})){
+  const h=String(f.properties.housenumber||'').toLowerCase().replace(/\s/g,'');if(h!==num&&!h.split(/[;,]/).includes(num))continue;
+  const g=f.geometry,c=g.type==='Point'?g.coordinates:g.type==='MultiPoint'?g.coordinates[0]:null;if(!c)continue;
+  const d=hav(r.ll,c);if(d<bd){bd=d;best=c}
+ }
+ if(best&&bd<0.25){ll=best;map.jumpTo({center:ll});lockCoords(ll,true)}
+ flashAt(ll);
+}
+// a short pulse around the spot so the number is easy to find
+function flashAt(ll){
+ const id='addr-flash',d={type:'FeatureCollection',features:[{type:'Feature',properties:{},geometry:{type:'Point',coordinates:ll}}]};
+ if(map.getSource(id))map.getSource(id).setData(d);else{map.addSource(id,{type:'geojson',data:d});map.addLayer({id,type:'circle',source:id,paint:{'circle-radius':22,'circle-color':'rgba(230,57,70,0.12)','circle-stroke-color':'#e63946','circle-stroke-width':2.5,'circle-opacity':1,'circle-stroke-opacity':1}})}
+ let t0=performance.now();const step=t=>{const k=(t-t0)/2200;if(!map.getLayer(id))return;if(k>=1){map.removeLayer(id);map.removeSource(id);return}
+  const a=1-k;map.setPaintProperty(id,'circle-radius',14+22*((k*3)%1));map.setPaintProperty(id,'circle-stroke-opacity',a);map.setPaintProperty(id,'circle-opacity',a);requestAnimationFrame(step)};requestAnimationFrame(step);
+}
 function showCoord(ll){lockCoords(ll);map.jumpTo({center:ll,zoom:Math.max(map.getZoom(),14)})}
 /* ---------- address search: US Census (no key) + Esri worldwide (optional free key, kept only on this device) ---------- */
 const AKEY='myOsmMap.addrKey';
@@ -1564,7 +1598,7 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  res.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=top[b.dataset.i];
   if(!r.ll&&r.magic){try{const f=await esriFind('magicKey='+encodeURIComponent(r.magic)+'&SingleLine='+encodeURIComponent(r.text));if(!f.length)return;r.ll=f[0].ll}catch(e){return}}
   if(r.hist){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),13)});res.innerHTML='';return}
-  if(r.addr){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),17)});res.innerHTML='';return}
+  if(r.addr){res.innerHTML='';goAddress(r);return}
   if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
 }
 $('#search').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#q').value.trim(),$('#results'))};
@@ -1882,10 +1916,11 @@ function showCoords(ll,tap){ // live coordinates under the pointer (unless a spo
  $('#coordbox').hidden=false;
 }
 // locked spot: right-click (or tap on a phone) drops the red dot and holds its coordinates until you press ✕
-function lockCoords(ll){
+function lockCoords(ll,ring){
  if(coordLock)INFO.prev=coordLock;
  coordLock=ll;coordLL=[ll[1],ll[0]];
  if(coordMk)coordMk.setLngLat(ll);else{const el=document.createElement('div');el.className='cmk';el.title='Locked coordinates';coordMk=new maplibregl.Marker({element:el}).setLngLat(ll).addTo(map)}
+ coordMk.getElement().classList.toggle('ring',!!ring); // an address: a ring around the house number instead of a dot over it
  $('#coords').textContent=`📍 ${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}`;$('#coords').title='Copy these coordinates';
  $('#coordX').hidden=false;$('#coordInfo').hidden=false;$('#coordbox').hidden=false;document.body.classList.add('clk');
  if(!$('#infocard').hidden||infoS().auto)openInfo();
@@ -1922,7 +1957,7 @@ const U=()=>infoUS()?{t:'°F',w:'mph',p:'in',h:'ft'}:{t:'°C',w:'km/h',p:'mm',h:
 function forecastURL(lat,lon){return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=7${wxQ()}`+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day,pressure_msl,visibility'+
  '&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max'}
-const SECT=[['place','📍 Place'],['wx','🌤️ Weather now'],['past','🕰️ Past weather'],['elev','⛰️ Elevation'],['sun','🌅 Time, sun & moon'],['air','🌬️ Air quality & pollen'],['sea','🌊 Ocean'],['wiki','📚 Nearby on Wikipedia'],['dist','📏 Distance']];
+const SECT=[['place','📍 Place'],['wx','🌤️ Weather now'],['past','🕰️ Past weather'],['elev','⛰️ Elevation'],['sun','🌅 Time, sun & moon'],['air','🌬️ Air quality & pollen'],['sea','🌊 Ocean'],['wiki','📚 Nearby on Wikipedia'],['dist','📏 Distance'],['sv','📷 Street view']];
 function openInfo(){
  if(!coordLock)return;const [lon,lat]=coordLock,I=infoS(),card=$('#infocard'),q=++INFO.seq;
  card.innerHTML=`<div class="ich"><b>${lat.toFixed(5)}, ${lon.toFixed(5)}</b><button id="icU" title="Switch units">${infoUS()?'°F':'°C'}</button><button id="icR" title="Refresh" aria-label="Refresh">↻</button><button id="icX" title="Close" aria-label="Close">✕</button></div>`+
@@ -1935,7 +1970,8 @@ function openInfo(){
  card.onchange=e=>{if(e.target.id==='icRawT'){I.rawTimes=e.target.checked;save();return}
   if(e.target.id==='icStn'){INFO.station=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
   if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
- card.onclick=e=>{const ps=e.target.closest&&e.target.closest('[data-psrc]');
+ card.onclick=e=>{const sv=e.target.closest&&e.target.closest('[data-svopen]');if(sv){const [src,id]=sv.dataset.svopen.split('|');openSV(sv.dataset.ll.split(',').map(Number),src,id);return}
+  const ps=e.target.closest&&e.target.closest('[data-psrc]');
   if(ps){I.pastSrc=ps.dataset.psrc;save();const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
   if(e.target.id==='icRawCopy'){const withT=$('#icRawT')?$('#icRawT').checked:true,txt=(INFO.raw||[]).map(([t,m])=>withT?t.trim()+'  '+m:m).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});e.target.textContent='Copied';setTimeout(()=>{if(e.target.isConnected)e.target.textContent='Copy all'},1500);return}
   if(e.target.id==='icCopyA'&&INFO.addr){navigator.clipboard&&navigator.clipboard.writeText(INFO.addr).catch(()=>{});e.target.textContent='Copied'}};
@@ -2127,6 +2163,14 @@ const INFO_SECT={
   let j=await go('en'),l='en';if(lang!=='en'&&!(j.query&&j.query.geosearch.length)){try{j=await go(lang);l=lang}catch(e){}}
   const g=(j.query&&j.query.geosearch)||[];if(!g.length)return'<span class="muted">No Wikipedia articles within 10 km.</span>';
   return`<ol class="wl">${g.map(a=>`<li><a href="https://${l}.wikipedia.org/?curid=${a.pageid}" target="_blank" rel="noopener">${esc(a.title)}</a> <span class="muted">${idist(a.dist/1000)}</span></li>`).join('')}</ol>`;
+ },
+ async sv(lat,lon){
+  const [m,p]=await Promise.allSettled([mlyNear([lon,lat]),pmxNear([lon,lat])]),out=[];
+  const card=(src,x,thumb,label)=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><img src="${esc(thumb)}" alt="" style="width:96px;height:64px;object-fit:cover;border-radius:6px;background:#0002" loading="lazy"><div style="flex:1"><b>${label}</b><div class="muted">${esc(svDate(x.t))} · ${idist(x.d)} away${x.pano?' · 360°':''}</div><button data-svopen="${src}|${esc(x.id)}" data-ll="${x.ll.join(',')}">Look around</button></div></div>`;
+  if(m.status==='fulfilled'&&m.value)out.push(card('mly',m.value,m.value.thumb,'Mapillary'));
+  if(p.status==='fulfilled'&&p.value)out.push(card('pmx',p.value,p.value.thumb,'Panoramax'));
+  const noKey=!svKey()?'<p class="muted">Add a free Mapillary key under “Street view” in the panel for many more photos.</p>':'';
+  return(out.length?out.join(''):'<p class="muted">No open street photos within about 150 m.</p>')+noKey+`<p><a href="${ggUrl([lon,lat])}" target="_blank" rel="noopener">Open Google Street View here ↗</a></p>`;
  },
  async dist(lat,lon){
   const here=[lon,lat],c=map.getCenter(),rows=[['Map center',[c.lng,c.lat]]];if(INFO.prev&&(INFO.prev[0]!==lon||INFO.prev[1]!==lat))rows.push(['Previous red dot',INFO.prev]);
@@ -3157,6 +3201,10 @@ function addMoreLabels(){
     'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true,'icon-optional':true},
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
+ // house numbers on buildings, close in (these styles don't draw them)
+ if(!has('housenumber'))map.addLayer({id:'xt-housenum',type:'symbol',source:src,'source-layer':'housenumber',minzoom:17,
+  layout:{'text-field':['to-string',['get','housenumber']],'text-font':ft(''),'text-size':['interpolate',['linear'],['zoom'],17,10,19,12],'text-padding':2,'text-max-width':6},
+  paint:{'text-color':C.lt?'#8c7b6b':'#a9a39b','text-halo-color':C.halo,'text-halo-width':1.2}},before);
  // live OpenStreetMap layer
  map.addSource('xt-osm',{type:'geojson',data:XT.fc});
  map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,filter:['>=',['zoom'],['get','mz']],
@@ -3274,6 +3322,138 @@ async function xtLoad(){
  if(XT.fail<3&&(xtNeeded('main').length||xtNeeded('detail').length))setTimeout(xtLoad,XT.fail?3000*XT.fail:200);
 }
 let xtT=0;map.on('moveend',()=>{clearTimeout(xtT);xtT=setTimeout(()=>{xtPublish();if(XT.fail>=3)XT.fail=2;xtLoad()},400)});
+/* ---------- street view: Mapillary (free key), Panoramax (open, no key), Google (link, or embedded with a key) ----------
+   Coverage lines on the map; tap one (or "Look around" in the info card) to open a viewer beside the map.
+   A blue marker with a view cone follows where you are and which way you're looking. */
+const SVK='myOsmMap.mlyKey',GGK='myOsmMap.gmapsKey';
+const svKey=()=>{try{return localStorage.getItem(SVK)||''}catch(e){return''}},ggKey=()=>{try{return localStorage.getItem(GGK)||''}catch(e){return''}};
+function svS(){S.sv=Object.assign({},DEF.sv,S.sv);return S.sv}
+const SV={pmxTiles:null,viewer:null,pano:null,src:null,ll:null,bearing:0,pmxItem:null};
+const svDate=t=>t?new Date(t).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'date unknown';
+const ggUrl=(ll,h)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll[1].toFixed(6)},${ll[0].toFixed(6)}${h!=null?'&heading='+Math.round(h):''}`;
+async function pmxTileURL(){
+ if(SV.pmxTiles)return SV.pmxTiles;
+ try{const j=await fetch('https://api.panoramax.xyz/api').then(r=>r.json());const l=(j.links||[]).find(x=>x.rel==='xyz'&&/\{z\}/.test(x.href));if(l)return SV.pmxTiles=l.href}catch(e){}
+ return SV.pmxTiles='https://api.panoramax.xyz/api/map/{z}/{x}/{y}.mvt';
+}
+async function addSVLayers(){
+ const st=map.getStyle();if(!st)return;const before=(st.layers.find(l=>l.type==='symbol')||{}).id,vis=svS().on?'visible':'none',k=svKey();
+ if(!map.hasImage('sv-cone')){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  g.fillStyle='rgba(29,111,214,0.35)';g.beginPath();g.moveTo(32,32);g.arc(32,32,30,-Math.PI/2-0.6,-Math.PI/2+0.6);g.closePath();g.fill();
+  g.fillStyle='#1d6fd6';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(32,32,8,0,7);g.fill();g.stroke();map.addImage('sv-cone',g.getImageData(0,0,64,64),{pixelRatio:2})}
+ const cov=svS().on; // coverage only loads once street view is switched on
+ if(cov&&k&&!map.getSource('sv-mly')){
+  map.addSource('sv-mly',{type:'vector',tiles:['https://tiles.mapillary.com/maps/vtp/mly1_public/2/{z}/{x}/{y}?access_token='+encodeURIComponent(k)],minzoom:6,maxzoom:14,attribution:'Street photos: Mapillary'});
+  map.addLayer({id:'sv-mly-seq',type:'line',source:'sv-mly','source-layer':'sequence',layout:{visibility:vis,'line-cap':'round','line-join':'round'},paint:{'line-color':'#05cb63','line-width':['interpolate',['linear'],['zoom'],6,1,14,3,18,4],'line-opacity':0.8}},before);
+  map.addLayer({id:'sv-mly-img',type:'circle',source:'sv-mly','source-layer':'image',minzoom:16,layout:{visibility:vis},paint:{'circle-radius':4,'circle-color':'#05cb63','circle-stroke-color':'#fff','circle-stroke-width':1}},before);
+ }
+ if(cov&&!map.getSource('sv-pmx')){
+  const u=await pmxTileURL();if(map.getSource('sv-pmx'))return;
+  map.addSource('sv-pmx',{type:'vector',tiles:[u],minzoom:0,maxzoom:15,attribution:'Street photos: Panoramax'});
+  map.addLayer({id:'sv-pmx-seq',type:'line',source:'sv-pmx','source-layer':'sequences',layout:{visibility:vis,'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff9f1c','line-width':['interpolate',['linear'],['zoom'],6,1,14,3,18,4],'line-opacity':0.85}},before);
+  map.addLayer({id:'sv-pmx-pic',type:'circle',source:'sv-pmx','source-layer':'pictures',minzoom:16,layout:{visibility:vis},paint:{'circle-radius':4,'circle-color':'#ff9f1c','circle-stroke-color':'#fff','circle-stroke-width':1}},before);
+ }
+ if(!map.getSource('sv-pos')){map.addSource('sv-pos',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'sv-pos',type:'symbol',source:'sv-pos',layout:{'icon-image':'sv-cone','icon-size':1.4,'icon-rotate':['get','b'],'icon-rotation-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}})}
+ svMarker();applySV();
+}
+function toast(m,ms=4500){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';$('#map').appendChild(t)}t.textContent=m;t.hidden=false;clearTimeout(toast.T);toast.T=setTimeout(()=>t.hidden=true,ms)}
+function applySV(){const on=svS().on;for(const id of ['sv-mly-seq','sv-mly-img','sv-pmx-seq','sv-pmx-pic'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');
+ $('#tSV').classList.toggle('on',on);$('#tSV').setAttribute('aria-pressed',on)}
+$('#tSV').onclick=()=>{const s=svS();s.on=!s.on;save();if(s.on)addSVLayers();applySV();if(s.on&&map.getZoom()<12)toast('Street view: green lines are Mapillary photos, orange are Panoramax. Zoom in and tap a line.')};
+function svAt(pt){
+ const L=['sv-mly-img','sv-pmx-pic','sv-mly-seq','sv-pmx-seq'].filter(l=>map.getLayer(l));if(!L.length)return null;
+ const f=map.queryRenderedFeatures([[pt.x-6,pt.y-6],[pt.x+6,pt.y+6]],{layers:L})[0];if(!f)return null;
+ const ll=map.unproject(pt),src=f.layer.id.startsWith('sv-mly')?'mly':'pmx',isPic=/img|pic/.test(f.layer.id);
+ return{ll:isPic&&f.geometry.type==='Point'?f.geometry.coordinates:[ll.lng,ll.lat],src,id:isPic?String(f.properties.id):null};
+}
+// the map date (historical mode) makes older photos win when there's a choice
+function svWant(){if(!timeOn())return null;const t=curT();return t.y>0?Date.UTC(t.y,(t.mo||7)-1,t.d||1):null}
+function svPick(list){const w=svWant();return list.sort((a,b)=>w?(Math.abs(a.t-w)/864e5/30+a.d*40)-(Math.abs(b.t-w)/864e5/30+b.d*40):a.d-b.d||b.t-a.t)[0]||null}
+async function mlyNear(ll,id){
+ const k=svKey();if(!k)return null;
+ if(id){const x=await fetch(`https://graph.mapillary.com/${id}?access_token=${encodeURIComponent(k)}&fields=id,captured_at,computed_geometry,geometry,is_pano,thumb_256_url`).then(r=>r.json());
+  const g=(x.computed_geometry||x.geometry||{}).coordinates||ll;return{id:x.id,t:x.captured_at,ll:g,d:hav(ll,g),pano:x.is_pano,thumb:x.thumb_256_url}}
+ const e=0.0018,b=[ll[0]-e,ll[1]-e,ll[0]+e,ll[1]+e].map(v=>v.toFixed(6)).join(',');
+ const j=await fetch(`https://graph.mapillary.com/images?access_token=${encodeURIComponent(k)}&fields=id,captured_at,computed_geometry,geometry,is_pano,thumb_256_url&bbox=${b}&limit=60`).then(r=>r.json());
+ if(j.error)throw new Error(j.error.message||'Mapillary');
+ return svPick((j.data||[]).map(x=>{const g=(x.computed_geometry||x.geometry).coordinates;return{id:x.id,t:x.captured_at,ll:g,d:hav(ll,g),pano:x.is_pano,thumb:x.thumb_256_url}}));
+}
+const pmxOf=(f,ll)=>{const p=f.properties||{},fov=(p['pers:interior_orientation']||{}).field_of_view,g=f.geometry.coordinates;
+ return{id:f.id,t:Date.parse(p.datetime)||null,ll:g,d:ll?hav(ll,g):0,pano:fov===360||p.type==='equirectangular',thumb:(f.assets.thumb||f.assets.sd||{}).href,img:(f.assets.hd||f.assets.sd||{}).href,head:p['view:azimuth'],links:f.links||[],seq:f.collection}};
+async function pmxNear(ll,id){
+ if(id){const j=await fetch('https://api.panoramax.xyz/api/search?ids='+encodeURIComponent(id)).then(r=>r.json());const f=(j.features||[])[0];return f?pmxOf(f,ll):null}
+ const e=0.0015,b=[ll[0]-e,ll[1]-e,ll[0]+e,ll[1]+e].map(v=>v.toFixed(6)).join(',');
+ const j=await fetch(`https://api.panoramax.xyz/api/search?bbox=${b}&limit=50`).then(r=>r.json());
+ return svPick((j.features||[]).map(f=>pmxOf(f,ll)));
+}
+function loadCSS(u){if(document.querySelector(`link[href="${u}"]`))return;const l=document.createElement('link');l.rel='stylesheet';l.href=u;document.head.appendChild(l)}
+function loadJS(u,glob){return window[glob]?Promise.resolve(window[glob]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>ok(window[glob]);s.onerror=()=>no(new Error('could not load the viewer'));document.head.appendChild(s)})}
+function svMarker(){const src=map.getSource('sv-pos');if(!src)return;
+ if(SV.ll&&!$('#svp').hidden){const p=map.project(SV.ll),c=map.getContainer(),pad=map.getPadding(),w=c.clientWidth-(pad.right||0),h=c.clientHeight,t=pad.top||0;if(p.x<40||p.x>w-40||p.y<t+40||p.y>h-40)map.easeTo({center:SV.ll,duration:300})}src.setData({type:'FeatureCollection',features:SV.ll&&!$('#svp').hidden?[{type:'Feature',properties:{b:SV.bearing||0},geometry:{type:'Point',coordinates:SV.ll}}]:[]})}
+function svMsg(h){$('#svBody').innerHTML=`<div class="svmsg">${h}</div>`}
+function svTeardown(){try{SV.viewer&&SV.viewer.remove()}catch(e){}SV.viewer=null;try{SV.pano&&SV.pano.destroy()}catch(e){}SV.pano=null;$('#svBody').innerHTML=''}
+async function openSV(ll,src,id){
+ SV.at=ll;src=src||(svKey()?'mly':'pmx');const was=$('#svp').hidden;$('#svp').hidden=false;document.body.classList.add('svon');svS().src=src;
+ if(was){svPad(true);map.easeTo({center:ll,duration:0})}
+ document.querySelectorAll('#svTabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===src));
+ svTeardown();$('#svDate').textContent='';svMsg('Finding photos…');SV.ll=ll;svMarker();
+ const q=SV.q=(SV.q||0)+1;
+ try{
+  if(src==='ggl'){const k=ggKey();$('#svDate').textContent='Google';
+   if(k){$('#svBody').innerHTML=`<iframe allowfullscreen referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(k)}&location=${ll[1].toFixed(6)},${ll[0].toFixed(6)}&fov=90"></iframe>`}
+   else svMsg(`<p>Google Street View opens in a new tab (Google doesn't allow its photos inside other maps without a key).</p><a href="${ggUrl(ll)}" target="_blank" rel="noopener"><b>Open Google Street View here ↗</b></a><p class="muted" style="color:#aaa">To see it right here instead, add a free Google Maps Embed key under “Street view” in the panel.</p>`);
+   return}
+  if(src==='mly'){
+   if(!svKey()){svMsg('<p>Mapillary needs a free key.</p><p style="color:#aaa">Add it under “Street view” in the panel — or try the Panoramax or Google tabs.</p>');return}
+   const x=await mlyNear(ll,id);if(q!==SV.q)return;
+   if(!x){svMsg('<p>No Mapillary photos within about 200 m.</p><p style="color:#aaa">Try the Panoramax or Google tab, or tap a green line.</p>');return}
+   loadCSS('https://cdn.jsdelivr.net/npm/mapillary-js@4.1.2/dist/mapillary.css');
+   const M=await loadJS('https://cdn.jsdelivr.net/npm/mapillary-js@4.1.2/dist/mapillary.js','mapillary');if(q!==SV.q)return;
+   $('#svBody').innerHTML='<div id="svMly"></div>';
+   SV.viewer=new M.Viewer({accessToken:svKey(),container:'svMly',imageId:String(x.id),component:{cover:false}});
+   SV.viewer.on('image',e=>{const im=e.image;SV.ll=[im.lngLat.lng,im.lngLat.lat];$('#svDate').textContent=svDate(im.capturedAt)+' · Mapillary';svMarker()});
+   SV.viewer.on('bearing',e=>{SV.bearing=e.bearing;svMarker()});
+   $('#svDate').textContent=svDate(x.t)+' · Mapillary';SV.ll=x.ll;svMarker();return}
+  // Panoramax: 360° pictures in a panorama viewer, others as a photo; ◀ ▶ walk along the sequence
+  const x=await pmxNear(ll,id);if(q!==SV.q)return;
+  if(!x){svMsg('<p>No Panoramax photos within about 150 m.</p><p style="color:#aaa">Try the Mapillary or Google tab, or tap an orange line.</p>');return}
+  await pmxShow(x,q);
+ }catch(e){if(q===SV.q)svMsg(`<p>Couldn't load street view (${esc(e.message||String(e))}).</p>`)}
+}
+async function pmxShow(x,q){
+ SV.pmxItem=x;SV.ll=x.ll;SV.bearing=x.head||0;svMarker();$('#svDate').textContent=svDate(x.t)+' · Panoramax';
+ const nav=`<div class="svnav"><button data-pn="prev" title="Previous photo">◀</button><button data-pn="next" title="Next photo">▶</button></div>`;
+ if(x.pano){loadCSS('https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css');const P=await loadJS('https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js','pannellum');if(q!==SV.q)return;
+  try{SV.pano&&SV.pano.destroy()}catch(e){}$('#svBody').innerHTML='<div id="svPan"></div>'+nav;
+  SV.pano=P.viewer('svPan',{type:'equirectangular',panorama:x.img,autoLoad:true,showControls:true,crossOrigin:'anonymous',northOffset:x.head||0,yaw:0,compass:false});
+  SV.pano.on('animatefinished',()=>{SV.bearing=((x.head||0)+SV.pano.getYaw()+360)%360;svMarker()});
+  SV.pano.on('mouseup',()=>setTimeout(()=>{if(SV.pano){SV.bearing=((x.head||0)+SV.pano.getYaw()+360)%360;svMarker()}},50))}
+ else $('#svBody').innerHTML=`<img class="flat" src="${esc(x.img)}" alt="Street photo">`+nav;
+ $('#svBody').querySelectorAll('[data-pn]').forEach(b=>b.onclick=async()=>{const l=(SV.pmxItem.links||[]).find(k=>k.rel===b.dataset.pn);if(!l)return;
+  const q2=SV.q=(SV.q||0)+1;try{const f=await fetch(l.href).then(r=>r.json());if(q2===SV.q)await pmxShow(pmxOf(f,null),q2)}catch(e){}});
+}
+document.querySelectorAll('#svTabs button').forEach(b=>b.onclick=()=>openSV(SV.ll||SV.at,b.dataset.sv,null));
+// keep the map's center in the part you can still see (left of the viewer, or below it on a phone)
+function svPad(on){const m=$('#map'),narrow=innerWidth<=700;map.setPadding(on?(narrow?{top:Math.round(m.clientHeight*0.58),right:0,bottom:0,left:0}:{right:Math.round(m.clientWidth*0.46),top:0,bottom:0,left:0}):{top:0,right:0,bottom:0,left:0})}
+$('#svX').onclick=()=>{svTeardown();$('#svp').hidden=true;document.body.classList.remove('svon');svPad(false);SV.ll=null;svMarker()};
+function renderSVOpt(){
+ const k=svKey(),g=ggKey(),el=$('#svopt');if(!el)return;
+ el.innerHTML=`<label class="chk"><input type="checkbox" id="svon" ${svS().on?'checked':''}> Show streets with photos (green = Mapillary, orange = Panoramax)</label>
+ <p class="muted">Tap a line to look around. Or lock a spot and open ⓘ → 📷 Street view. In historical mode, photos closest to your map date are picked first.</p>
+ <p class="muted" style="margin-top:8px"><b>Mapillary key</b> (free) — billions of crowd photos worldwide. Make an account at <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com/dashboard/developers</a>, register an app, and copy its <i>client token</i> (starts with MLY|).</p>
+ ${k?`<p class="muted">Mapillary is on (key ending …${esc(k.slice(-4))}). Kept on this device only.</p><div class="btns"><button id="svkdel" class="danger">Remove key</button></div>`:`<label>Mapillary client token<input id="svkin" type="password" autocomplete="off" placeholder="MLY|…"></label><div class="btns"><button id="svksave" class="pri">Save</button></div><p class="muted" id="svkmsg"></p>`}
+ <p class="muted" style="margin-top:8px"><b>Google</b> — without a key, the Google tab opens Street View in a new tab. With a free <a href="https://developers.google.com/maps/documentation/embed/get-api-key" target="_blank" rel="noopener">Maps Embed API key</a> it shows right here.</p>
+ ${g?`<p class="muted">Google embed is on (key ending …${esc(g.slice(-4))}).</p><div class="btns"><button id="ggkdel" class="danger">Remove key</button></div>`:`<label>Google Maps Embed key<input id="ggkin" type="password" autocomplete="off" placeholder="AIza…"></label><div class="btns"><button id="ggksave" class="pri">Save</button></div>`}
+ <p class="muted">Panoramax works with no key.</p>`;
+ $('#svon').onchange=e=>{svS().on=e.target.checked;save();if(e.target.checked)addSVLayers();applySV()};
+ if(k)$('#svkdel').onclick=()=>{try{localStorage.removeItem(SVK)}catch(e){}for(const l of ['sv-mly-seq','sv-mly-img'])if(map.getLayer(l))map.removeLayer(l);if(map.getSource('sv-mly'))map.removeSource('sv-mly');renderSVOpt()};
+ else $('#svksave').onclick=async()=>{const v=$('#svkin').value.trim();if(!v)return;$('#svkmsg').textContent='Checking…';
+  try{const j=await fetch(`https://graph.mapillary.com/images?access_token=${encodeURIComponent(v)}&fields=id&bbox=13.40,52.51,13.41,52.52&limit=1`).then(r=>r.json());if(j.error)throw new Error(j.error.message||'rejected');
+   localStorage.setItem(SVK,v);await addSVLayers();applySV();renderSVOpt()}catch(e){$('#svkmsg').textContent="That key didn't work ("+e.message+")."}};
+ if(g)$('#ggkdel').onclick=()=>{try{localStorage.removeItem(GGK)}catch(e){}renderSVOpt()};
+ else $('#ggksave').onclick=()=>{const v=$('#ggkin').value.trim();if(!v)return;try{localStorage.setItem(GGK,v)}catch(e){}renderSVOpt()};
+}
 function addUSLayers(){
  const b=usBefore();
  map.addSource('us-topo',{type:'raster',tiles:[topoUrl(false)],tileSize:256,minzoom:5,maxzoom:16,bounds:US_BOX,attribution:'Old topo maps: USGS Historical Topographic Map Collection, Esri'});
@@ -3508,7 +3688,7 @@ function renderUS(){
 }
 $('#tTopo').onclick=()=>{usS().topo=!usS().topo;save();applyUS();renderUS()};
 $('#tRadar').onclick=()=>{usS().radar=!usS().radar;save();applyUS();renderUS()};
-function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);S.us=Object.assign({},DEF.us,S.us);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderAddrKey2();renderFrames();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();renderUS();closeEd();updUndo()}
+function boot(){S.sat=Object.assign({},DEF.sat,S.sat);S.time=Object.assign({},DEF.time,S.time);S.us=Object.assign({},DEF.us,S.us);fixTiers();if(Object.keys(ORIG).length){renderHier();renderRanks()}$('#sty').value=S.style;$('#lang').value=S.lang;$('#solid').checked=S.solidRoads!==false;renderLists();renderColors();renderTerrain();renderSync();renderAddrKey();renderAddrKey2();renderSVOpt();renderFrames();$('#schist').checked=S.searchHist!==false;renderInstall();if(Object.keys(ORIG).length)renderRoads();renderTime();renderUS();closeEd();updUndo()}
 boot();
 window.myMap={map,state:()=>S,rankJS,rankExpr,labelFilter}; // handy from the browser console
 H.snap=content();
