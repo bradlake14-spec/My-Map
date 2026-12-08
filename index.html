@@ -263,7 +263,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08a (hide buttons keeps zoom and fullscreen)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08b (smoother place loading)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -483,8 +483,9 @@ async function popLoad(){
 }
 function popChip(){const c=$('#xtchip');if(!c)return;if(POP.busy){c.textContent='Loading popularity…';c.hidden=false}else if(!XT.busy){c.textContent='Loading more places…';c.hidden=true}}
 // which labels in the loaded map data Wikipedia knows, per kind of label (only those go into the map's rules)
+let popAT=0;
 function popApply(){
- if(S.rankMode!=='pop')return;let changed=false;
+ if(S.rankMode!=='pop')return;if(map.isMoving()){clearTimeout(popAT);popAT=setTimeout(popApply,500);return}let changed=false;
  const st=map.getStyle();if(!st)return;const src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');
  const sls=[...new Set(Object.values(ORIG).filter(L=>L.type==='symbol'&&L['source-layer']&&(L.layout||{})['text-field']!=null).map(L=>L['source-layer']))];
  for(const sl of sls){
@@ -3642,7 +3643,7 @@ function addMoreLabels(){
   layout:{'text-field':['get','n'],'text-font':ft(''),'text-size':['interpolate',['linear'],['zoom'],17,10,19,12],'text-padding':2},
   paint:{'text-color':C.lt?'#8c7b6b':'#a9a39b','text-halo-color':C.halo,'text-halo-width':1.2}},before);
  // live OpenStreetMap layer
- map.addSource('xt-osm',{type:'geojson',data:XT.fc});
+ map.addSource('xt-osm',{type:'geojson',data:XT.fc,maxzoom:14});XT.pubB=null;XT.dirty=true;
  map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,filter:['>=',['zoom'],['get','mz']],
   layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['==',['get','it'],true],['literal',ft('i')],['literal',ft('')]],'text-size':11,
    'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true,'icon-optional':true},
@@ -3697,15 +3698,38 @@ function xtNeeded(set,pad){
  return out.sort((a,b)=>a[3]-b[3]).slice(0,6); // nearest squares first
 }
 const xtBox=(z,x,y)=>{const n=1<<z,lng=x/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;return[lat(y+1),lng,lat(y),lng+360/n]};
-function xtParse(j){
+function xtParse(j,lang){
  const seen=new Set(),feats=[];
  for(const e of j.elements||[]){const t=e.tags||{},c=e.center||(e.lat!=null?{lat:e.lat,lon:e.lon}:null);if(!c)continue;
   const kd=xtKind(t);if(!kd)continue;let name=t.name||t['bridge:name']||t['tunnel:name']||'';
   if(kd[0]==='exit')name=t.name?(t.ref?`Exit ${t.ref}: ${t.name}`:t.name):t.ref?'Exit '+t.ref:'';if(!name)continue;
   const dk=kd[0]+'|'+name+'|'+c.lat.toFixed(2)+','+c.lon.toFixed(2);if(seen.has(dk))continue;seen.add(dk);
-  const pr={k:kd[0],name,ic:kd[1],mz:kd[2]};if(kd[3])pr.it=true;for(const a of ['name:en','name:'+(S.lang||'')])if(t[a]&&t[a]!==name)pr[a]=t[a];
+  const pr={k:kd[0],name,ic:kd[1],mz:kd[2]};if(kd[3])pr.it=true;for(const a of ['name:en','name:'+(lang||'')])if(t[a]&&t[a]!==name)pr[a]=t[a];
   feats.push({type:'Feature',id:e.id*4+({node:0,way:1,relation:2}[e.type]||0),properties:pr,geometry:{type:'Point',coordinates:[+c.lon.toFixed(5),+c.lat.toFixed(5)]}})}
  return feats;
+}
+// the download and the reading of the (often large) answer happen in a background worker, so the map never stutters for it
+let XW=null,XWn=0;const XWcb=new Map();
+function xtWorker(){if(XW!==null)return XW;
+ try{const src=`${xtKind.toString()}\n${xtParse.toString()}\n
+  const ctl=new Map();
+  onmessage=async e=>{const m=e.data;if(m.abort){(ctl.get(m.abort)||[]).forEach(c=>{try{c.abort()}catch(_){}});return}
+   const cs=m.order.map(()=>new AbortController());ctl.set(m.id,cs);
+   const one=(i,k)=>fetch(m.eps[i],{method:'POST',body:'data='+encodeURIComponent(m.q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:cs[k].signal})
+    .then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/runtime error|timed out/i.test(j.remark))throw new Error(j.remark);return j});
+   try{const j=await Promise.any(m.order.map(one));postMessage({id:m.id,feats:xtParse(j,m.lang)})}
+   catch(err){postMessage({id:m.id,err:String(err&&err.message||err)})}
+   finally{cs.forEach(c=>{try{c.abort()}catch(_){}});ctl.delete(m.id)}};`;
+  XW=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  XW.onmessage=e=>{const cb=XWcb.get(e.data.id);if(!cb)return;XWcb.delete(e.data.id);e.data.err?cb[1](new Error(e.data.err)):cb[0](e.data.feats)};
+  XW.onerror=()=>{XW=false;for(const [,cb] of XWcb)cb[1](new Error('worker'));XWcb.clear()};
+ }catch(e){XW=false}
+ return XW;
+}
+async function xtFetchFeats(q){
+ const w=xtWorker(),order=[XT.fail%3,(XT.fail+1)%3];
+ if(!w)return xtParse(await xtFetch(q),S.lang);
+ const id=++XWn;return new Promise((ok,no)=>{XWcb.set(id,[ok,no]);w.postMessage({id,q,eps:XT_EP,order,lang:S.lang||''})});
 }
 // ask two servers at once and use whichever answers first (the public servers are often busy)
 async function xtFetch(q){
@@ -3714,18 +3738,26 @@ async function xtFetch(q){
   .then(async r=>{if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.remark&&/runtime error|timed out/i.test(j.remark))throw new Error(j.remark);return j});
  try{return await Promise.any(order.map(one))}finally{ctl.forEach(c=>{try{c.abort()}catch(e){}})}
 }
-let xtPT=0,xtPk='';
+let xtPT=0,xtPk='',xtTouch=0;
+// the moment you start moving the map, background loading steps aside
+for(const ev of ['movestart','dragstart','zoomstart','touchstart','wheel'])map.on(ev,()=>{xtTouch=Date.now()});
 function xtPublish(now){
  if(!now){clearTimeout(xtPT);xtPT=setTimeout(()=>xtPublish(true),xtPk?1000:0);return}
+ // never swap the data while you're panning/zooming (it makes the map redo its labels mid-move); wait until it's still
+ if(map.isMoving()||Date.now()-xtTouch<700){clearTimeout(xtPT);xtPT=setTimeout(()=>xtPublish(true),400);return}
  while(XT.feats.size>6000)XT.feats.delete(XT.feats.keys().next().value);
+ const b=map.getBounds(),z=map.getZoom(),PB=XT.pubB;
+ // still inside the area published last time, nothing new loaded and the same zoom band → nothing to do
+ if(!XT.dirty&&PB&&(z<11)===PB.low&&b.getWest()>=PB.W&&b.getEast()<=PB.E&&b.getSouth()>=PB.S&&b.getNorth()<=PB.N)return;
  // only the places around what you're looking at (the view and about one screen around it)
- const b=map.getBounds(),w=b.getEast()-b.getWest(),h=b.getNorth()-b.getSouth(),W=b.getWest()-w,E=b.getEast()+w,So=b.getSouth()-h,N=b.getNorth()+h;
- const f=map.getZoom()<11?[]:[...XT.feats.values()].filter(x=>{const [lng,lat]=x.geometry.coordinates;return lng>=W&&lng<=E&&lat>=So&&lat<=N});
+ const w=b.getEast()-b.getWest(),h=b.getNorth()-b.getSouth(),W=b.getWest()-w,E=b.getEast()+w,So=b.getSouth()-h,N=b.getNorth()+h;
+ XT.pubB={W,E,S:So,N,low:z<11};XT.dirty=false;
+ const f=z<11?[]:[...XT.feats.values()].filter(x=>{const [lng,lat]=x.geometry.coordinates;return lng>=W&&lng<=E&&lat>=So&&lat<=N});
  const key=f.length+'|'+(f[0]&&f[0].id)+'|'+(f.length&&f[f.length-1].id);if(key===xtPk)return;xtPk=key;
  XT.fc={type:'FeatureCollection',features:f};
  const src=map.getSource('xt-osm');if(src)src.setData(XT.fc);
 }
-function xtAdd(feats){for(const f of feats){XT.feats.delete(f.id);XT.feats.set(f.id,f)}}
+function xtAdd(feats){if(feats.length)XT.dirty=true;for(const f of feats){XT.feats.delete(f.id);XT.feats.set(f.id,f)}}
 function xtChip(){const el=$('#xtchip');if(el)el.hidden=!XT.busy}
 async function xtLoadSet(set,pad){
  const need=xtNeeded(set,pad);if(!need.length)return false;
@@ -3738,8 +3770,8 @@ async function xtLoadSet(set,pad){
  XT.busy++;xtChip();
  try{
   const z=XT_SETS[set].z,b=fresh.map(([x,y])=>xtBox(z,x,y)),bb=[Math.min(...b.map(q=>q[0])),Math.min(...b.map(q=>q[1])),Math.max(...b.map(q=>q[2])),Math.max(...b.map(q=>q[3]))];
-  const j=await xtFetch(`[out:json][timeout:30][bbox:${bb.map(v=>v.toFixed(4)).join(',')}];`+XT_SETS[set].q);
-  const feats=xtParse(j);xtAdd(feats);xtPublish();XT.fail=0;
+  const feats=await xtFetchFeats(`[out:json][timeout:30][bbox:${bb.map(v=>v.toFixed(4)).join(',')}];`+XT_SETS[set].q);
+  xtAdd(feats);xtPublish();XT.fail=0;
   // save each square's places (a place goes with the square its middle is in; big areas are kept whole either way)
   const per=new Map(fresh.map(t=>[t[2],[]]));
   for(const f of feats){const [x,y]=tile2(z,...f.geometry.coordinates),k=set+'/'+z+'/'+x+'/'+y;if(per.has(k))per.get(k).push(f);else per.get(fresh[0][2]).push(f)}
@@ -3752,7 +3784,9 @@ let xtRun=false;
 async function xtLoad(){
  if(xtRun)return;xtRun=true;
  // what's on screen first, then the area around it so panning finds places already loaded
- try{for(const [set,pad] of [['main',0],['detail',0],['main',0.6],['detail',0.4]]){try{if(await xtLoadSet(set,pad)&&pad)break}catch(e){break}}}
+ try{for(const [set,pad] of [['main',0],['detail',0],['main',0.6],['detail',0.4]]){
+  if(pad){await new Promise(r=>setTimeout(r,1200));if(map.isMoving()||Date.now()-xtTouch<1200)break} // only look ahead once you've stopped
+  try{if(await xtLoadSet(set,pad)&&pad)break}catch(e){break}}}
  finally{xtRun=false}
  // keep going while squares are missing; after 3 failures in a row wait for the next pan instead of retrying forever
  if(XT.fail<3&&(xtNeeded('main').length||xtNeeded('detail').length))setTimeout(xtLoad,XT.fail?3000*XT.fail:200);
