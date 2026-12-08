@@ -263,7 +263,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08b (smoother place loading)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08d (wildlife: show all species)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -353,7 +353,12 @@ const ed=$('#ed');
 const DPR=window.devicePixelRatio||1,QK='myOsmMap.quality';
 function qualPref(){try{return localStorage.getItem(QK+'.mode')||'auto'}catch(e){return'auto'}}
 function startRatio(){const m=qualPref();let r=m==='sharp'?Math.min(DPR,3):m==='balanced'?1.5:m==='fast'?1:Math.min(2,DPR);
- if(m==='auto'){const a=+(localStorage.getItem(QK+'.auto')||0);if(a)r=Math.min(r,a)}return Math.max(1,Math.min(r,DPR))}
+ if(m==='auto'){const a=+(localStorage.getItem(QK+'.auto')||0);if(a)r=Math.min(r,a);
+  // a bigger map (full-screen preview, a big window) has more pixels to draw every frame, so Auto keeps the total about
+  // the same as the editor's half-size map: what you'd see in the editor is what you get full-screen, without the extra lag
+  const el=document.getElementById('map'),px=el?el.clientWidth*el.clientHeight:0,B=matchMedia("(hover:none)").matches?0.75e6:4.2e6;
+  if(px>0)r=Math.min(r,Math.sqrt(B/px))}
+ return Math.max(1,Math.min(r,DPR))}
 const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},pixelRatio:startRatio(),fadeDuration:0,style:STYLES[S.style][1],center:S.view?S.view.c:[-30,30],zoom:S.view?S.view.z:2,bearing:S.view?S.view.b:0,pitch:S.view?S.view.p:0});
 map.addControl(new maplibregl.NavigationControl(),'top-right');
 map.addControl(new maplibregl.ScaleControl(),'bottom-right');
@@ -366,6 +371,8 @@ map.on('moveend',()=>{if(!PERF.on)return;PERF.on=false;map.off('render',perfFram
  PERF.slow.push(med>26);if(PERF.slow.length>4)PERF.slow.shift();
  if(PERF.slow.length>=3&&PERF.slow.filter(Boolean).length>=3){const r=Math.max(1,+(map.getPixelRatio()-0.5).toFixed(2));
   PERF.slow=[];map.setPixelRatio(r);try{localStorage.setItem(QK+'.auto',r)}catch(e){}}});
+// re-check when the map changes size (entering/leaving the preview, rotating a phone, resizing the window)
+let qRT=0;map.on('resize',()=>{clearTimeout(qRT);qRT=setTimeout(()=>{if(qualPref()!=='auto'||window.__picBusy)return;const r=startRatio();if(Math.abs(r-map.getPixelRatio())>0.05)map.setPixelRatio(r)},300)});
 function setQuality(m){try{localStorage.setItem(QK+'.mode',m);localStorage.removeItem(QK+'.auto')}catch(e){}PERF.slow=[];map.setPixelRatio(startRatio())}
 // 3D buildings only when the map is tilted; flat (much cheaper) when looking straight down
 function flatBuildings(){
@@ -2064,12 +2071,14 @@ function openInfo(){
  $('#icX').onclick=closeInfo;$('#icR').onclick=()=>{INFO.cache.clear();openInfo()};
  $('#icU').onclick=()=>{I.units=infoUS()?'metric':'us';save();openInfo()};
  $('#icAuto').onchange=e=>{I.auto=e.target.checked;save()};
+ card.oninput=e=>{if(e.target.id!=='icWlF')return;const q=e.target.value.trim().toLowerCase();for(const r of card.querySelectorAll('#icWlL .wlr'))r.style.display=!q||r.dataset.n.includes(q)?'':'none'};
  card.onchange=e=>{if(e.target.id==='icWlR'){I.wlR=+e.target.value;save();icReload('wild');return}
   if(e.target.id==='icRawT'){I.rawTimes=e.target.checked;save();return}
   if(e.target.id==='icStn'){INFO.station=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
   if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
  card.onclick=e=>{const cp=e.target.closest&&e.target.closest('[data-copy]');if(cp){navigator.clipboard&&navigator.clipboard.writeText(cp.dataset.copy).catch(()=>{});cp.textContent='✓';setTimeout(()=>{if(cp.isConnected)cp.textContent='⧉'},1200);return}
   const wl=e.target.closest&&e.target.closest('[data-wl]');if(wl){I.wlG=wl.dataset.wl;save();icReload('wild');return}
+  const wa=e.target.closest&&e.target.closest('[data-wlall]');if(wa){INFO.wlAll=wa.dataset.wlall;icReload('wild');return}
   const sv=e.target.closest&&e.target.closest('[data-svopen]');if(sv){const [src,id]=sv.dataset.svopen.split('|');openSV(sv.dataset.ll.split(',').map(Number),src,id);return}
   const ps=e.target.closest&&e.target.closest('[data-psrc]');
   if(ps){I.pastSrc=ps.dataset.psrc;save();const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
@@ -2551,13 +2560,18 @@ Object.assign(INFO_SECT,{
   <div class="kv" id="icBk" style="margin-top:2px"></div><div class="muted" style="margin-top:4px">RESOLVE Ecoregions 2017 (846 ecoregions in 14 biomes).</div>`;
  },
  async wild(lat,lon){
-  const I=infoS(),g=I.wlG||'Mammalia',r=I.wlR||10;
-  const j=await ijson(`https://api.inaturalist.org/v1/observations/species_counts?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius=${r}&quality_grade=research&iconic_taxa=${g}&per_page=15&locale=${encodeURIComponent((navigator.language||'en').slice(0,2))}`,36e5);
+  const I=infoS(),g=I.wlG||'Mammalia',r=I.wlR||10,all=INFO.wlAll===g+'|'+r;
+  const base=`https://api.inaturalist.org/v1/observations/species_counts?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius=${r}&quality_grade=research&iconic_taxa=${g}&locale=${encodeURIComponent((navigator.language||'en').slice(0,2))}`;
+  let j=await ijson(base+(all?'&per_page=500&page=1':'&per_page=15'),36e5);
+  // "Show all": every species in the group, 500 per request (iNaturalist's maximum), up to 10,000
+  if(all&&j.total_results>500){const R2=[...j.results];for(let pg=2;pg<=Math.min(20,Math.ceil(j.total_results/500));pg++){await new Promise(z=>setTimeout(z,400));const k=await ijson(base+'&per_page=500&page='+pg,36e5);R2.push(...(k.results||[]));if(!(k.results||[]).length)break}j={...j,results:R2}}
   const head=`<div class="seg wlg" style="flex-wrap:wrap;margin-bottom:6px">${WLG.map(([k,t])=>`<button data-wl="${k}" aria-pressed="${k===g}">${t}</button>`).join('')}</div>
   <label class="muted">Within <select id="icWlR" style="width:auto">${[2,5,10,25,50].map(v=>`<option value="${v}" ${v===r?'selected':''}>${infoUS()?Math.round(v*0.621371*10)/10+' mi':v+' km'}</option>`).join('')}</select></label>`;
   const R=j.results||[];if(!R.length)return head+'<p class="muted">No confirmed sightings in this group nearby yet.</p>';
-  return head+` <span class="muted">· ${j.total_results} species seen</span>`+R.map(x=>{const t=x.taxon,ph=t.default_photo&&(t.default_photo.square_url||t.default_photo.url);return`<div style="display:flex;gap:8px;align-items:center;margin:5px 0">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">`:'<span style="width:44px;height:44px;flex:none"></span>'}
-   <div style="flex:1;min-width:0"><a href="https://www.inaturalist.org/taxa/${t.id}" target="_blank" rel="noopener"><b>${esc(t.preferred_common_name||t.name)}</b></a>${t.threatened?' <span title="Threatened" style="color:#c92a2a">●</span>':''}${t.introduced?' <span class="muted" title="Introduced here">(introduced)</span>':''}<div class="muted"><i>${esc(t.name)}</i> · ${x.count} sighting${x.count>1?'s':''}</div></div></div>`}).join('')+
+  const btn=j.total_results>15?(all?`<button class="lnk" data-wlall="">Show top 15</button>`:`<button class="lnk" data-wlall="${g}|${r}">Show all ${j.total_results}</button>`):'';
+  const filt=all&&R.length>30?`<input type="search" id="icWlF" placeholder="Filter these ${R.length} species…" style="width:100%;margin:6px 0 2px">`:'';
+  return head+` <span class="muted">· ${j.total_results} species seen</span> ${btn}${filt}<div id="icWlL" ${all?'style="max-height:420px;overflow:auto"':''}>`+R.map(x=>{const t=x.taxon,ph=t.default_photo&&(t.default_photo.square_url||t.default_photo.url);return`<div class="wlr" data-n="${esc(((t.preferred_common_name||'')+' '+t.name).toLowerCase())}" style="display:flex;gap:8px;align-items:center;margin:5px 0">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">`:'<span style="width:44px;height:44px;flex:none"></span>'}
+   <div style="flex:1;min-width:0"><a href="https://www.inaturalist.org/taxa/${t.id}" target="_blank" rel="noopener"><b>${esc(t.preferred_common_name||t.name)}</b></a>${t.threatened?' <span title="Threatened" style="color:#c92a2a">●</span>':''}${t.introduced?' <span class="muted" title="Introduced here">(introduced)</span>':''}<div class="muted"><i>${esc(t.name)}</i> · ${x.count} sighting${x.count>1?'s':''}</div></div></div>`}).join('')+'</div>'+
   `<div class="muted" style="margin-top:4px">Research-grade sightings from <a href="https://www.inaturalist.org/observations?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius=${r}&iconic_taxa=${g}&view=species" target="_blank" rel="noopener">iNaturalist</a>, most-seen first. <span style="color:#c92a2a">●</span> threatened.</div>`;
  }});
 function fmtMa(a){return a>=1000?nf(a/1000,2)+' billion years':a>=1?nf(a,a<10?1:0)+' million years':a>=0.001?nf(a*1000)+' thousand years':'recent'}
@@ -2645,7 +2659,7 @@ function exportPNG(scale){
  const msg=t=>{$('#lnmsg').textContent=t};
  msg('Making the picture…');
  const old=map.getPixelRatio();
- if(scale>1)map.setPixelRatio(old*scale);
+ window.__picBusy=true;setTimeout(()=>{window.__picBusy=false},20000);if(scale>1)map.setPixelRatio(old*scale);
  map.once('idle',()=>{
   map.once('render',()=>{
    try{
@@ -2656,13 +2670,13 @@ function exportPNG(scale){
     g.fillStyle='rgba(255,255,255,0.8)';g.fillRect(o.width-w-fs*1.4,o.height-fs*1.9,w+fs*1.4,fs*1.9);
     g.fillStyle='#333';g.fillText(txt,o.width-w-fs*0.7,o.height-fs*0.6);
     o.toBlob(b=>{
-     if(scale>1)map.setPixelRatio(old);
+     if(scale>1)map.setPixelRatio(old);window.__picBusy=false;
      if(!b){msg("Couldn't make the picture.");return}
      const a=document.createElement('a');a.href=URL.createObjectURL(b);
      const d=new Date();a.download=`My Map ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.png`;
      document.body.appendChild(a);a.click();a.remove();msg(`Saved ${a.download} (${o.width}×${o.height}).`);
     },'image/png');
-   }catch(e){if(scale>1)map.setPixelRatio(old);msg("Couldn't make the picture: "+e.message)}
+   }catch(e){if(scale>1)map.setPixelRatio(old);window.__picBusy=false;msg("Couldn't make the picture: "+e.message)}
   });
   map.triggerRepaint();
  });
