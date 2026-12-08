@@ -257,7 +257,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07e (popularity ranking)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07f (settlement dots)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -490,11 +490,11 @@ function popApply(){
   while(merged.size>1500)merged.delete(merged.keys().next().value);
   const sig=merged.size+'|'+[...merged].slice(-5).join();if(sig!==POP.sig[sl]){POP.sig[sl]=sig;POP.set[sl]=[...merged];changed=true}
  }
- if(changed)reapply();
+ if(changed){reapply();setTimeout(applySdots,300)}
 }
 let popT=0;map.on('moveend',()=>{if(S.rankMode!=='pop')return;clearTimeout(popT);popT=setTimeout(popLoad,600)});
 map.on('idle',()=>{if(S.rankMode==='pop'&&!POP.idleT)POP.idleT=setTimeout(()=>{POP.idleT=0;popApply()},800)});
-function setRankMode(m){S.rankMode=m;save();if(m==='pop')popLoad();reapply();renderRanks();if(typeof renderHier==='function')renderHier()}
+function setRankMode(m){S.rankMode=m;save();setTimeout(applySdots,300);if(m==='pop')popLoad();reapply();renderRanks();if(typeof renderHier==='function')renderHier()}
 function rankJS(sl,p){
  if(S.rankMode==='pop'&&p){const k=p['name:en']??p.name_en??p.name,n=k!=null&&(POP.names.get(String(k).toLowerCase())??(p.name&&POP.names.get(String(p.name).toLowerCase())));if(n!=null&&n!==false)return popRank(n)}
  const c=rankCfg(sl),v=c.by&&p&&c.map[p[c.by]]!=null?c.map[p[c.by]]:(c.base||c.def);
@@ -707,7 +707,7 @@ function satKeeps(L){ // which non-label layers stay drawn over the imagery
  if(L.type==='line'&&sl==='waterway')return S.sat.rivers;
  return false;
 }
-function applyVisibility(){setTimeout(()=>{if(typeof xtLoad==='function'){xtLoad();nadLoad()}},50);
+function applyVisibility(){setTimeout(()=>{if(typeof applySdots==='function')applySdots()},0);setTimeout(()=>{if(typeof xtLoad==='function'){xtLoad();nadLoad()}},50);
  for(const L of Object.values(ORIG)){const sl=L['source-layer'];
   if(!sl&&!(isSat()&&L.type!=='background'))continue;
   if(L.id.startsWith('my-'))continue;
@@ -1312,10 +1312,11 @@ function renderColors(){
 }
 function renderLayers(){
  const sls=[...new Set(Object.values(ORIG).map(L=>L['source-layer']).filter(Boolean))].sort((a,b)=>nm(a).localeCompare(nm(b)));
- $('#layers').innerHTML=sls.map(sl=>`<label class="chk"><input type="checkbox" data-sl="${esc(sl)}" ${S.hidden[sl]?'':'checked'}> ${esc(nm(sl))}</label>`).join('')+`<label class="chk"><input type="checkbox" id="mine" ${S.hideMine?'':'checked'}> My labels</label><label class="chk"><input type="checkbox" id="mineS" ${S.hideShapes?'':'checked'}> My shapes</label>`;
+ $('#layers').innerHTML=sls.map(sl=>`<label class="chk"><input type="checkbox" data-sl="${esc(sl)}" ${S.hidden[sl]?'':'checked'}> ${esc(nm(sl))}</label>`).join('')+`<label class="chk"><input type="checkbox" id="sdots" ${S.sdots===false?'':'checked'}> Settlement dots</label><label class="chk"><input type="checkbox" id="mine" ${S.hideMine?'':'checked'}> My labels</label><label class="chk"><input type="checkbox" id="mineS" ${S.hideShapes?'':'checked'}> My shapes</label>`;
  $('#layers').querySelectorAll('[data-sl]').forEach(c=>c.onchange=()=>{if(c.checked)delete S.hidden[c.dataset.sl];else S.hidden[c.dataset.sl]=true;applyVisibility();save()});
  const mine=()=>PINL.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',S.hideMine?'none':'visible'));
  $('#mine').onchange=e=>{S.hideMine=!e.target.checked;mine();save()};mine();
+ $('#sdots').onchange=e=>{S.sdots=e.target.checked;applySdots();save();renderHier()};
  $('#mineS').onchange=e=>{S.hideShapes=!e.target.checked;applyShapeFilters();save()};
 }
 
@@ -1349,7 +1350,9 @@ function renderRanks(){
 }
 function renderHier(){
  const sls=[...new Set(Object.values(ORIG).filter(L=>L.type==='symbol'&&!L.id.startsWith('my-')).map(L=>L['source-layer']).filter(Boolean))].sort((a,b)=>nm(a).localeCompare(nm(b)));
- $('#hier').innerHTML=`<label class="chk"><input type="checkbox" id="hauto" ${S.autoTiers?'checked':''}> Use these tiers for all place &amp; water names</label>
+ $('#hier').innerHTML=`<div class="rrow" style="margin-bottom:6px"><span><b>Settlement dots</b></span><span class="tctl"><label class="muted" style="margin:0">Size <input type="range" id="sdsz" min="0.5" max="2.5" step="0.1" value="${+S.sdotSize||1}" style="width:90px"></label><input type="color" id="sdcol" value="${S.sdotColor||'#6f6a64'}" title="Dot color" style="width:34px;padding:0;height:26px">${S.sdotColor?'<button id="sdcolx" title="Back to automatic color">↺</button>':''}</span></div>
+ <p class="muted" style="margin-top:0">Small dots show where towns, villages and hamlets are when you're zoomed out past their names. ${S.sdots===false?'(Turned off under Map layers.)':''}</p>
+ <label class="chk"><input type="checkbox" id="hauto" ${S.autoTiers?'checked':''}> Use these tiers for all place &amp; water names</label>
  <p class="muted" ${S.autoTiers?'hidden':''}>Off: place names use the base map's own sizes, which differ very little between villages, towns and cities.</p>
  <label class="chk"><input type="checkbox" id="hshade" ${S.tierShade!==false?'checked':''}> Lighter text for smaller places</label>
  <label class="chk"><input type="checkbox" id="hrs" ${S.rankSize.on?'checked':''}> Size by rank within each tier</label>
@@ -1380,6 +1383,9 @@ function renderHier(){
  $('#hrs').onchange=e=>{S.rankSize.on=e.target.checked;save();reapply();renderHier()};
  $('#hp').oninput=e=>{S.rankSize.pct=+e.target.value;$('#hpo').textContent=S.rankSize.pct+'%';save();reapply()};
  $('#hp').onchange=renderHier;
+ $('#sdsz').oninput=e=>{S.sdotSize=+e.target.value;applySdots()};$('#sdsz').onchange=()=>save();
+ $('#sdcol').oninput=e=>{S.sdotColor=e.target.value;applySdots()};$('#sdcol').onchange=()=>{save();renderHier()};
+ if($('#sdcolx'))$('#sdcolx').onclick=()=>{delete S.sdotColor;applySdots();save();renderHier()};
  $('#hauto').onchange=e=>{S.autoTiers=e.target.checked;save();reapply();renderHier()};
  $('#hshade').onchange=e=>{S.tierShade=e.target.checked;save();reapply()};
  h.querySelectorAll('[data-rpx]').forEach(x=>x.onchange=()=>{const v=+x.value;if(v>0)S.rankPx[x.dataset.rpx]=Math.min(40,Math.max(6,v));save();reapply();renderHier()});
@@ -3267,6 +3273,18 @@ function prefetchGlyphs(){
   fetch(u,{mode:'cors',credentials:'omit'}).catch(()=>{});
  }
 }
+// dot size: by kind of place (bigger for towns), a touch bigger for better-known places in Popularity mode,
+// then fading out once you're close enough that the names show anyway
+function sdotPaint(C){
+ C=C||mapTextCols();const k=+S.sdotSize||1,col=S.sdotColor||(C.lt?'#6f6a64':'#b9b4ad');
+ const base=['match',['get','class'],'city',3.4,'town',3,'village',2.4,1.9];
+ const pop=S.rankMode==='pop'?['interpolate',['linear'],['to-number',rankExpr('place'),15],1,1.6,10,1.15,15,1,20,0.9]:1;
+ const r=z=>['*',k*(z<9?0.9:z<12?1:1.1),base,pop];
+ return{'circle-radius':['interpolate',['linear'],['zoom'],6,r(6),10,r(10),14,r(14)],'circle-color':col,'circle-stroke-color':C.lt?'#ffffff':'#1b1b1b','circle-stroke-width':0.6,
+  'circle-opacity':['interpolate',['linear'],['zoom'],10,['match',['get','class'],'hamlet',0.75,0.85],12,['match',['get','class'],'town',0.5,'city',0.5,0.8],14,['match',['get','class'],'village',0.35,'hamlet',0.6,0.15],16,['match',['get','class'],'hamlet',0.2,0]],
+  'circle-stroke-opacity':['interpolate',['linear'],['zoom'],12,0.9,16,0]};
+}
+function applySdots(){if(!map.getLayer('xt-sdots'))return;try{const P=sdotPaint();for(const [k,v] of Object.entries(P))map.setPaintProperty('xt-sdots',k,v);map.setLayoutProperty('xt-sdots','visibility',S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow)?'none':'visible')}catch(e){}}
 function addMoreLabels(){
  const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
  const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
@@ -3300,6 +3318,10 @@ function addMoreLabels(){
     'text-anchor':'top','text-offset':[0,0.6],'text-max-width':8,'text-optional':true,'icon-optional':true},
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
+ // settlement dots: where towns, villages and hamlets are, before their names fit (under every label)
+ map.addLayer({id:'xt-sdots',type:'circle',source:src,'source-layer':'place',minzoom:6,
+  filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['city','town','village','hamlet'],true,false]],
+  layout:{visibility:S.sdots===false?'none':'visible'},paint:sdotPaint(C)},before);
  // house numbers on buildings, close in (these styles don't draw them)
  if(!has('housenumber'))map.addLayer({id:'xt-housenum',type:'symbol',source:src,'source-layer':'housenumber',minzoom:17,
   layout:{'text-field':['to-string',['get','housenumber']],'text-font':ft(''),'text-size':['interpolate',['linear'],['zoom'],17,10,19,12],'text-padding':2,'text-max-width':6},
@@ -3312,7 +3334,7 @@ function addMoreLabels(){
  // live OpenStreetMap layer
  map.addSource('xt-osm',{type:'geojson',data:XT.fc});
  map.addLayer({id:'xt-osm',type:'symbol',source:'xt-osm',minzoom:11,filter:['>=',['zoom'],['get','mz']],
-  layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['get','it'],['literal',ft('i')],['literal',ft('')]],'text-size':11,
+  layout:{'icon-image':['get','ic'],'text-field':['get','name'],'text-font':['case',['==',['get','it'],true],['literal',ft('i')],['literal',ft('')]],'text-size':11,
    'text-anchor':['case',['==',['get','ic'],''],'center','top'],'text-offset':['case',['==',['get','ic'],''],['literal',[0,0]],['literal',[0,0.6]]],'text-max-width':8,'text-optional':true,'icon-optional':true},
   paint:{'text-color':C.txt,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
 }
