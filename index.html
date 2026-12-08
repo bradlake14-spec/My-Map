@@ -257,7 +257,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07f (settlement dots)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07g (settlement dots further out)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1079,7 +1079,7 @@ map.on('style.load',()=>{
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(SD.parts.size)sdPublish();sdLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -3275,16 +3275,50 @@ function prefetchGlyphs(){
 }
 // dot size: by kind of place (bigger for towns), a touch bigger for better-known places in Popularity mode,
 // then fading out once you're close enough that the names show anyway
-function sdotPaint(C){
+function sdotPaint(C,far){
  C=C||mapTextCols();const k=+S.sdotSize||1,col=S.sdotColor||(C.lt?'#6f6a64':'#b9b4ad');
  const base=['match',['get','class'],'city',3.4,'town',3,'village',2.4,1.9];
  const pop=S.rankMode==='pop'?['interpolate',['linear'],['to-number',rankExpr('place'),15],1,1.6,10,1.15,15,1,20,0.9]:1;
  const r=z=>['*',k*(z<9?0.9:z<12?1:1.1),base,pop];
  return{'circle-radius':['interpolate',['linear'],['zoom'],6,r(6),10,r(10),14,r(14)],'circle-color':col,'circle-stroke-color':C.lt?'#ffffff':'#1b1b1b','circle-stroke-width':0.6,
-  'circle-opacity':['interpolate',['linear'],['zoom'],10,['match',['get','class'],'hamlet',0.75,0.85],12,['match',['get','class'],'town',0.5,'city',0.5,0.8],14,['match',['get','class'],'village',0.35,'hamlet',0.6,0.15],16,['match',['get','class'],'hamlet',0.2,0]],
+  // the far-out dots hand over to the map's own place data where it starts (villages ~9, hamlets ~11)
+  'circle-opacity':far?['interpolate',['linear'],['zoom'],8.6,['match',['get','class'],'hamlet',0.75,0.85],9.2,['match',['get','class'],'hamlet',0.75,0],10.6,['match',['get','class'],'hamlet',0.75,0],11.2,0]
+   :['interpolate',['linear'],['zoom'],8.6,['match',['get','class'],'city',0.85,0],9.2,['match',['get','class'],'hamlet',0,0.85],10.6,['match',['get','class'],'hamlet',0,0.85],11.2,['match',['get','class'],'hamlet',0.75,0.85],12,['match',['get','class'],'town',0.5,'city',0.5,0.8],14,['match',['get','class'],'village',0.35,'hamlet',0.6,0.15],16,['match',['get','class'],'hamlet',0.2,0]],
   'circle-stroke-opacity':['interpolate',['linear'],['zoom'],12,0.9,16,0]};
 }
-function applySdots(){if(!map.getLayer('xt-sdots'))return;try{const P=sdotPaint();for(const [k,v] of Object.entries(P))map.setPaintProperty('xt-sdots',k,v);map.setLayoutProperty('xt-sdots','visibility',S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow)?'none':'visible')}catch(e){}}
+function applySdots(){const off=S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow);
+ for(const [id,far] of [['xt-sdots',false],['xt-sdfar',true]]){if(!map.getLayer(id))continue;try{const P=sdotPaint(null,far);for(const [k,v] of Object.entries(P))map.setPaintProperty(id,k,v);map.setLayoutProperty(id,'visibility',off?'none':'visible')}catch(e){}}
+ if(!off)sdLoad();}
+/* far-out settlement dots: every town, village (and, closer in, hamlet) in view, as bare points from OpenStreetMap
+   (compact CSV from the Overpass servers), in big squares, each fetched once and kept on this device for 30 days */
+const SD={tiles:new Map(),fc:{type:'FeatureCollection',features:[]},parts:new Map(),busy:false};
+const SD_SETS=[{k:'tv',z:6,from:4.5,to:9.3,q:'node["place"~"^(city|town|village)$"];'},{k:'ham',z:8,from:7.8,to:11.3,q:'node["place"="hamlet"];'}];
+async function sdTile(set,x,y){
+ const k='sd/'+set.k+'/'+set.z+'/'+x+'/'+y;if(SD.parts.has(k))return;
+ const h=await XDB.get(k);if(h&&Date.now()-h.t<30*864e5){SD.parts.set(k,h.f);return}
+ const [s0,w,n,e]=xtBox(set.z,x,y),q=`[out:csv(::lat,::lon,place;false;",")][timeout:90][bbox:${s0.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)}];${set.q}out qt;`;
+ const ctl=XT_EP.map(()=>new AbortController());
+ const txt=await Promise.any([0,1].map(i=>fetch(XT_EP[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}))).finally(()=>ctl.forEach(c=>{try{c.abort()}catch(_){}}));
+ if(/runtime error|timed out/i.test(txt.slice(0,300)))throw new Error('busy');
+ const f=[];for(const l of txt.split('\n')){const [a,b,c]=l.split(',');if(!c)continue;f.push([+(+b).toFixed(4),+(+a).toFixed(4),c.trim()[0]])} // [lon,lat,c|t|v|h]
+ SD.parts.set(k,f);XDB.put(k,{t:Date.now(),f});
+ while(SD.parts.size>40)SD.parts.delete(SD.parts.keys().next().value);
+}
+async function sdLoad(){
+ if(SD.busy||!map.getSource('xt-sdfar')||S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow))return;
+ const z=map.getZoom(),b=map.getBounds(),jobs=[];
+ for(const set of SD_SETS){if(z<set.from||z>set.to)continue;const n=1<<set.z,[x0,y0]=tile2(set.z,b.getWest(),b.getNorth()),[x1,y1]=tile2(set.z,b.getEast(),b.getSouth());
+  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const xx=((x%n)+n)%n;if(!SD.parts.has('sd/'+set.k+'/'+set.z+'/'+xx+'/'+y))jobs.push([set,xx,y])}}
+ if(!jobs.length||jobs.length>16)return;
+ SD.busy=true;
+ try{for(const [set,x,y] of jobs){try{await sdTile(set,x,y)}catch(e){break}sdPublish()}}finally{SD.busy=false}
+}
+function sdPublish(){
+ const C={c:'city',t:'town',v:'village',h:'hamlet'},feats=[];
+ for(const f of SD.parts.values())for(const [lon,lat,c] of f)feats.push({type:'Feature',properties:{class:C[c]||'village'},geometry:{type:'Point',coordinates:[lon,lat]}});
+ SD.fc={type:'FeatureCollection',features:feats};const s2=map.getSource('xt-sdfar');if(s2)s2.setData(SD.fc);
+}
+let sdT=0;map.on('moveend',()=>{clearTimeout(sdT);sdT=setTimeout(sdLoad,500)});
 function addMoreLabels(){
  const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
  const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
@@ -3319,6 +3353,9 @@ function addMoreLabels(){
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
  // settlement dots: where towns, villages and hamlets are, before their names fit (under every label)
+ // zoomed out past where the map's data has small places, the dots come from OpenStreetMap directly (see sdLoad)
+ map.addSource('xt-sdfar',{type:'geojson',data:SD.fc,maxzoom:12});
+ map.addLayer({id:'xt-sdfar',type:'circle',source:'xt-sdfar',minzoom:4.5,maxzoom:11.5,layout:{visibility:S.sdots===false?'none':'visible'},paint:sdotPaint(C,true)},before);
  map.addLayer({id:'xt-sdots',type:'circle',source:src,'source-layer':'place',minzoom:6,
   filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['city','town','village','hamlet'],true,false]],
   layout:{visibility:S.sdots===false?'none':'visible'},paint:sdotPaint(C)},before);
