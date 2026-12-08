@@ -115,7 +115,7 @@ body.svon #tools{right:calc(46% + 10px)}@media(max-width:700px){body.svon #tools
 #coordMode,#coordPin{border:0;border-right:1px solid var(--line);background:none;padding:2px 8px;min-height:0;font-size:15px;line-height:1}#coordPin{border-right:0;border-left:1px solid var(--line);font-size:13px}#coordMode.on{background:var(--acc);color:#fff}
 #xhair{position:absolute;z-index:2;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;display:none;left:50%;top:50%}body.ccm #xhair{display:block}
 #xhair:before,#xhair:after{content:'';position:absolute;background:#e03131;box-shadow:0 0 0 1px #fffc}#xhair:before{left:12px;top:0;width:2px;height:26px}#xhair:after{top:12px;left:0;height:2px;width:26px}
-body.toolsoff #tools>button:not(#tHide),body.toolsoff .maplibregl-ctrl-top-right{display:none!important}#tHide{padding:6px 9px!important;font-weight:700}
+body.toolsoff #tools>button:not(#tHide),body.toolsoff .maplibregl-ctrl-compass{display:none!important}#tHide{padding:6px 9px!important;font-weight:700}
 @media(max-width:900px){body.tm.ccm #coordbox{display:flex}}@media(max-width:700px){body.pv.ccm #coordbox{display:flex}body.ic #coordbox{display:none!important}}
 #coordInfo{border:0;border-left:1px solid var(--line);background:none;padding:2px 9px;min-height:0;color:#1d6fd6;font-size:15px;font-weight:600}#coordInfo.on{background:#1d6fd6;color:#fff}
 #infocard{position:absolute;left:10px;bottom:44px;z-index:5;width:min(360px,calc(100% - 20px));max-height:min(70vh,calc(100% - 120px));overflow:auto;background:var(--bg);box-shadow:0 4px 18px #0005;border-radius:12px;font-size:13px;line-height:1.45;overscroll-behavior:contain}#infocard[hidden]{display:none}
@@ -263,7 +263,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07i (crosshair coordinates, hide buttons)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08a (hide buttons keeps zoom and fullscreen)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
