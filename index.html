@@ -118,6 +118,7 @@ body.svon #tools{right:calc(46% + 10px)}@media(max-width:700px){body.svon #tools
 #infocard details{border-bottom:1px solid var(--line)}#infocard summary{padding:8px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}#infocard summary::-webkit-details-marker{display:none}#infocard summary::after{content:'▸';margin-left:auto;color:var(--mute);transition:transform .15s}#infocard details[open] summary::after{transform:rotate(90deg)}
 #infocard .icb{padding:0 12px 10px}#infocard .big{font-size:26px;font-weight:600;line-height:1.1}#infocard .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}#infocard .kv span:nth-child(odd){color:var(--mute)}#infocard .hrs{display:flex;gap:2px;overflow-x:auto;padding:4px 0}#infocard .hrs div{flex:none;width:44px;text-align:center;font-size:11.5px}#infocard .days div{display:grid;grid-template-columns:48px 26px 1fr auto;gap:6px;align-items:center;padding:2px 0}#infocard .bar{height:6px;border-radius:3px;background:linear-gradient(90deg,#4dabf7,#ffa94d)}#infocard a{color:#1d6fd6}#infocard .wl{margin:0;padding-left:16px}#infocard table.mt{border-collapse:collapse;font-size:11.5px;width:100%}#infocard .mt td,#infocard .mt th{padding:2px 5px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}#infocard pre.raw .rt{color:var(--mute);user-select:none}
 #infocard pre.raw{font:11px ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;background:var(--line);padding:6px 8px;border-radius:6px;max-height:240px;overflow:auto;margin:4px 0}#infocard .seg button{min-height:26px}#infocard .ift{padding:8px 12px;color:var(--mute);font-size:11.5px}
+#infocard .cf code{font:11.5px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}#infocard .cpy{min-height:0;padding:0 5px;font-size:11px;line-height:18px;vertical-align:1px}#infocard table.fct td{vertical-align:middle;white-space:nowrap}#infocard .wlg button{font-size:11.5px;padding:2px 7px}
 @media(max-width:700px){#infocard{left:0;right:0;bottom:0;width:auto;max-height:calc(100% - 6px);border-radius:14px 14px 0 0}body.ic #coordbox{display:none}}
 #coordX{border:0;border-left:1px solid var(--line);background:none;padding:2px 8px;min-height:0;color:var(--mute);font-size:13px}#coordX:hover{color:#e03131}
 #modebar{top:60px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
@@ -257,7 +258,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07g (settlement dots further out)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07h (more info-card sections)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -310,7 +311,7 @@ const TIERS_DEF=[
  {k:'water',label:'Water',size:13,font:'italic',upper:false,color:''}];
 const FONTS={regular:'Noto Sans Regular',bold:'Noto Sans Bold',italic:'Noto Sans Italic'};
 const cloneTiers=()=>TIERS_DEF.map(t=>({...t}));
-const DEF={sv:{on:false,src:'mly'},info:{auto:false,units:null,open:{place:true,wx:true,past:false,elev:true,sun:true,air:false,sea:false,wiki:false,dist:false,sv:true}},us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
+const DEF={sv:{on:false,src:'mly'},info:{auto:false,units:null,open:{place:true,coord:false,wx:true,fc:false,past:false,clim:false,elev:true,sun:true,day:false,air:false,sea:false,water:false,geo:false,eq:false,biome:false,wild:false,wiki:false,dist:false,sv:true}},us:{topo:false,topoOp:0.85,radar:false,radOp:0.7,radAnim:false,topoYear:null,radPast:false,radDate:'2013-05-20',radClock:'12:00'},time:{on:false,d:'1900',ohm:true,borders:true,fill:true,img:true,hideNow:true},rankPx:{'8':17.5,'10':14},rankZoomOn:true,rankZoom:{1:0,2:2,3:3,4:4,5:4,6:5,7:6,8:6,9:7,10:8,11:9,12:10,13:11,14:12,15:13,16:14,17:15,18:16,19:16,20:17},hist:true,img:{src:'auto',sel:{},cmp:{}},wb:{rel:null,cmp:false,cmpRel:null,only:false},shapes:[],places:[],roads:{},shields:true,terrain:{shade:false,int:0.5,threeD:false,exag:1.5},units:'km',hideShapes:false,solidRoads:true,showRanks:false,density:0,rankOv:{},tiers:null,autoTiers:true,layerScale:{},style:'liberty',lang:'default',rules:[],pins:[],colors:{},hidden:{},view:null,sat:{op:1,roads:true,borders:true,rivers:false}};
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S={...DEF}}
 /* preview: a map code in the address (#preview=...) or baked into a preview file */
 const enc=o=>{const j=JSON.stringify(o);return window.LZString?LZString.compressToEncodedURIComponent(j):'b~'+btoa(unescape(encodeURIComponent(j)))};
@@ -1079,7 +1080,7 @@ map.on('style.load',()=>{
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(SD.parts.size)sdPublish();sdLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -2032,20 +2033,23 @@ const U=()=>infoUS()?{t:'°F',w:'mph',p:'in',h:'ft'}:{t:'°C',w:'km/h',p:'mm',h:
 function forecastURL(lat,lon){return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=7${wxQ()}`+
  '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day,pressure_msl,visibility'+
  '&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,sunrise,sunset,daylight_duration,uv_index_max'}
-const SECT=[['place','📍 Place'],['wx','🌤️ Weather now'],['past','🕰️ Past weather'],['elev','⛰️ Elevation'],['sun','🌅 Time, sun & moon'],['air','🌬️ Air quality & pollen'],['sea','🌊 Ocean'],['wiki','📚 Nearby on Wikipedia'],['dist','📏 Distance'],['sv','📷 Street view']];
+const SECT=[['place','📍 Place'],['coord','🧭 Coordinate formats'],['wx','🌤️ Weather now'],['fc','📅 Forecast (48 h & 16 days)'],['past','🕰️ Past weather'],['clim','📊 Climate normals'],['elev','⛰️ Elevation'],['sun','🌅 Time, sun & moon'],['day','🌗 Daylight through the year'],['air','🌬️ Air quality & pollen'],['sea','🌊 Ocean'],['water','🏞️ Rivers & tides'],['geo','🪨 Geology'],['eq','🌋 Nearby earthquakes'],['biome','🌳 Biome'],['wild','🦌 Wildlife'],['wiki','📚 Nearby on Wikipedia'],['dist','📏 Distance'],['sv','📷 Street view']];
 function openInfo(){
  if(!coordLock)return;const [lon,lat]=coordLock,I=infoS(),card=$('#infocard'),q=++INFO.seq;
  card.innerHTML=`<div class="ich"><b>${lat.toFixed(5)}, ${lon.toFixed(5)}</b><button id="icU" title="Switch units">${infoUS()?'°F':'°C'}</button><button id="icR" title="Refresh" aria-label="Refresh">↻</button><button id="icX" title="Close" aria-label="Close">✕</button></div>`+
   SECT.map(([k,t])=>`<details data-s="${k}" ${I.open[k]?'open':''}><summary>${t}</summary><div class="icb" id="ic-${k}"><span class="muted">Loading…</span></div></details>`).join('')+
-  `<div class="ift"><label class="chk" style="margin:0"><input type="checkbox" id="icAuto" ${I.auto?'checked':''}> Open this card whenever I lock a spot</label><div>Weather, elevation, air &amp; ocean: Open-Meteo · Place: OpenStreetMap · Articles: Wikipedia</div></div>`;
+  `<div class="ift"><label class="chk" style="margin:0"><input type="checkbox" id="icAuto" ${I.auto?'checked':''}> Open this card whenever I lock a spot</label><div>Weather, climate, elevation, air, ocean &amp; river model: Open-Meteo · Place: OpenStreetMap · Articles: Wikipedia · Gauges &amp; quakes: USGS · Tides: NOAA · Geology: Macrostrat · Biomes: RESOLVE · Wildlife: iNaturalist</div></div>`;
  card.hidden=false;$('#coordInfo').classList.add('on');document.body.classList.add('ic');
  $('#icX').onclick=closeInfo;$('#icR').onclick=()=>{INFO.cache.clear();openInfo()};
  $('#icU').onclick=()=>{I.units=infoUS()?'metric':'us';save();openInfo()};
  $('#icAuto').onchange=e=>{I.auto=e.target.checked;save()};
- card.onchange=e=>{if(e.target.id==='icRawT'){I.rawTimes=e.target.checked;save();return}
+ card.onchange=e=>{if(e.target.id==='icWlR'){I.wlR=+e.target.value;save();icReload('wild');return}
+  if(e.target.id==='icRawT'){I.rawTimes=e.target.checked;save();return}
   if(e.target.id==='icStn'){INFO.station=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
   if(e.target.id==='icPD'&&e.target.value){INFO.pastDay=e.target.value;const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq)}};
- card.onclick=e=>{const sv=e.target.closest&&e.target.closest('[data-svopen]');if(sv){const [src,id]=sv.dataset.svopen.split('|');openSV(sv.dataset.ll.split(',').map(Number),src,id);return}
+ card.onclick=e=>{const cp=e.target.closest&&e.target.closest('[data-copy]');if(cp){navigator.clipboard&&navigator.clipboard.writeText(cp.dataset.copy).catch(()=>{});cp.textContent='✓';setTimeout(()=>{if(cp.isConnected)cp.textContent='⧉'},1200);return}
+  const wl=e.target.closest&&e.target.closest('[data-wl]');if(wl){I.wlG=wl.dataset.wl;save();icReload('wild');return}
+  const sv=e.target.closest&&e.target.closest('[data-svopen]');if(sv){const [src,id]=sv.dataset.svopen.split('|');openSV(sv.dataset.ll.split(',').map(Number),src,id);return}
   const ps=e.target.closest&&e.target.closest('[data-psrc]');
   if(ps){I.pastSrc=ps.dataset.psrc;save();const el=$('#ic-past');el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad('past',lat,lon,INFO.seq);return}
   if(e.target.id==='icRawCopy'){const withT=$('#icRawT')?$('#icRawT').checked:true,txt=(INFO.raw||[]).map(([t,m])=>withT?t.trim()+'  '+m:m).join('\n');if(navigator.clipboard)navigator.clipboard.writeText(txt).catch(()=>{});e.target.textContent='Copied';setTimeout(()=>{if(e.target.isConnected)e.target.textContent='Copy all'},1500);return}
@@ -2251,6 +2255,292 @@ const INFO_SECT={
   const here=[lon,lat],c=map.getCenter(),rows=[['Map center',[c.lng,c.lat]]];if(INFO.prev&&(INFO.prev[0]!==lon||INFO.prev[1]!==lat))rows.push(['Previous red dot',INFO.prev]);
   return`<div class="kv">${rows.map(([k,p])=>{const km=hav(p,here);return`<span>From ${k}</span><span>${idist(km)} toward ${compass(brg(p,here))} (${Math.round(brg(p,here))}°)</span>`}).join('')}</div><div class="muted" style="margin-top:4px">Straight-line (great-circle) distance.</div>`;
  }};
+/* ---------- more info-card sections: forecast, coordinate formats, climate normals, daylight through the year,
+   rivers & tides, geology, earthquakes, biome, wildlife. All free with no key. ---------- */
+// fill a placeholder once its section's HTML is on screen (some parts arrive later than the rest)
+function icLater(id,p,q){Promise.resolve(p).then(h=>h,e=>`<span class="muted">Couldn't load this (${esc(String(e&&e.message||e))}).</span>`).then(h=>new Promise(r=>setTimeout(()=>r(h),0))).then(h=>{if(q!==INFO.seq)return;const el=document.getElementById(id);if(el)el.innerHTML=h})}
+function icReload(k){const [lon,lat]=coordLock||[];const el=$('#ic-'+k);if(!el||lat==null)return;el.dataset.done='';el.innerHTML='<span class="muted">Loading…</span>';infoLoad(k,lat,lon,INFO.seq)}
+const cToU=c=>c==null?null:infoUS()?c*9/5+32:c,mmToU=(mm,d)=>mm==null?'—':infoUS()?nf(mm/25.4,d??1)+' in':nf(mm,d??0)+' mm',cmToU=(cm,d)=>cm==null?'—':infoUS()?nf(cm/2.54,d??1)+' in':nf(cm,d??0)+' cm';
+const kmhToU=v=>v==null?null:infoUS()?v*0.621371:v;
+async function xcache(key,days,fn){const h=await XDB.get(key);if(h&&Date.now()-h.t<days*864e5)return h.v;const v=await fn();XDB.put(key,{t:Date.now(),v});return v}
+async function tzFor(lat,lon){try{return(await ijson(forecastURL(lat,lon))).timezone}catch(e){return Intl.DateTimeFormat().resolvedOptions().timeZone}}
+
+/* ----- coordinate formats ----- */
+function fmtDMS(v,P,N){const t=Math.round(Math.abs(v)*360000),d=Math.floor(t/360000),m=Math.floor(t%360000/6000),s=(t%6000)/100;return`${d}° ${pad2(m)}′ ${s.toFixed(2).padStart(5,'0')}″ ${v<0?N:P}`}
+function fmtDDM(v,P,N){const t=Math.round(Math.abs(v)*600000),d=Math.floor(t/600000),m=(t%600000)/10000;return`${d}° ${m.toFixed(4).padStart(7,'0')}′ ${v<0?N:P}`}
+function toUTM(lat,lon){
+ if(lat>84||lat<-80)return null;
+ let z=Math.floor((lon+180)/6)+1;if(z>60)z=60;
+ if(lat>=56&&lat<64&&lon>=3&&lon<12)z=32;
+ if(lat>=72&&lat<84){if(lon>=0&&lon<9)z=31;else if(lon>=9&&lon<21)z=33;else if(lon>=21&&lon<33)z=35;else if(lon>=33&&lon<42)z=37}
+ const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2),r=Math.PI/180,p=lat*r,l=(lon-((z-1)*6-180+3))*r;
+ const sp=Math.sin(p),cp=Math.cos(p),tp=Math.tan(p),N=a/Math.sqrt(1-e2*sp*sp),T=tp*tp,C=ep2*cp*cp,A=cp*l;
+ const M=a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*p-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*p)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*p)-(35*e2**3/3072)*Math.sin(6*p));
+ const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+500000;
+ let No=k0*(M+N*tp*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720));if(lat<0)No+=1e7;
+ return{z,band:'CDEFGHJKLMNPQRSTUVWXX'[Math.floor((lat+80)/8)],E,N:No};
+}
+function toMGRS(u){if(!u)return null;const set=['ABCDEFGH','JKLMNPQR','STUVWXYZ'][(u.z-1)%3],rows='ABCDEFGHJKLMNPQRSTUV';
+ const e=Math.floor(u.E/1e5),n=Math.floor(u.N/1e5),col=set[(e-1+8)%8],row=rows[(n+(u.z%2===0?5:0))%20];
+ return`${u.z}${u.band} ${col}${row} ${String(Math.floor(u.E%1e5)).padStart(5,'0')} ${String(Math.floor(u.N%1e5)).padStart(5,'0')}`}
+function geohash(lat,lon,len=10){const B='0123456789bcdefghjkmnpqrstuvwxyz';let la=[-90,90],lo=[-180,180],h='',bit=0,ch=0,ev=true;
+ while(h.length<len){const r=ev?lo:la,v=ev?lon:lat,m=(r[0]+r[1])/2;if(v>=m){ch=ch*2+1;r[0]=m}else{ch=ch*2;r[1]=m}ev=!ev;if(++bit===5){h+=B[ch];bit=0;ch=0}}return h}
+function maidenhead(lat,lon){let x=lon+180,y=lat+90;const U='ABCDEFGHIJKLMNOPQR',l='abcdefghijklmnopqrstuvwx';
+ const a=Math.floor(x/20),b=Math.floor(y/10);x-=a*20;y-=b*10;const c=Math.floor(x/2),d=Math.floor(y);x-=c*2;y-=d;
+ const e=Math.floor(x*12),f=Math.floor(y*24);x-=e/12;y-=f/24;const g=Math.floor(x*120),h=Math.floor(y*240);
+ return U[Math.min(a,17)]+U[Math.min(b,17)]+c+d+l[e]+l[f]+g+h}
+function plusCode(lat,lon){const A='23456789CFGHJMPQRVWX';lat=Math.min(Math.max(lat,-90),90-1e-9);lon=((lon+180)%360+360)%360-180;
+ let y=lat+90,x=lon+180,res=20,c='';
+ for(let i=0;i<5;i++){const dy=Math.min(19,Math.floor(y/res+1e-12)),dx=Math.min(19,Math.floor(x/res+1e-12));y-=dy*res;x-=dx*res;c+=A[dy]+A[dx];if(i===3)c+='+';res/=20}
+ const ry=Math.min(4,Math.floor(y/(0.000125/5))),rx=Math.min(3,Math.floor(x/(0.000125/4)));return c+A[ry*4+rx]}
+
+/* ----- sun position through the year (NOAA-style sunrise equation) ----- */
+function sunDay(y,m,d,lat,lon){const r=Math.PI/180,J=Date.UTC(y,m,d,12)/864e5+2440587.5,n=Math.ceil(J-2451545+0.0008),Js=n-lon/360;
+ const M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*r)+0.02*Math.sin(2*M*r)+0.0003*Math.sin(3*M*r),L=(M+C+180+102.9372)%360;
+ const Jt=2451545+Js+0.0053*Math.sin(M*r)-0.0069*Math.sin(2*L*r),sd=Math.sin(L*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd));
+ const cw=(Math.sin(-0.833*r)-Math.sin(lat*r)*sd)/(Math.cos(lat*r)*cd),toD=j=>new Date((j-2440587.5)*864e5);
+ if(cw>1)return{len:0,noon:toD(Jt),polar:'night'};if(cw<-1)return{len:24,noon:toD(Jt),polar:'day'};
+ const w=Math.acos(cw)/r;return{len:w/7.5,rise:toD(Jt-w/360),set:toD(Jt+w/360),noon:toD(Jt)}}
+function hmLen(h){const m=Math.round(h*60);return`${Math.floor(m/60)} h ${pad2(m%60)} min`}
+
+/* ----- 30-year climate (Open-Meteo ERA5 reanalysis, 1991–2020), kept on this device ----- */
+function climData(lat,lon){const la=lat.toFixed(2),lo=lon.toFixed(2);
+ return xcache(`clim/${la}/${lo}`,365,async()=>{const r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${la}&longitude=${lo}&start_date=1991-01-01&end_date=2020-12-31&timezone=auto&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,sunshine_duration,wind_gusts_10m_max`);
+  if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.daily)throw new Error(j.reason||'no data');
+  const d=j.daily,mo=Array.from({length:12},()=>({hi:0,lo:0,n:0,p:0,s:0,sun:0,rd:0,sd:0,rhi:-1e9,rhiY:0,rlo:1e9,rloY:0})),yr={frost:0,ice:0,hot:0,vhot:0,trop:0,gale:0,rain:0,snow:0,heavy:0};
+  for(let i=0;i<d.time.length;i++){const m=+d.time[i].slice(5,7)-1,o=mo[m],hi=d.temperature_2m_max[i],lo=d.temperature_2m_min[i],p=d.precipitation_sum[i]||0,s=d.snowfall_sum[i]||0;if(hi==null||lo==null)continue;
+   o.hi+=hi;o.lo+=lo;o.n++;o.p+=p;o.s+=s;o.sun+=(d.sunshine_duration[i]||0)/3600;if(p>=1){o.rd++;yr.rain++}if(s>=1){o.sd++;yr.snow++}if(p>=10)yr.heavy++;
+   if(hi>o.rhi){o.rhi=hi;o.rhiY=d.time[i].slice(0,4)}if(lo<o.rlo){o.rlo=lo;o.rloY=d.time[i].slice(0,4)}
+   if(lo<0)yr.frost++;if(hi<0)yr.ice++;if(hi>=30)yr.hot++;if(hi>=35)yr.vhot++;if(lo>=20)yr.trop++;if((d.wind_gusts_10m_max[i]||0)>=62)yr.gale++}
+  const Y=d.time.length/365.2425,dim=[31,28.25,31,30,31,30,31,31,30,31,30,31];
+  return{tz:j.timezone,elev:j.elevation,years:Math.round(Y),mo:mo.map((o,i)=>({hi:o.hi/o.n,lo:o.lo/o.n,p:o.p/Y,s:o.s/Y,sun:o.sun/Y,rd:o.rd/Y,sd:o.sd/Y,rhi:o.rhi,rhiY:o.rhiY,rlo:o.rlo,rloY:o.rloY,days:dim[i]})),yr:Object.fromEntries(Object.entries(yr).map(([k,v])=>[k,v/Y]))}})}
+function koppen(c,lat){const T=c.mo.map(m=>(m.hi+m.lo)/2),P=c.mo.map(m=>m.p),Ta=T.reduce((a,b)=>a+b)/12,Pa=P.reduce((a,b)=>a+b);
+ const N=lat>=0,sumI=N?[3,4,5,6,7,8]:[9,10,11,0,1,2],winI=N?[9,10,11,0,1,2]:[3,4,5,6,7,8],Ps=sumI.reduce((a,i)=>a+P[i],0),Tmax=Math.max(...T),Tmin=Math.min(...T);
+ const Psmin=Math.min(...sumI.map(i=>P[i])),Psmax=Math.max(...sumI.map(i=>P[i])),Pwmin=Math.min(...winI.map(i=>P[i])),Pwmax=Math.max(...winI.map(i=>P[i])),Pmin=Math.min(...P);
+ const th=20*Ta+(Ps>=0.7*Pa?280:Ps<=0.3*Pa?0:140);
+ if(Tmax<10)return Tmax<0?['EF','Ice cap']:['ET','Tundra'];
+ if(Pa<th){const h=Ta>=18?'h':'k';return Pa<th/2?['BW'+h,h==='h'?'Hot desert':'Cold desert']:['BS'+h,h==='h'?'Hot semi-arid (steppe)':'Cold semi-arid (steppe)']}
+ if(Tmin>=18){if(Pmin>=60)return['Af','Tropical rainforest'];if(Pmin>=100-Pa/25)return['Am','Tropical monsoon'];return[(sumI.includes(P.indexOf(Pmin))?'As':'Aw'),'Tropical savanna']}
+ const s=Psmin<40&&Psmin<Pwmax/3?'s':Pwmin<Psmax/10?'w':'f',warm=T.filter(t=>t>=10).length;
+ const t3=Tmax>=22?'a':warm>=4?'b':Tmin<-38?'d':'c';const g=Tmin>-3?'C':'D';
+ const names={Cfa:'Humid subtropical',Cfb:'Oceanic',Cfc:'Subpolar oceanic',Csa:'Hot-summer Mediterranean',Csb:'Warm-summer Mediterranean',Csc:'Cold-summer Mediterranean',Cwa:'Monsoon-influenced humid subtropical',Cwb:'Subtropical highland',Cwc:'Cold subtropical highland',
+  Dfa:'Hot-summer humid continental',Dfb:'Warm-summer humid continental',Dfc:'Subarctic',Dfd:'Extremely cold subarctic',Dsa:'Mediterranean hot-summer continental',Dsb:'Mediterranean warm-summer continental',Dsc:'Mediterranean subarctic',Dsd:'Mediterranean extremely cold subarctic',
+  Dwa:'Monsoon hot-summer continental',Dwb:'Monsoon warm-summer continental',Dwc:'Monsoon subarctic',Dwd:'Monsoon extremely cold subarctic'};
+ const k=g+s+t3;return[k,names[k]||k]}
+
+/* thunder, fog, hail… days from the nearest airport's reports (IEM METAR archive), 10 years, kept on this device */
+async function metarClim(lat,lon){
+ const st=(await iemStations(lat,lon)).filter(s=>s.km<=60&&(!s.b||s.b<='2016-01-01')&&(!s.e||s.e>='2025-12-01'));
+ if(!st.length)return null;const s=st[0];
+ return xcache('mclim/'+s.id,365,async()=>{
+  const url=`${IEM}/cgi-bin/request/asos.py?station=${encodeURIComponent(s.id)}&data=wxcodes&tz=${encodeURIComponent(s.tz||'UTC')}&format=onlycomma&missing=empty&report_type=3,4&sts=2016-01-01T00:00Z&ets=2026-01-01T00:00Z`;
+  const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();
+  const K={ts:/(^|\s)[-+]?(VC)?TS/,fog:/(^|\s)(FZ)?FG(\s|$)/,hail:/(^|\s)[-+]?(TS|SH)?GR/,fzra:/(^|\s)[-+]?FZ(RA|DZ)/,snow:/(^|\s)[-+]?(SH|BL|DR|TS)?SN/,dust:/(^|\s)[-+]?(BL)?(DU|SA)|(^|\s)(DS|SS)(\s|$)|(^|\s)HZ(\s|$)/};
+  const days={},obs=new Set();for(const k in K)days[k]=new Set();
+  for(const l of t.split('\n')){const i=l.indexOf(','),j=l.indexOf(',',i+1);if(i<0||j<0)continue;const day=l.slice(i+1,i+11);if(!/^\d{4}-/.test(day))continue;obs.add(day);const w=l.slice(j+1);if(!w)continue;for(const k in K)if(K[k].test(w))days[k].add(day)}
+  const Y=obs.size/365.2425,per={},mon={};for(const k in K){per[k]=days[k].size/(Y||1);mon[k]=Array(12).fill(0);for(const d of days[k])mon[k][+d.slice(5,7)-1]++;mon[k]=mon[k].map(v=>v/(Y||1))}
+  return{id:s.id,name:s.name,km:s.km,years:Y,per,mon};
+ });
+}
+/* tropical cyclones passing within 150 km (IBTrACS best tracks, 1981–2016, via a public ArcGIS layer) */
+const TCURL='https://services2.arcgis.com/cFEFS0EWrhfDeVw9/ArcGIS/rest/services/World_Storms_v2/FeatureServer/0/query';
+async function tcClim(lat,lon){
+ return xcache(`tc/${lat.toFixed(1)}/${lon.toFixed(1)}`,365,async()=>{
+  const meta=await ijson(TCURL.replace(/\/query$/,'')+'?f=json',864e5*7),F=(meta.fields||[]).map(f=>f.name);
+  const pick=re=>F.find(n=>re.test(n)),idF=pick(/^(serial_num|sid|storm_id)$/i),tF=pick(/^iso_?time$/i)||pick(/time/i),nF=pick(/^name$/i);
+  if(!idF||!tF)throw new Error('unexpected storm layer');
+  const yrs=[1981,2016],seen=new Set(),dates=new Set(),names={};let off=0;
+  for(let pg=0;pg<20;pg++){
+   const j=await ijson(`${TCURL}?f=json&where=1%3D1&geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=150&units=esriSRUnit_Kilometer&outFields=${[idF,tF,nF].filter(Boolean).join(',')}&returnGeometry=false&resultOffset=${off}&resultRecordCount=2000`,864e5);
+   if(j.error)throw new Error(j.error.message||'query failed');
+   for(const f of j.features||[]){const a=f.attributes,tv=a[tF],ds=typeof tv==='number'?new Date(tv).toISOString().slice(0,10):String(tv).slice(0,10),y=+ds.slice(0,4);if(!(y>=yrs[0]&&y<=yrs[1]))continue;
+    seen.add(a[idF]);dates.add(ds);const nm=nF&&a[nF];if(nm&&!/^(NOT[_ ]NAMED|UNNAMED)$/i.test(nm))names[a[idF]]=[String(nm),y]}
+   if(!j.exceededTransferLimit||!(j.features||[]).length)break;off+=(j.features||[]).length}
+  const Y=yrs[1]-yrs[0]+1,recent=[...new Map(Object.values(names).sort((a,b)=>b[1]-a[1]).map(v=>[v.join(' '),v])).values()].slice(0,6);
+  return{days:dates.size/Y,storms:seen.size/Y,recent,yrs};
+ });
+}
+
+/* ----- wildlife groups (iNaturalist) ----- */
+const WLG=[['Mammalia','Mammals'],['Aves','Birds'],['Reptilia','Reptiles'],['Amphibia','Amphibians'],['Actinopterygii','Fish'],['Insecta','Insects'],['Arachnida','Spiders etc.'],['Mollusca','Mollusks'],['Plantae','Plants'],['Fungi','Fungi']];
+const BIOME_TXT={
+ 'Tropical & Subtropical Moist Broadleaf Forests':'Warm, wet all year; tall evergreen rainforest with the richest variety of life on land.',
+ 'Tropical & Subtropical Dry Broadleaf Forests':'Warm all year with a long dry season, when many trees drop their leaves.',
+ 'Tropical & Subtropical Coniferous Forests':'Warm forests of pines and other conifers, mostly in Mexico and Central America.',
+ 'Temperate Broadleaf & Mixed Forests':'Four seasons; oaks, maples, beeches and some conifers that turn color and drop leaves in fall.',
+ 'Temperate Conifer Forests':'Mild-to-cool forests of pine, fir, spruce, redwood and cedar; often mountains or wet coasts.',
+ 'Boreal Forests/Taiga':'Long cold winters, short summers; vast spruce, fir and larch forests.',
+ 'Tropical & Subtropical Grasslands, Savannas & Shrublands':'Warm grassland with scattered trees and a strong wet/dry season; big grazing herds.',
+ 'Temperate Grasslands, Savannas & Shrublands':'Prairie and steppe: hot summers, cold winters, too dry for forest.',
+ 'Flooded Grasslands & Savannas':'Grassland that floods for part of the year; key for water birds.',
+ 'Montane Grasslands & Shrublands':'High-elevation grass and shrubland above the tree line.',
+ 'Tundra':'Treeless, cold land with permafrost; mosses, lichens, low shrubs.',
+ 'Mediterranean Forests, Woodlands & Scrub':'Hot dry summers and mild wet winters; chaparral, maquis and oak woodland.',
+ 'Deserts & Xeric Shrublands':'Very little rain; cacti, succulents and hardy shrubs.',
+ 'Mangroves':'Salt-tolerant coastal forest in warm tidal waters.',
+ 'Rock & Ice':'Glaciers, ice sheets and bare rock with almost no plant life.'};
+
+Object.assign(INFO_SECT,{
+ async coord(lat,lon){
+  const u=toUTM(lat,lon),rows=[['Decimal',`${lat.toFixed(6)}, ${lon.toFixed(6)}`],['Deg-min-sec',`${fmtDMS(lat,'N','S')}, ${fmtDMS(lon,'E','W')}`],['Deg + dec. min',`${fmtDDM(lat,'N','S')}, ${fmtDDM(lon,'E','W')}`],
+   ['UTM',u?`${u.z}${u.band} ${Math.floor(u.E)} E ${Math.floor(u.N)} N`:'— (polar area)'],['MGRS',toMGRS(u)||'— (polar area)'],['Plus Code',plusCode(lat,lon)],['Geohash',geohash(lat,lon)],['Maidenhead',maidenhead(lat,lon)]];
+  return`<div class="kv cf">${rows.map(([k,v])=>`<span>${k}</span><span><code>${esc(v)}</code> <button class="cpy" data-copy="${esc(v)}" title="Copy" aria-label="Copy ${k}">⧉</button></span>`).join('')}</div>`;
+ },
+ async fc(lat,lon){
+  const j=await ijson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=16${wxQ()}&hourly=temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,precipitation_probability_max,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration`),u=U(),h=j.hourly,d=j.daily;
+  const now=new Date().toLocaleString('sv',{timeZone:j.timezone}).slice(0,13).replace(' ','T'),i0=Math.max(0,h.time.findIndex(t=>t.slice(0,13)>=now)),N=48,idx=[...Array(N).keys()].map(k=>i0+k).filter(k=>k<h.time.length);
+  // 48-hour chart: temperature line over precipitation bars
+  const W=330,H=110,T=idx.map(k=>h.temperature_2m[k]),tmin=Math.min(...T),tmax=Math.max(...T),sp=Math.max(1,tmax-tmin),X=i=>8+i*(W-16)/(idx.length-1),Yt=v=>12+(1-(v-tmin)/sp)*(H-44);
+  const P=idx.map(k=>h.precipitation[k]||0),pmax=Math.max(infoUS()?0.1:2.5,...P);
+  const bars=P.map((p,i)=>p>0?`<rect x="${X(i)-2.5}" y="${H-14-p/pmax*36}" width="5" height="${p/pmax*36}" fill="#4c8ee6" opacity=".7"/>`:'').join('');
+  const prob=idx.map((k,i)=>`${X(i)},${H-14-(h.precipitation_probability[k]||0)/100*36}`).join(' ');
+  const ticks=idx.map((k,i)=>[k,i]).filter(([k])=>+h.time[k].slice(11,13)%6===0).map(([k,i])=>`<line x1="${X(i)}" x2="${X(i)}" y1="6" y2="${H-14}" stroke="var(--line)"/><text x="${X(i)}" y="${H-3}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">${h.time[k].slice(11,13)==='00'?dayName(h.time[k].slice(0,10),h.time[k].slice(0,10)===d.time[0]?0:1):hm(h.time[k]).replace(':00','')}</text>`).join('');
+  const hiI=T.indexOf(tmax),loI=T.indexOf(tmin);
+  const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:4px 0">${ticks}${bars}<polyline points="${prob}" fill="none" stroke="#4c8ee6" stroke-dasharray="2 2" stroke-width="1"/><polyline points="${T.map((v,i)=>`${X(i)},${Yt(v)}`).join(' ')}" fill="none" stroke="#e8590c" stroke-width="2"/>
+   <text x="${X(hiI)}" y="${Yt(tmax)-3}" font-size="10" text-anchor="middle" fill="#e8590c">${nf(tmax)}°</text><text x="${X(loI)}" y="${Yt(tmin)+11}" font-size="10" text-anchor="middle" fill="#e8590c">${nf(tmin)}°</text></svg>`;
+  const hrs=idx.map(k=>{const w=wx(h.weather_code[k],h.is_day[k]);return`<div><div class="muted">${hm(h.time[k]).replace(':00','')}</div><div style="font-size:16px">${w.i}</div><div>${nf(h.temperature_2m[k])}°</div><div class="muted">${h.precipitation_probability[k]!=null?h.precipitation_probability[k]+'%':''}</div><div class="muted" style="font-size:10px">${nf(h.wind_speed_10m[k])} ${compass(h.wind_direction_10m[k])}</div></div>`}).join('');
+  const lo=Math.min(...d.temperature_2m_min),span=Math.max(1,Math.max(...d.temperature_2m_max)-lo);
+  const rows=d.time.map((t,i)=>{const w=wx(d.weather_code[i]),a=(d.temperature_2m_min[i]-lo)/span*100,b=(d.temperature_2m_max[i]-lo)/span*100;
+   return`<tr><td>${dayName(t,i)}<div class="muted" style="font-size:10px">${new Date(t+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</div></td><td style="font-size:16px" title="${esc(w.t)}">${w.i}</td>
+   <td style="min-width:90px"><div style="display:flex;gap:4px;align-items:center"><span>${nf(d.temperature_2m_min[i])}°</span><span style="flex:1;position:relative;height:6px;background:var(--line);border-radius:3px"><span class="bar" style="position:absolute;left:${a}%;width:${Math.max(4,b-a)}%;top:0;bottom:0"></span></span><b>${nf(d.temperature_2m_max[i])}°</b></div></td>
+   <td>${d.precipitation_sum[i]?nf(d.precipitation_sum[i],infoUS()?2:1):'0'}${d.snowfall_sum[i]?` <span title="snow">❄${infoUS()?nf(d.snowfall_sum[i],1):nf(d.snowfall_sum[i],1)}</span>`:''}<div class="muted" style="font-size:10px">${d.precipitation_probability_max[i]!=null?d.precipitation_probability_max[i]+'%':''}</div></td>
+   <td>${nf(d.wind_speed_10m_max[i])} ${compass(d.wind_direction_10m_dominant[i])}<div class="muted" style="font-size:10px">G ${nf(d.wind_gusts_10m_max[i])}</div></td><td>${nf(d.uv_index_max[i])}</td><td>${d.sunshine_duration[i]!=null?nf(d.sunshine_duration[i]/3600,0)+'h':''}</td></tr>`}).join('');
+  return`<div class="muted">Next 48 hours — <span style="color:#e8590c">temperature</span>, <span style="color:#4c8ee6">rain (bars) and chance (dashes)</span></div>${svg}<div class="hrs">${hrs}</div>
+  <div class="muted" style="margin-top:8px">16 days (later days are less certain)</div><div style="overflow-x:auto"><table class="mt fct"><tr><th>Day</th><th></th><th>Low / high</th><th>Precip (${u.p})</th><th>Wind (${u.w})</th><th>UV</th><th>Sun</th></tr>${rows}</table></div>
+  <div class="muted" style="margin-top:4px">Open-Meteo, best model for this spot.</div>`;
+ },
+ async clim(lat,lon){
+  const q=INFO.seq,c=await climData(lat,lon),us=infoUS(),u=U(),M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],k=koppen(c,lat);
+  const sum=f=>c.mo.reduce((a,m)=>a+f(m),0),avgHi=sum(m=>m.hi*m.days)/365.25,avgLo=sum(m=>m.lo*m.days)/365.25;
+  const rows=c.mo.map((m,i)=>`<tr><td>${M[i]}</td><td><b>${nf(cToU(m.hi))}°</b></td><td>${nf(cToU(m.lo))}°</td><td>${mmToU(m.p,us?1:0).replace(/ (in|mm)$/,'')}</td><td>${m.s>=0.5?cmToU(m.s,us?1:0).replace(/ (in|cm)$/,''):'—'}</td><td>${nf(m.rd)}</td><td>${m.sd>=0.5?nf(m.sd):'—'}</td><td>${nf(m.sun)}</td><td class="muted">${nf(cToU(m.rhi))}° <small>${m.rhiY}</small></td><td class="muted">${nf(cToU(m.rlo))}° <small>${m.rloY}</small></td></tr>`).join('');
+  const Y=c.yr,hot=us?'90°F':'30°C',vhot=us?'95°F':'35°C',trop=us?'68°F':'20°C';
+  icLater('icClM',metarClim(lat,lon).then(m=>{if(!m)return'<span class="muted">No airport weather station within 60 km with ten years of reports, so thunder, fog and hail days aren’t available here.</span>';
+   const r=(k,t)=>{const v=m.per[k];return`<span>${t}</span><span><b>${v<0.05?'0':v<10?nf(v,1):nf(v)}</b> days/yr${v>=0.5?` <span class="muted">(most in ${M[m.mon[k].indexOf(Math.max(...m.mon[k]))]})</span>`:''}</span>`};
+   return`<div class="kv">${r('ts','⛈️ Thunderstorm days')}${r('fog','🌫️ Fog days')}${r('hail','🧊 Hail days')}${r('fzra','🧊 Freezing rain days')}${r('snow','🌨️ Snow-falling days')}${m.per.dust>=0.5?r('dust','🌪️ Dust/sand/haze days'):''}</div><div class="muted" style="margin-top:2px">From ${esc(m.id)} (${esc(m.name||'')}, ${idist(m.km)} away) airport reports, ${Math.round(m.years)} years 2016–2025.</div>`}),q);
+  icLater('icClT',tcClim(lat,lon).then(t=>t.storms<0.005?`<span class="muted">No tropical cyclone came within 150 km in ${t.yrs[0]}–${t.yrs[1]}.</span>`:
+   `<div class="kv"><span>🌀 Tropical cyclone days</span><span><b>${nf(t.days,1)}</b> days/yr</span><span>Storms passing</span><span>${nf(t.storms,1)} per year (within 150 km)</span>${t.recent.length?`<span>Most recent named</span><span>${t.recent.map(([n,y])=>esc(n[0]+n.slice(1).toLowerCase())+' '+y).join(', ')}</span>`:''}</div><div class="muted" style="margin-top:2px">IBTrACS best tracks, ${t.yrs[0]}–${t.yrs[1]}; any strength from tropical depression up.</div>`),q);
+  return`<div class="kv"><span>Climate type</span><span><b>${k[0]}</b> · ${esc(k[1])} <span class="muted">(Köppen)</span></span><span>Average high / low</span><span><b>${nf(cToU(avgHi))}°</b> / ${nf(cToU(avgLo))}${u.t}</span>
+  <span>Precipitation</span><span>${mmToU(sum(m=>m.p),us?1:0)} a year</span>${sum(m=>m.s)>=1?`<span>Snowfall</span><span>${cmToU(sum(m=>m.s),us?1:0)} a year</span>`:''}<span>Sunshine</span><span>${nf(sum(m=>m.sun))} hours a year</span></div>
+  <div class="muted" style="margin-top:8px">Days per year</div><div class="kv"><span>🌧️ Rain/precip days (≥ ${us?'0.04 in':'1 mm'})</span><span><b>${nf(Y.rain)}</b></span><span>Heavy precip days (≥ ${us?'0.4 in':'10 mm'})</span><span>${nf(Y.heavy)}</span><span>❄️ Snow days (≥ ${us?'0.4 in':'1 cm'})</span><span><b>${nf(Y.snow)}</b></span>
+  <span>🥶 Frost days (low below freezing)</span><span>${nf(Y.frost)}</span><span>Ice days (high below freezing)</span><span>${nf(Y.ice)}</span><span>🥵 Hot days (≥ ${hot})</span><span>${nf(Y.hot)}</span><span>Very hot days (≥ ${vhot})</span><span>${nf(Y.vhot)}</span><span>Warm nights (low ≥ ${trop})</span><span>${nf(Y.trop)}</span><span>💨 Gale-gust days (≥ ${us?'39 mph':'62 km/h'})</span><span>${nf(Y.gale)}</span></div>
+  <div id="icClM" style="margin-top:6px"><span class="muted">Loading thunder, fog and hail days…</span></div><div id="icClT" style="margin-top:6px"><span class="muted">Loading tropical cyclones…</span></div>
+  <div style="overflow-x:auto;margin-top:8px"><table class="mt"><tr><th></th><th>High</th><th>Low</th><th>Precip (${u.p})</th><th>Snow (${us?'in':'cm'})</th><th>Wet days</th><th>Snow days</th><th>Sun (h)</th><th>Record high</th><th>Record low</th></tr>${rows}</table></div>
+  <div class="muted" style="margin-top:4px">Normals for ${c.years} years, 1991–2020, from ERA5 reanalysis (Open-Meteo, about 25 km detail — mountains and coasts can differ from local stations). Records are daily extremes within those years. Kept on this device.</div>`;
+ },
+ async day(lat,lon){
+  const tz=await tzFor(lat,lon),y=new Date().getFullYear(),fmt=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),loc=dt=>{const [h,m]=fmt.format(dt).split(':').map(Number);return h+m/60};
+  const days=[];for(let t=Date.UTC(y,0,1);t<Date.UTC(y+1,0,1);t+=864e5){const dt=new Date(t),s=sunDay(dt.getUTCFullYear(),dt.getUTCMonth(),dt.getUTCDate(),lat,lon),r=s.rise?loc(s.rise):null;let st=s.set?loc(s.set):null;if(r!=null&&st!=null&&st<r)st+=24;days.push({dt,...s,r,st})}
+  const W=330,H=150,L=26,X=i=>L+i*(W-L-6)/(days.length-1),Yh=h=>8+h/24*(H-26);
+  // daylight band: from sunrise to sunset each day in local clock time (so daylight-saving jumps show)
+  let band='';for(let i=0;i<days.length;i++){const d=days[i];if(d.polar==='day')band+=`<rect x="${X(i)}" y="${Yh(0)}" width="${(W-L-6)/days.length+0.3}" height="${Yh(24)-Yh(0)}" fill="#f6c343" opacity=".75"/>`;
+   else if(d.r!=null&&d.st!=null){const a=d.r,b=d.st;band+=`<rect x="${X(i)}" y="${Yh(a)}" width="${(W-L-6)/days.length+0.3}" height="${Yh(Math.min(24,b))-Yh(a)}" fill="#f6c343" opacity=".75"/>`;if(b>24)band+=`<rect x="${X(i)}" y="${Yh(0)}" width="${(W-L-6)/days.length+0.3}" height="${Yh(b-24)-Yh(0)}" fill="#f6c343" opacity=".75"/>`}}
+  const grid=[0,6,12,18,24].map(h=>`<line x1="${L}" x2="${W-6}" y1="${Yh(h)}" y2="${Yh(h)}" stroke="var(--line)"/><text x="${L-3}" y="${Yh(h)+3}" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">${infoUS()?(h%12||12)+(h<12||h===24?'a':'p'):pad2(h%24)}</text>`).join('');
+  const mon=[...Array(12).keys()].map(m=>{const i=days.findIndex(d=>d.dt.getUTCMonth()===m);return`<text x="${X(i+14)}" y="${H-4}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">${'JFMAMJJASOND'[m]}</text>`}).join('');
+  const today=Math.floor((Date.now()-Date.UTC(y,0,1))/864e5),marks=[[days.findIndex(d=>d.dt.getUTCMonth()===2&&d.dt.getUTCDate()===20),'Equinox'],[days.findIndex(d=>d.dt.getUTCMonth()===5&&d.dt.getUTCDate()===21),'Solstice'],[days.findIndex(d=>d.dt.getUTCMonth()===8&&d.dt.getUTCDate()===22),'Equinox'],[days.findIndex(d=>d.dt.getUTCMonth()===11&&d.dt.getUTCDate()===21),'Solstice']];
+  const mk=marks.map(([i])=>`<line x1="${X(i)}" x2="${X(i)}" y1="${Yh(0)}" y2="${Yh(24)}" stroke="currentColor" opacity=".25" stroke-dasharray="2 3"/>`).join('')+`<line x1="${X(today)}" x2="${X(today)}" y1="${Yh(0)}" y2="${Yh(24)}" stroke="#e03131" stroke-width="1.5"/><text x="${X(today)}" y="7" font-size="9" text-anchor="middle" fill="#e03131">today</text>`;
+  const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${grid}${band}${mk}${mon}</svg>`;
+  const len=days.map(d=>d.len),mx=Math.max(...len),mn=Math.min(...len),iMx=len.indexOf(mx),iMn=len.indexOf(mn),ds=i=>days[i].dt.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'});
+  const rs=days.filter(d=>d.r!=null),er=rs.reduce((a,d)=>d.r<a.r?d:a,rs[0]||{}),lr=rs.reduce((a,d)=>d.r>a.r?d:a,rs[0]||{}),ss=days.filter(d=>d.st!=null),es=ss.reduce((a,d)=>d.st<a.st?d:a,ss[0]||{}),ls=ss.reduce((a,d)=>d.st>a.st?d:a,ss[0]||{});
+  const tl=h=>{if(h==null)return'—';const m=Math.round(h*60),H2=Math.floor(m/60)%24,M2=m%60;return infoUS()?`${H2%12||12}:${pad2(M2)} ${H2<12?'AM':'PM'}`:`${pad2(H2)}:${pad2(M2)}`},dd=d=>d&&d.dt?d.dt.toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'}):'';
+  const t0=days[Math.min(today,days.length-1)],t1=days[Math.max(0,today-1)],ch=Math.round((t0.len-t1.len)*60*60);
+  const pol=days.filter(d=>d.polar==='day').length,pn=days.filter(d=>d.polar==='night').length;
+  return`<div class="muted">Daylight (yellow) by clock time through ${y}</div>${svg}<div class="kv" style="margin-top:4px">
+  <span>Today</span><span><b>${hmLen(t0.len)}</b> of daylight ${t0.polar?'':`(${ch>=0?'+':'−'}${Math.floor(Math.abs(ch)/60)} min ${Math.abs(ch)%60} s vs. yesterday)`}</span>
+  <span>Longest day</span><span>${ds(iMx)} · ${hmLen(mx)}</span><span>Shortest day</span><span>${ds(iMn)} · ${hmLen(mn)}</span>
+  ${rs.length?`<span>Earliest sunrise</span><span>${tl(er.r)} on ${dd(er)}</span><span>Latest sunrise</span><span>${tl(lr.r)} on ${dd(lr)}</span><span>Earliest sunset</span><span>${tl(es.st)} on ${dd(es)}</span><span>Latest sunset</span><span>${tl(ls.st)} on ${dd(ls)}</span>`:''}
+  ${pol?`<span>Midnight sun</span><span>${pol} days</span>`:''}${pn?`<span>Polar night</span><span>${pn} days</span>`:''}</div><div class="muted" style="margin-top:4px">Calculated for ${esc(tz)}; sunrise/sunset include the usual atmospheric bending.</div>`;
+ },
+ async water(lat,lon){
+  const us=infoUS(),q=INFO.seq,parts=[];
+  // 1) US river gauges, live (USGS Water Data API)
+  if(inUS({lng:lon,lat})){
+   parts.push(`<div class="muted">Nearest USGS river gauges (live)</div><div id="icWg"><span class="muted">Loading…</span></div>`);
+   icLater('icWg',(async()=>{const b=[lon-0.35,lat-0.25,lon+0.35,lat+0.25].map(v=>v.toFixed(4)).join(',');let j;
+    for(const v of ['v1','v0']){try{j=await ijson(`https://api.waterdata.usgs.gov/ogcapi/${v}/collections/latest-continuous/items?f=json&bbox=${b}&parameter_code=00060,00065&limit=500`,3e5);break}catch(e){if(v==='v0')throw e}}
+    const S2={};for(const f of j.features||[]){const p=f.properties,c=f.geometry&&f.geometry.coordinates;if(!c)continue;const id=p.monitoring_location_id,s=S2[id]||(S2[id]={id,c,km:hav(c,[lon,lat])});s[p.parameter_code]=p}
+    const L=Object.values(S2).sort((a,b)=>a.km-b.km).slice(0,3);if(!L.length)return'<span class="muted">No live USGS gauge within about 25 km.</span>';
+    const names=await Promise.all(L.map(s=>ijson(`https://api.waterdata.usgs.gov/ogcapi/v1/collections/monitoring-locations/items/${encodeURIComponent(s.id)}?f=json`,864e5*7).then(x=>x.properties&&x.properties.monitoring_location_name).catch(()=>null)));
+    const val=(p,dec,cv,un)=>p?`${nf(cv(+p.value),dec)} ${un}`:'—',ago2=t=>{const m=Math.round((Date.now()-Date.parse(t))/6e4);return m<90?m+' min ago':Math.round(m/60)+' h ago'};
+    return L.map((s,i)=>{const q2=s['00060'],h2=s['00065'],t=(q2||h2||{}).time;return`<div style="margin:4px 0"><a href="https://waterdata.usgs.gov/monitoring-location/${esc(s.id)}/" target="_blank" rel="noopener"><b>${esc(names[i]||s.id)}</b></a> <span class="muted">${idist(s.km)}</span>
+     <div class="kv"><span>Flow</span><span>${q2?(us?val(q2,0,x=>x,'ft³/s'):val(q2,1,x=>x*0.0283168,'m³/s')):'—'}</span><span>Gage height</span><span>${h2?(us?val(h2,2,x=>x,'ft'):val(h2,2,x=>x*0.3048,'m')):'—'}</span>${t?`<span>Reading</span><span>${ago2(t)}</span>`:''}</div></div>`}).join('');
+   })(),q);
+  }
+  // 2) modeled river flow anywhere (GloFAS via Open-Meteo)
+  parts.push(`<div class="muted" style="margin-top:8px">River flow here (model)</div><div id="icWr"><span class="muted">Loading…</span></div>`);
+  icLater('icWr',ijson(`https://flood-api.open-meteo.com/v1/flood?latitude=${lat}&longitude=${lon}&daily=river_discharge,river_discharge_median,river_discharge_max&past_days=14&forecast_days=21`,36e5).then(j=>{
+   const d=j.daily||{},Q=d.river_discharge||[];if(!Q.some(v=>v!=null&&v>0))return'<span class="muted">No modeled river at this spot (GloFAS ~5 km grid — click right on a larger river).</span>';
+   const ti=d.time.indexOf(new Date().toISOString().slice(0,10)),i=ti<0?14:ti,q0=Q[i],med=(d.river_discharge_median||[])[i],cv=v=>us?v*35.3147:v,un=us?'ft³/s':'m³/s';
+   const W=330,H=60,mx=Math.max(...Q.filter(v=>v!=null),...(d.river_discharge_median||[]).filter(v=>v!=null)),X=k=>4+k*(W-8)/(Q.length-1),Y=v=>H-6-(v/mx)*(H-14);
+   const line=(A,col,dash)=>`<polyline points="${A.map((v,k)=>v==null?'':`${X(k)},${Y(v)}`).filter(Boolean).join(' ')}" fill="none" stroke="${col}" stroke-width="${dash?1:2}" ${dash?'stroke-dasharray="3 2"':''}/>`;
+   const pct=med?Math.round(q0/med*100):null;
+   return`<div class="kv"><span>Today</span><span><b>${nf(cv(q0),cv(q0)<10?1:0)} ${un}</b>${pct!=null?` · ${pct}% of normal for the date`:''}</span></div>
+   <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin-top:4px"><line x1="${X(i)}" x2="${X(i)}" y1="2" y2="${H-4}" stroke="#e03131"/>${line(d.river_discharge_median||[],'currentColor',1)}${line(Q,'#1c7ed6')}</svg>
+   <div class="muted">Past 2 weeks and 3-week outlook (blue) vs. typical (dashed). Copernicus GloFAS via Open-Meteo.</div>`}),q);
+  // 3) tides: NOAA stations for the US, otherwise Open-Meteo's sea-level model
+  parts.push(`<div class="muted" style="margin-top:8px">Tides</div><div id="icWt"><span class="muted">Loading…</span></div>`);
+  icLater('icWt',(async()=>{
+   let st=null;try{const all=await xcache('coops/tidestations',30,async()=>{const r=await fetch('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return(j.stations||[]).map(s=>[s.id,s.name,s.state||'',+s.lat,+s.lng])});
+    const n=all.map(s=>[s,hav([s[4],s[3]],[lon,lat])]).sort((a,b)=>a[1]-b[1])[0];if(n&&n[1]<=80)st=n}catch(e){}
+   const L=x=>us?nf(x*3.28084,1)+' ft':nf(x,2)+' m';
+   if(st){const [s,km]=st,b=new Date(),ymd=b.getFullYear()+pad2(b.getMonth()+1)+pad2(b.getDate());
+    const j=await ijson(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=MyMap&begin_date=${ymd}&range=72&datum=MLLW&station=${s[0]}&time_zone=lst_ldt&units=metric&interval=hilo&format=json`,36e5);
+    const P=(j.predictions||[]).filter(p=>Date.parse(p.t.replace(' ','T'))>Date.now()-3*36e5).slice(0,8);if(!P.length)throw new Error('no predictions');
+    return`<div class="kv">${P.map(p=>`<span>${p.type==='H'?'⬆ High':'⬇ Low'}</span><span>${new Date(p.t.replace(' ','T')).toLocaleDateString(undefined,{weekday:'short'})} ${hm(p.t.replace(' ','T'))} · ${L(+p.v)}</span>`).join('')}</div>
+    <div class="muted" style="margin-top:2px"><a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id=${esc(s[0])}" target="_blank" rel="noopener">${esc(s[1])}${s[2]?', '+esc(s[2]):''}</a> · ${idist(km)} away · NOAA predictions, station local time, height above MLLW.</div>`}
+   const j=await ijson(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&timezone=auto&hourly=sea_level_height_msl&forecast_days=3`,36e5),h=j.hourly||{},v=h.sea_level_height_msl||[];
+   if(!v.some(x=>x!=null))return'<span class="muted">No tides here — the spot is inland (or on a lake).</span>';
+   const ex=[];for(let k=1;k<v.length-1;k++){if(v[k]==null||v[k-1]==null||v[k+1]==null)continue;if(v[k]>=v[k-1]&&v[k]>v[k+1])ex.push(['H',k]);else if(v[k]<=v[k-1]&&v[k]<v[k+1])ex.push(['L',k])}
+   const now=new Date().toLocaleString('sv',{timeZone:j.timezone}).slice(0,13).replace(' ','T'),E=ex.filter(([,k])=>h.time[k]>=now).slice(0,8);
+   return`<div class="kv">${E.map(([t,k])=>`<span>${t==='H'?'⬆ High':'⬇ Low'}</span><span>${new Date(h.time[k]).toLocaleDateString(undefined,{weekday:'short'})} ${hm(h.time[k])} · ${L(v[k])}</span>`).join('')}</div><div class="muted" style="margin-top:2px">Ocean model (Open-Meteo), ±1 hour, height vs. mean sea level — not for navigation.</div>`;
+  })(),q);
+  return parts.join('');
+ },
+ async geo(lat,lon){
+  const j=await ijson(`https://macrostrat.org/api/v2/geologic_units/map?lat=${lat}&lng=${lon}&format=json`,864e5),D=(j.success&&j.success.data)||[];
+  if(!D.length)return'<span class="muted">No geologic map covers this spot (open ocean or a gap in the data).</span>';
+  const rank={large:0,medium:1,small:2,tiny:3},L=[...D].sort((a,b)=>(rank[a.scale]??4)-(rank[b.scale]??4)),u=L[0];
+  const age=(a,b)=>a==null?'':(b!=null&&Math.abs(a-b)>0.01?`${fmtMa(b)} – ${fmtMa(a)}`:fmtMa(a));
+  const ints=u.b_int_name===u.t_int_name?u.b_int_name:[u.b_int_name,u.t_int_name].filter(Boolean).join(' to ');
+  const more=L.slice(1).filter(x=>x.name!==u.name).slice(0,2);
+  return`<div style="display:flex;gap:8px;align-items:flex-start"><span style="width:16px;height:16px;border-radius:3px;background:${esc(u.color||'#999')};flex:none;margin-top:3px;border:1px solid #0003"></span><div><b>${esc(u.name||u.strat_name||'Unnamed unit')}</b>${u.strat_name&&u.strat_name!==u.name?`<div class="muted">${esc(u.strat_name)}</div>`:''}</div></div>
+  <div class="kv" style="margin-top:6px">${ints?`<span>Age</span><span>${esc(ints)}${u.b_int_age!=null?` · ${age(u.t_int_age,u.b_int_age)}`:''}</span>`:''}${u.lith?`<span>Rock</span><span>${esc(u.lith)}</span>`:''}${u.descrip?`<span>Description</span><span>${esc(u.descrip)}</span>`:''}${u.comments?`<span>Notes</span><span>${esc(u.comments)}</span>`:''}<span>Map detail</span><span>${esc(u.scale||'')}</span></div>
+  ${more.length?`<details style="border:0;margin-top:4px"><summary style="padding:4px 0;font-weight:500">Broader maps say</summary>${more.map(x=>`<div style="margin:3px 0"><b>${esc(x.name||'')}</b> <span class="muted">(${esc(x.scale)})</span>${x.lith?`<div class="muted">${esc(x.lith)}</div>`:''}</div>`).join('')}</details>`:''}
+  <div class="muted" style="margin-top:4px">Macrostrat geologic map (CC-BY 4.0) — <a href="https://macrostrat.org/map/#x=${lon}&y=${lat}&z=11" target="_blank" rel="noopener">open the geology map</a>.</div>`;
+ },
+ async eq(lat,lon){
+  const B='https://earthquake.usgs.gov/fdsnws/event/1/',P=`latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}`,d30=new Date(Date.now()-30*864e5).toISOString().slice(0,10),d365=new Date(Date.now()-365*864e5).toISOString().slice(0,10);
+  const [rec,big,cnt]=await Promise.all([ijson(`${B}query?format=geojson&${P}&maxradiuskm=300&minmagnitude=2&starttime=${d30}&orderby=time&limit=10`,3e5),
+   ijson(`${B}query?format=geojson&${P}&maxradiuskm=500&minmagnitude=6&starttime=1900-01-01&orderby=magnitude&limit=8`,864e5),
+   ijson(`${B}count?format=geojson&${P}&maxradiuskm=300&minmagnitude=2.5&starttime=${d365}`,36e5).catch(()=>null)]);
+  const col=m=>m>=6?'#c92a2a':m>=5?'#e8590c':m>=4?'#f08c00':m>=3?'#e6a700':'#868e96',ag=t=>{const h=(Date.now()-t)/36e5;return h<1?Math.round(h*60)+' min ago':h<48?Math.round(h)+' h ago':Math.round(h/24)+' days ago'};
+  const row=(f,old)=>{const p=f.properties,c=f.geometry.coordinates,km=hav([c[0],c[1]],[lon,lat]);return`<div style="display:flex;gap:8px;align-items:baseline;margin:3px 0"><b style="color:${col(p.mag)};min-width:34px">M${nf(p.mag,1)}</b><div style="flex:1"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.place||'')}</a><div class="muted">${old?new Date(p.time).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):ag(p.time)} · ${idist(km)} away · ${infoUS()?nf(c[2]*0.621371)+' mi':nf(c[2])+' km'} deep</div></div></div>`};
+  const R=rec.features||[],G=big.features||[];
+  return`<div class="muted">Past 30 days within ${infoUS()?'185 mi':'300 km'} (M2+)</div>${R.length?R.map(f=>row(f)).join(''):'<div class="muted">None.</div>'}
+  ${cnt&&cnt.count!=null?`<div class="kv" style="margin-top:6px"><span>Past year</span><span><b>${cnt.count}</b> quakes M2.5+ within ${infoUS()?'185 mi':'300 km'}</span></div>`:''}
+  <div class="muted" style="margin-top:8px">Strongest since 1900 within ${infoUS()?'310 mi':'500 km'} (M6+)</div>${G.length?G.map(f=>row(f,1)).join(''):'<div class="muted">None recorded.</div>'}
+  <div class="muted" style="margin-top:4px">USGS earthquake catalog (worldwide; small quakes are only complete in well-monitored areas).</div>`;
+ },
+ async biome(lat,lon){
+  const q=INFO.seq,j=await ijson(`https://services.arcgis.com/P3ePLMYs2RVChkJx/ArcGIS/rest/services/Resolve_Ecoregions/FeatureServer/0/query?f=json&geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=ECO_NAME,BIOME_NAME,REALM,NNH_NAME,COLOR_BIO,COLOR&returnGeometry=false`,864e5*7);
+  if(j.error)throw new Error(j.error.message||'query failed');const a=j.features&&j.features[0]&&j.features[0].attributes;
+  icLater('icBk',climData(lat,lon).then(c=>{const k=koppen(c,lat);return`<span>Climate type</span><span><b>${k[0]}</b> · ${esc(k[1])} <span class="muted">(Köppen, 1991–2020)</span></span>`}).catch(()=>''),q);
+  if(!a)return`<span class="muted">No land ecoregion here — open water.</span><div class="kv" id="icBk" style="margin-top:6px"></div>`;
+  return`<div style="display:flex;gap:8px;align-items:flex-start"><span style="width:16px;height:16px;border-radius:3px;background:${esc(a.COLOR_BIO||'#999')};flex:none;margin-top:3px;border:1px solid #0003"></span><div><b>${esc(a.BIOME_NAME)}</b><div class="muted">${esc(BIOME_TXT[a.BIOME_NAME]||'')}</div></div></div>
+  <div class="kv" style="margin-top:6px"><span>Ecoregion</span><span><a href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(a.ECO_NAME)}" target="_blank" rel="noopener">${esc(a.ECO_NAME)}</a></span><span>Realm</span><span>${esc(a.REALM||'')}</span>${a.NNH_NAME?`<span>Nature protected</span><span>${esc(a.NNH_NAME)}</span>`:''}</div>
+  <div class="kv" id="icBk" style="margin-top:2px"></div><div class="muted" style="margin-top:4px">RESOLVE Ecoregions 2017 (846 ecoregions in 14 biomes).</div>`;
+ },
+ async wild(lat,lon){
+  const I=infoS(),g=I.wlG||'Mammalia',r=I.wlR||10;
+  const j=await ijson(`https://api.inaturalist.org/v1/observations/species_counts?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius=${r}&quality_grade=research&iconic_taxa=${g}&per_page=15&locale=${encodeURIComponent((navigator.language||'en').slice(0,2))}`,36e5);
+  const head=`<div class="seg wlg" style="flex-wrap:wrap;margin-bottom:6px">${WLG.map(([k,t])=>`<button data-wl="${k}" aria-pressed="${k===g}">${t}</button>`).join('')}</div>
+  <label class="muted">Within <select id="icWlR" style="width:auto">${[2,5,10,25,50].map(v=>`<option value="${v}" ${v===r?'selected':''}>${infoUS()?Math.round(v*0.621371*10)/10+' mi':v+' km'}</option>`).join('')}</select></label>`;
+  const R=j.results||[];if(!R.length)return head+'<p class="muted">No confirmed sightings in this group nearby yet.</p>';
+  return head+` <span class="muted">· ${j.total_results} species seen</span>`+R.map(x=>{const t=x.taxon,ph=t.default_photo&&(t.default_photo.square_url||t.default_photo.url);return`<div style="display:flex;gap:8px;align-items:center;margin:5px 0">${ph?`<img src="${esc(ph)}" alt="" loading="lazy" style="width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none">`:'<span style="width:44px;height:44px;flex:none"></span>'}
+   <div style="flex:1;min-width:0"><a href="https://www.inaturalist.org/taxa/${t.id}" target="_blank" rel="noopener"><b>${esc(t.preferred_common_name||t.name)}</b></a>${t.threatened?' <span title="Threatened" style="color:#c92a2a">●</span>':''}${t.introduced?' <span class="muted" title="Introduced here">(introduced)</span>':''}<div class="muted"><i>${esc(t.name)}</i> · ${x.count} sighting${x.count>1?'s':''}</div></div></div>`}).join('')+
+  `<div class="muted" style="margin-top:4px">Research-grade sightings from <a href="https://www.inaturalist.org/observations?lat=${lat.toFixed(4)}&lng=${lon.toFixed(4)}&radius=${r}&iconic_taxa=${g}&view=species" target="_blank" rel="noopener">iNaturalist</a>, most-seen first. <span style="color:#c92a2a">●</span> threatened.</div>`;
+ }});
+function fmtMa(a){return a>=1000?nf(a/1000,2)+' billion years':a>=1?nf(a,a<10?1:0)+' million years':a>=0.001?nf(a*1000)+' thousand years':'recent'}
+
 $('#schist').onchange=e=>{S.searchHist=e.target.checked;save()};
 let rdown=null;
 map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p:map.getPitch()}});
@@ -3275,50 +3565,16 @@ function prefetchGlyphs(){
 }
 // dot size: by kind of place (bigger for towns), a touch bigger for better-known places in Popularity mode,
 // then fading out once you're close enough that the names show anyway
-function sdotPaint(C,far){
+function sdotPaint(C){
  C=C||mapTextCols();const k=+S.sdotSize||1,col=S.sdotColor||(C.lt?'#6f6a64':'#b9b4ad');
  const base=['match',['get','class'],'city',3.4,'town',3,'village',2.4,1.9];
  const pop=S.rankMode==='pop'?['interpolate',['linear'],['to-number',rankExpr('place'),15],1,1.6,10,1.15,15,1,20,0.9]:1;
  const r=z=>['*',k*(z<9?0.9:z<12?1:1.1),base,pop];
  return{'circle-radius':['interpolate',['linear'],['zoom'],6,r(6),10,r(10),14,r(14)],'circle-color':col,'circle-stroke-color':C.lt?'#ffffff':'#1b1b1b','circle-stroke-width':0.6,
-  // the far-out dots hand over to the map's own place data where it starts (villages ~9, hamlets ~11)
-  'circle-opacity':far?['interpolate',['linear'],['zoom'],8.6,['match',['get','class'],'hamlet',0.75,0.85],9.2,['match',['get','class'],'hamlet',0.75,0],10.6,['match',['get','class'],'hamlet',0.75,0],11.2,0]
-   :['interpolate',['linear'],['zoom'],8.6,['match',['get','class'],'city',0.85,0],9.2,['match',['get','class'],'hamlet',0,0.85],10.6,['match',['get','class'],'hamlet',0,0.85],11.2,['match',['get','class'],'hamlet',0.75,0.85],12,['match',['get','class'],'town',0.5,'city',0.5,0.8],14,['match',['get','class'],'village',0.35,'hamlet',0.6,0.15],16,['match',['get','class'],'hamlet',0.2,0]],
+  'circle-opacity':['interpolate',['linear'],['zoom'],10,['match',['get','class'],'hamlet',0.75,0.85],12,['match',['get','class'],'town',0.5,'city',0.5,0.8],14,['match',['get','class'],'village',0.35,'hamlet',0.6,0.15],16,['match',['get','class'],'hamlet',0.2,0]],
   'circle-stroke-opacity':['interpolate',['linear'],['zoom'],12,0.9,16,0]};
 }
-function applySdots(){const off=S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow);
- for(const [id,far] of [['xt-sdots',false],['xt-sdfar',true]]){if(!map.getLayer(id))continue;try{const P=sdotPaint(null,far);for(const [k,v] of Object.entries(P))map.setPaintProperty(id,k,v);map.setLayoutProperty(id,'visibility',off?'none':'visible')}catch(e){}}
- if(!off)sdLoad();}
-/* far-out settlement dots: every town, village (and, closer in, hamlet) in view, as bare points from OpenStreetMap
-   (compact CSV from the Overpass servers), in big squares, each fetched once and kept on this device for 30 days */
-const SD={tiles:new Map(),fc:{type:'FeatureCollection',features:[]},parts:new Map(),busy:false};
-const SD_SETS=[{k:'tv',z:6,from:4.5,to:9.3,q:'node["place"~"^(city|town|village)$"];'},{k:'ham',z:8,from:7.8,to:11.3,q:'node["place"="hamlet"];'}];
-async function sdTile(set,x,y){
- const k='sd/'+set.k+'/'+set.z+'/'+x+'/'+y;if(SD.parts.has(k))return;
- const h=await XDB.get(k);if(h&&Date.now()-h.t<30*864e5){SD.parts.set(k,h.f);return}
- const [s0,w,n,e]=xtBox(set.z,x,y),q=`[out:csv(::lat,::lon,place;false;",")][timeout:90][bbox:${s0.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)}];${set.q}out qt;`;
- const ctl=XT_EP.map(()=>new AbortController());
- const txt=await Promise.any([0,1].map(i=>fetch(XT_EP[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}))).finally(()=>ctl.forEach(c=>{try{c.abort()}catch(_){}}));
- if(/runtime error|timed out/i.test(txt.slice(0,300)))throw new Error('busy');
- const f=[];for(const l of txt.split('\n')){const [a,b,c]=l.split(',');if(!c)continue;f.push([+(+b).toFixed(4),+(+a).toFixed(4),c.trim()[0]])} // [lon,lat,c|t|v|h]
- SD.parts.set(k,f);XDB.put(k,{t:Date.now(),f});
- while(SD.parts.size>40)SD.parts.delete(SD.parts.keys().next().value);
-}
-async function sdLoad(){
- if(SD.busy||!map.getSource('xt-sdfar')||S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow))return;
- const z=map.getZoom(),b=map.getBounds(),jobs=[];
- for(const set of SD_SETS){if(z<set.from||z>set.to)continue;const n=1<<set.z,[x0,y0]=tile2(set.z,b.getWest(),b.getNorth()),[x1,y1]=tile2(set.z,b.getEast(),b.getSouth());
-  for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const xx=((x%n)+n)%n;if(!SD.parts.has('sd/'+set.k+'/'+set.z+'/'+xx+'/'+y))jobs.push([set,xx,y])}}
- if(!jobs.length||jobs.length>16)return;
- SD.busy=true;
- try{for(const [set,x,y] of jobs){try{await sdTile(set,x,y)}catch(e){break}sdPublish()}}finally{SD.busy=false}
-}
-function sdPublish(){
- const C={c:'city',t:'town',v:'village',h:'hamlet'},feats=[];
- for(const f of SD.parts.values())for(const [lon,lat,c] of f)feats.push({type:'Feature',properties:{class:C[c]||'village'},geometry:{type:'Point',coordinates:[lon,lat]}});
- SD.fc={type:'FeatureCollection',features:feats};const s2=map.getSource('xt-sdfar');if(s2)s2.setData(SD.fc);
-}
-let sdT=0;map.on('moveend',()=>{clearTimeout(sdT);sdT=setTimeout(sdLoad,500)});
+function applySdots(){if(!map.getLayer('xt-sdots'))return;try{const P=sdotPaint();for(const [k,v] of Object.entries(P))map.setPaintProperty('xt-sdots',k,v);map.setLayoutProperty('xt-sdots','visibility',S.sdots===false||S.hidden.place||(timeOn()&&tS().hideNow)?'none':'visible')}catch(e){}}
 function addMoreLabels(){
  const st=map.getStyle(),src=st.sources.openmaptiles?'openmaptiles':Object.keys(st.sources).find(k=>st.sources[k].type==='vector');if(!src)return;
  const has=sl=>st.layers.some(l=>l.type==='symbol'&&l['source-layer']===sl);
@@ -3353,9 +3609,6 @@ function addMoreLabels(){
    paint:{'text-color':C.park,'text-halo-color':C.halo,'text-halo-width':1.4}},before);
  }
  // settlement dots: where towns, villages and hamlets are, before their names fit (under every label)
- // zoomed out past where the map's data has small places, the dots come from OpenStreetMap directly (see sdLoad)
- map.addSource('xt-sdfar',{type:'geojson',data:SD.fc,maxzoom:12});
- map.addLayer({id:'xt-sdfar',type:'circle',source:'xt-sdfar',minzoom:4.5,maxzoom:11.5,layout:{visibility:S.sdots===false?'none':'visible'},paint:sdotPaint(C,true)},before);
  map.addLayer({id:'xt-sdots',type:'circle',source:src,'source-layer':'place',minzoom:6,
   filter:['all',['match',['geometry-type'],['Point','MultiPoint'],true,false],['match',['get','class'],['city','town','village','hamlet'],true,false]],
   layout:{visibility:S.sdots===false?'none':'visible'},paint:sdotPaint(C)},before);
