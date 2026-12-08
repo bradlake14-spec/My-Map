@@ -112,6 +112,11 @@ li button{padding:3px 8px;font-size:12px}
 #svBody img.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}.svnav{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}.svnav button{background:#000a;color:#fff;border:1px solid #fff4}
 body.svon #tools{right:calc(46% + 10px)}@media(max-width:700px){body.svon #tools,body.svon #coordbox{display:none}}
 @media(max-width:700px){#svp{left:0;width:auto;bottom:auto;height:58%;box-shadow:0 2px 12px #0006}}
+#coordMode,#coordPin{border:0;border-right:1px solid var(--line);background:none;padding:2px 8px;min-height:0;font-size:15px;line-height:1}#coordPin{border-right:0;border-left:1px solid var(--line);font-size:13px}#coordMode.on{background:var(--acc);color:#fff}
+#xhair{position:absolute;z-index:2;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;display:none;left:50%;top:50%}body.ccm #xhair{display:block}
+#xhair:before,#xhair:after{content:'';position:absolute;background:#e03131;box-shadow:0 0 0 1px #fffc}#xhair:before{left:12px;top:0;width:2px;height:26px}#xhair:after{top:12px;left:0;height:2px;width:26px}
+body.toolsoff #tools>button:not(#tHide),body.toolsoff .maplibregl-ctrl-top-right{display:none!important}#tHide{padding:6px 9px!important;font-weight:700}
+@media(max-width:900px){body.tm.ccm #coordbox{display:flex}}@media(max-width:700px){body.pv.ccm #coordbox{display:flex}body.ic #coordbox{display:none!important}}
 #coordInfo{border:0;border-left:1px solid var(--line);background:none;padding:2px 9px;min-height:0;color:#1d6fd6;font-size:15px;font-weight:600}#coordInfo.on{background:#1d6fd6;color:#fff}
 #infocard{position:absolute;left:10px;bottom:44px;z-index:5;width:min(360px,calc(100% - 20px));max-height:min(70vh,calc(100% - 120px));overflow:auto;background:var(--bg);box-shadow:0 4px 18px #0005;border-radius:12px;font-size:13px;line-height:1.45;overscroll-behavior:contain}#infocard[hidden]{display:none}
 #infocard .ich{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}#infocard .ich b{flex:1;font:12.5px ui-monospace,Menlo,Consolas,monospace}#infocard .ich button{padding:2px 8px;min-height:28px}
@@ -258,12 +263,12 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07h (more info-card sections)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07i (crosshair coordinates, hide buttons)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
-  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
+  <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
   <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tSV" title="Street view: show streets with photos, tap one to look around" aria-pressed="false">Street view</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
-  <div id="svp" hidden role="dialog" aria-label="Street view"><div class="svh"><span class="seg" id="svTabs"><button data-sv="mly">Mapillary</button><button data-sv="pmx">Panoramax</button><button data-sv="ggl">Google</button></span><span id="svDate" class="muted"></span><button id="svX" aria-label="Close street view" title="Close">✕</button></div><div id="svBody"></div></div><div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="coordbox" hidden><button id="coords" title="Copy coordinates"></button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
+  <div id="svp" hidden role="dialog" aria-label="Street view"><div class="svh"><span class="seg" id="svTabs"><button data-sv="mly">Mapillary</button><button data-sv="pmx">Panoramax</button><button data-sv="ggl">Google</button></span><span id="svDate" class="muted"></span><button id="svX" aria-label="Close street view" title="Close">✕</button></div><div id="svBody"></div></div><div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="xhair" aria-hidden="true"></div><div id="coordbox" hidden><button id="coordMode" title="Coordinates: switch between clicking the map and following the map center (crosshair)" aria-label="Switch coordinate mode">⌖</button><button id="coords" title="Copy coordinates"></button><button id="coordPin" hidden title="Drop the red dot at the crosshair (and open its info)" aria-label="Drop a pin at the crosshair">📍</button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
   <div id="xtchip" hidden>Loading more places…</div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
@@ -1095,7 +1100,7 @@ const pinAt=p=>map.getLayer('my-pins-text')?map.queryRenderedFeatures(box(p),{la
 
 map.on('click',e=>{
  showCoords(e.lngLat,true);
- if(PREVIEW&&mode!=='measure'){if(TOUCH&&!mode)lockCoords([e.lngLat.lng,e.lngLat.lat]);return} // preview is for looking, not editing
+ if(PREVIEW&&mode!=='measure'){if(TOUCH&&!mode&&S.coordMode!=='center')lockCoords([e.lngLat.lng,e.lngLat.lat]);return} // preview is for looking, not editing
  if(mode==='add'){addPin(e.lngLat);return}
  if(mode==='line'||mode==='area'){addDraftPoint(e);return}
  if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
@@ -1105,7 +1110,7 @@ map.on('click',e=>{
  const sh=shapeAt(e.point,false);if(sh){openShape(sh);return}
  const f=labelAt(e.point);
  if(!f){const sa=shapeAt(e.point,true);if(sa){openShape(sa);return}}
- if(!f&&TOUCH&&!mode){lockCoords([e.lngLat.lng,e.lngLat.lat]);return}
+ if(!f&&TOUCH&&!mode&&S.coordMode!=='center'){lockCoords([e.lngLat.lng,e.lngLat.lat]);return}
  if(f){const p=f.properties;openLabel({lid:f.layer.id,sl:f.sourceLayer||(ORIG[f.layer.id]||{})['source-layer'],id:f.id??null,name:p.name??null,ref:p.ref!=null&&p.ref!==''?String(p.ref):null,alt:p['name:en']||p.name_en||'',shown:shownText(p),props:{class:p.class,rank:p.rank,name:p.name,'name:en':p['name:en'],name_en:p.name_en},at:[e.lngLat.lng,e.lngLat.lat]})}
 });
 let raf=0;
@@ -1986,7 +1991,7 @@ function fmtArea(k){if(S.units==='mi'){const m=k*0.386102;return m<1?Math.round(
 
 const TOUCH=matchMedia('(hover:none)').matches;
 function showCoords(ll,tap){ // live coordinates under the pointer (unless a spot is locked)
- if(coordLock||!tap&&TOUCH)return;
+ if(coordLock||!tap&&TOUCH||S.coordMode==='center')return;
  coordLL=[ll.lat,ll.lng];
  $('#coords').textContent=`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`;
  $('#coordbox').hidden=false;
@@ -2005,9 +2010,24 @@ function unlockCoords(){
  if(coordLock)INFO.prev=coordLock;closeInfo();$('#coordInfo').hidden=true;
  coordLock=null;if(coordMk){coordMk.remove();coordMk=null}
  $('#coordX').hidden=true;$('#coords').title='Copy coordinates';document.body.classList.remove('clk');
- if(TOUCH)$('#coordbox').hidden=true;else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}
+ if(S.coordMode==='center'){centerCoords();return}
+ if(TOUCH)$('#coords').textContent='Tap the map';else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}
 }
 $('#coordX').onclick=unlockCoords;
+/* coordinate mode: 'pointer' (hover / click the map) or 'center' (crosshair; the coordinates follow the map as you move it) */
+function xhairPos(){const x=$('#xhair');if(!x||S.coordMode!=='center')return;const p=map.project(map.getCenter());x.style.left=p.x+'px';x.style.top=p.y+'px'}
+function centerCoords(){if(S.coordMode!=='center')return;xhairPos();if(coordLock)return;const c=map.getCenter();coordLL=[c.lat,c.lng];$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`;$('#coordbox').hidden=false}
+function applyCoordMode(){const on=S.coordMode==='center';document.body.classList.toggle('ccm',on);$('#coordMode').classList.toggle('on',on);$('#coordMode').setAttribute('aria-pressed',on);
+ $('#coordMode').title=on?'Coordinates follow the crosshair — click to go back to clicking the map':'Coordinates: click to follow the map center with a crosshair';$('#coordPin').hidden=!on;
+ if(on)centerCoords();else if(!coordLock){if(TOUCH){$('#coords').textContent='Tap the map';}else{const c=map.getCenter();$('#coords').textContent=`${c.lat.toFixed(5)}, ${c.lng.toFixed(5)} · z${map.getZoom().toFixed(1)}`}}
+ $('#coordbox').hidden=false}
+$('#coordMode').onclick=()=>{S.coordMode=S.coordMode==='center'?'pointer':'center';save();applyCoordMode()};
+$('#coordPin').onclick=()=>{const c=map.getCenter();lockCoords([c.lng,c.lat])};
+map.on('move',centerCoords);map.on('resize',xhairPos);
+/* show / hide the map buttons (toolbar and zoom/compass) */
+function applyToolsHidden(){const h=!!S.toolsHidden;document.body.classList.toggle('toolsoff',h);const b=$('#tHide');b.textContent=h?'⌄':'⌃';b.title=h?'Show the map buttons':'Hide the map buttons';b.setAttribute('aria-label',b.title);b.setAttribute('aria-expanded',!h)}
+$('#tHide').onclick=()=>{S.toolsHidden=!S.toolsHidden;save();applyToolsHidden()};
+applyToolsHidden();map.once('load',applyCoordMode);if(map.loaded())applyCoordMode();
 /* ---------- info card for the locked spot: weather, past weather, elevation, place, time & sun, air, ocean, Wikipedia, distance ----------
    All free sources with no key: Open-Meteo (weather, history from 1940, elevation, air quality, marine), OpenStreetMap Nominatim
    (address), Wikipedia (nearby articles). Each section loads only when it's open; answers are kept for 10 minutes. */
