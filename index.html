@@ -257,7 +257,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07d (US house numbers)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-07e (popularity ranking)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -431,11 +431,72 @@ function rankCfg(sl){
 }
 const rv=v=>typeof v==='number'?v:['+',v[0],['min',['max',['-',['to-number',['get','rank'],1],1],0],v[1]]];
 const rvJS=(v,p)=>typeof v==='number'?v:v[0]+Math.min(Math.max((+(p&&p.rank)||1)-1,0),v[1]);
-function rankExpr(sl){
+function rankExprMine(sl){
  const c=rankCfg(sl),fb=c.base?rv(c.base):c.def,e=Object.entries(c.map);
  return c.by&&e.length?['match',['to-string',['get',c.by]],...e.flatMap(([k,v])=>[k,rv(v)]),fb]:fb;
 }
+// Popularity mode: labels Wikipedia knows get a rank from how widely they're known; the rest keep your ranks
+function rankExpr(sl){
+ const mine=rankExprMine(sl),P=S.rankMode==='pop'&&POP.set[sl];
+ if(!P||!P.length)return mine;
+ const by={};for(const [n,r] of P)(by[r]=by[r]||[]).push(n);
+ return['match',['coalesce',['get','name:en'],['get','name_en'],['get','name'],''],...Object.entries(by).flatMap(([r,a])=>[a,+r]),mine];
+}
+/* ---------- popularity & recognition ----------
+   How many Wikipedia language editions have an article about a place (its Wikidata "sitelinks") — the more, the
+   better known. Looked up for the area on screen (Wikidata query service), kept on this device for 30 days,
+   then matched to the map's labels by name. 1 edition → rank ~19; 20 → 11; 100 → 5; 300+ → 1. */
+const POP={names:new Map(),tiles:new Map(),set:{},sig:{},busy:0};
+const popRank=n=>Math.min(20,Math.max(1,Math.round(21-3.4*Math.log(n+1))));
+function popBucket(z){return z<5?null:z<9?{tz:6,min:25}:z<12?{tz:9,min:5}:{tz:12,min:2}}
+async function popTile(tz,x,y,min){
+ const k=`pop/${tz}/${x}/${y}`;if(POP.tiles.has(k))return POP.tiles.get(k);
+ const p=(async()=>{
+  const h=await XDB.get(k);if(h&&Date.now()-h.t<30*864e5)return h.v;
+  const n=1<<tz,w=x/n*360-180,e=(x+1)/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI,N=lat(y),So=lat(y+1);
+  const langs=[...new Set(['en','mul',(S.lang&&S.lang!=='default'?S.lang:''),(navigator.language||'en').slice(0,2)].filter(Boolean))].map(l=>`"${l}"`).join(',');
+  const q=`SELECT ?lab ?sl WHERE { SERVICE wikibase:box { ?item wdt:P625 ?c . bd:serviceParam wikibase:cornerSouthWest "Point(${w.toFixed(5)} ${So.toFixed(5)})"^^geo:wktLiteral . bd:serviceParam wikibase:cornerNorthEast "Point(${e.toFixed(5)} ${N.toFixed(5)})"^^geo:wktLiteral . }
+ ?item wikibase:sitelinks ?sl . FILTER(?sl >= ${min}) ?item rdfs:label ?lab . FILTER(LANG(?lab) IN (${langs})) } LIMIT 6000`;
+  const j=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{headers:{Accept:'application/sparql-results+json'}}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+  const v=[];for(const b of j.results.bindings)v.push([b.lab.value,+b.sl.value]);
+  XDB.put(k,{t:Date.now(),v});return v;
+ })();
+ POP.tiles.set(k,p);p.catch(()=>POP.tiles.delete(k));return p;
+}
+async function popLoad(){
+ if(S.rankMode!=='pop'||!ORIG)return;const b=popBucket(map.getZoom());if(!b)return popApply();
+ const bb=map.getBounds(),[x0,y0]=tile2(b.tz,bb.getWest(),bb.getNorth()),[x1,y1]=tile2(b.tz,bb.getEast(),bb.getSouth()),jobs=[];
+ for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)jobs.push([x,y]);
+ if(jobs.length>9){const c=map.getCenter(),[cx,cy]=tile2(b.tz,c.lng,c.lat);jobs.sort((a,b2)=>Math.hypot(a[0]-cx,a[1]-cy)-Math.hypot(b2[0]-cx,b2[1]-cy));jobs.length=9}
+ POP.busy++;popChip();
+ const r=await Promise.allSettled(jobs.map(([x,y])=>popTile(b.tz,x,y,b.min)));
+ POP.busy--;popChip();
+ for(const x of r)if(x.status==='fulfilled')for(const [n,sl] of x.value){const k=n.toLowerCase();if(!(POP.names.get(k)>=sl))POP.names.set(k,sl)}
+ while(POP.names.size>150000)POP.names.delete(POP.names.keys().next().value);
+ popApply();
+}
+function popChip(){const c=$('#xtchip');if(!c)return;if(POP.busy){c.textContent='Loading popularity…';c.hidden=false}else if(!XT.busy){c.textContent='Loading more places…';c.hidden=true}}
+// which labels in the loaded map data Wikipedia knows, per kind of label (only those go into the map's rules)
+function popApply(){
+ if(S.rankMode!=='pop')return;let changed=false;
+ const st=map.getStyle();if(!st)return;const src=Object.keys(st.sources).find(k=>st.sources[k].type==='vector');
+ const sls=[...new Set(Object.values(ORIG).filter(L=>L.type==='symbol'&&L['source-layer']&&(L.layout||{})['text-field']!=null).map(L=>L['source-layer']))];
+ for(const sl of sls){
+  let feats=[];try{feats=sl==='osm_extra'?XT.fc.features:sl==='housenumber'?[]:map.querySourceFeatures(src,{sourceLayer:sl})}catch(e){}
+  const out=new Map();
+  for(const f of feats){const p=f.properties||{},key=p['name:en']??p.name_en??p.name;if(key==null||out.has(key))continue;
+   const n=POP.names.get(String(key).toLowerCase())??(p.name&&POP.names.get(String(p.name).toLowerCase()));if(n!=null)out.set(String(key),popRank(n))}
+  const prev=POP.set[sl]||[],merged=new Map(prev);for(const [k,v] of out)merged.set(k,v);
+  while(merged.size>1500)merged.delete(merged.keys().next().value);
+  const sig=merged.size+'|'+[...merged].slice(-5).join();if(sig!==POP.sig[sl]){POP.sig[sl]=sig;POP.set[sl]=[...merged];changed=true}
+ }
+ if(changed)reapply();
+}
+let popT=0;map.on('moveend',()=>{if(S.rankMode!=='pop')return;clearTimeout(popT);popT=setTimeout(popLoad,600)});
+map.on('idle',()=>{if(S.rankMode==='pop'&&!POP.idleT)POP.idleT=setTimeout(()=>{POP.idleT=0;popApply()},800)});
+function setRankMode(m){S.rankMode=m;save();if(m==='pop')popLoad();reapply();renderRanks();if(typeof renderHier==='function')renderHier()}
 function rankJS(sl,p){
+ if(S.rankMode==='pop'&&p){const k=p['name:en']??p.name_en??p.name,n=k!=null&&(POP.names.get(String(k).toLowerCase())??(p.name&&POP.names.get(String(p.name).toLowerCase())));if(n!=null&&n!==false)return popRank(n)}
  const c=rankCfg(sl),v=c.by&&p&&c.map[p[c.by]]!=null?c.map[p[c.by]]:(c.base||c.def);
  return Math.min(20,Math.max(1,rvJS(v,p)));
 }
@@ -1018,7 +1079,7 @@ map.on('style.load',()=>{
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad()});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -1263,7 +1324,10 @@ let hq=0;const reapply=()=>{if(hq)return;hq=requestAnimationFrame(()=>{hq=0;appl
 function renderRanks(){
  const present=new Set(Object.values(ORIG).map(L=>L['source-layer']));
  const dens=S.density;
+ const pop=S.rankMode==='pop';
  $('#ranks').innerHTML=`<p class="muted">Every label has a rank from 1 (most important) to 20. Lower ranks win when labels collide. Change one label's rank from its editor, or a whole type below.</p>
+ <div class="seg" style="margin:4px 0"><button data-rmode="mine" aria-pressed="${!pop}">My ranks</button><button data-rmode="pop" aria-pressed="${pop}">Popularity</button></div>
+ <p class="muted">${pop?'Popularity: places, roads, parks, peaks and other labels that Wikipedia covers are ranked by how widely known they are (how many language editions have an article). Labels it doesn\'t know keep your ranks below. Ranks you set on a single label still win.':'Your ranks: the types and sizes set below.'}</p>
  <label class="chk"><input type="checkbox" id="rshow" ${S.showRanks?'checked':''}> Show rank numbers on the map</label>
  <label class="muted">Declutter <output id="rdo">${dens?dens:'Off'}</output><input type="range" id="rd" min="0" max="10" step="1" value="${dens}"></label>
  <p class="muted" id="rdn">${dens?`Zoomed out, only ranks up to ${dens} show; about one more rank appears per zoom level.`:'Off: every label the base map draws can show.'}</p>
@@ -1276,6 +1340,7 @@ function renderRanks(){
  <div class="btns"><button id="rreset">Reset type ranks</button></div>`;
  function row(sl,key,label,val,note,changed){return`<div class="rrow${changed?' ch':''}"><span>${esc(label)}<small>${esc(note)}</small></span><input type="number" min="1" max="20" step="1" value="${val}" data-sl="${esc(sl)}" data-k="${esc(key)}" aria-label="${esc(label)} rank"></div>`}
  const R=$('#ranks');
+ $('#ranks').querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>setRankMode(b.dataset.rmode));
  $('#rshow').onchange=e=>{S.showRanks=e.target.checked;save();reapply()};
  $('#rd').oninput=e=>{S.density=+e.target.value;$('#rdo').textContent=S.density||'Off';save();reapply()};
  $('#rd').onchange=renderRanks;
