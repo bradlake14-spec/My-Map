@@ -263,7 +263,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-08d (wildlife: show all species)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-09a (search never gets stuck)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1639,15 +1639,20 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  const jget=u=>fetch(u,{signal:ac.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
  // Photon looks near where you are (and is made for search-as-you-type); Nominatim adds the best-known matches worldwide when you press Enter
  const isA=looksAddr(q),key=addrKey();
- const [ph,nm,cen,es,hs,na,a2]=await Promise.allSettled([
+ // each source gets a time limit, so one slow or silent service can never leave the search stuck on "Searching…";
+ // results show as soon as the main place search answers, and fill in as the others arrive
+ const lim=(p,ms)=>Promise.race([Promise.resolve(p),new Promise((_,no)=>setTimeout(()=>no(new Error('timed out')),ms))]);
+ const NAMES=['places','places worldwide','US addresses','addresses','former places','addresses','addresses'],LIM=[live?6000:9000,10000,9000,8000,15000,8000,9000];
+ const P=[
   jget(`https://photon.komoot.io/api/?limit=15&lat=${c.lat.toFixed(5)}&lon=${c.lng.toFixed(5)}&zoom=${z}&location_bias_scale=0.1&lang=en&q=${encodeURIComponent(q)}`),
   live?Promise.resolve([]):jget('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=20&q='+encodeURIComponent(q)),
   !live&&isA?censusAddr(q):Promise.resolve([]),
   key&&(isA||!live)?(live?esriSuggest(q,c,ac.signal):esriFind('SingleLine='+encodeURIComponent(q)+'&location='+c.lng.toFixed(5)+','+c.lat.toFixed(5),ac.signal)):Promise.resolve([]),
   !live&&!isA&&S.searchHist!==false&&q.length>=3?formerSearch(q,ac.signal):Promise.resolve([]),
   q.length>=3?natlSearch(q,c,ac.signal,isA):Promise.resolve([]),
-  q.length>=3&&(isA||!live)?addr2Search(q,c,live,ac.signal):Promise.resolve([])]);
- if(seq!==psSeq||ac.signal.aborted)return;
+  q.length>=3&&(isA||!live)?addr2Search(q,c,live,ac.signal):Promise.resolve([])].map((p,i)=>lim(p,LIM[i]));
+ const V=P.map(()=>({status:'pending'}));let left=P.length,dT=0;
+ const draw=final=>{if(seq!==psSeq||ac.signal.aborted)return;const [ph,nm,cen,es,hs,na,a2]=V;
  const out=[],seen=new Map(),add=r=>{r.d=hav(here,r.ll);
   const dup=(r.key&&seen.get(r.key))||out.find(o=>o.name===r.name&&hav(o.ll,r.ll)<1);
   if(dup){dup.ord=Math.min(dup.ord,r.ord);dup.rank=Math.min(dup.rank,r.rank);return}if(r.key)seen.set(r.key,r);out.push(r)};
@@ -1668,7 +1673,7 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
  const ql=q.toLowerCase(),hm=r=>{const n=r.name.toLowerCase();return n===ql?0:n.startsWith(ql)?1:n.includes(ql)?2:3};
  const histL=(hs.status==='fulfilled'?hs.value:[]).filter(r=>!out.some(o=>o.name.toLowerCase()===r.name.toLowerCase()&&hav(o.ll,r.ll)<2)).map(r=>(r.d=hav(here,r.ll),r))
   .sort((a,b)=>hm(a)-hm(b)||a.d-b.d).slice(0,6);
- if(!out.length&&!addrs.length&&!histL.length){res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
+ if(!out.length&&!addrs.length&&!histL.length){if(!final){res.innerHTML='<p class="muted">Searching…</p>';return}res.innerHTML=ph.status==='rejected'&&nm.status==='rejected'?'<p class="muted">Search failed — check your connection.</p>':'<p class="muted">No matches'+(live?' yet — press Enter to search everywhere.':'.')+'</p>';return}
  // near here: more important places first, then nearer ones; best matches: hierarchy first, then how well-known
  const vb=map.getBounds(),diag=hav([vb.getWest(),vb.getSouth()],[vb.getEast(),vb.getNorth()]),near=Math.min(800,Math.max(25,diag*1.5));
  const nScore=r=>r.rank+1.5*Math.log10(r.d+1);
@@ -1683,12 +1688,19 @@ async function placeSearch(q,res,live){ // live = while typing: quick nearby sug
   +(live?`<p class="muted psm">Press Enter for ${isA&&!key?'US street addresses and ':''}more matches worldwide${!isA&&S.searchHist!==false?', plus former &amp; historical places':''}</p>`:'')
   +(!live&&isA&&!adL.length?`<p class="muted psm">No exact address found${key?'':'. Outside the US, add a free key under “Search options” for worldwide addresses'}.</p>`:'')
   +(()=>{const src=[...new Set(adL.map(r=>r.src).filter(Boolean))];return src.length?`<p class="muted psm">Addresses: ${src.map(x=>({IGN:'IGN (France)',PDOK:'PDOK (Netherlands)'}[x]||x)).join(', ')}</p>`:''})()
-  +(histL.length?'<p class="muted psm">Former places from Wikidata and the USGS place names (GNIS)</p>':'');
+  +(histL.length?'<p class="muted psm">Former places from Wikidata and the USGS place names (GNIS)</p>':'')
+  +(final?'':`<p class="muted psm">Still searching ${[...new Set(V.map((v,i)=>v.status==='pending'&&NAMES[i]).filter(Boolean))].join(', ')}…</p>`);
  res.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const r=top[b.dataset.i];
   if(!r.ll&&r.magic){try{const f=await esriFind('magicKey='+encodeURIComponent(r.magic)+'&SingleLine='+encodeURIComponent(r.text));if(!f.length)return;r.ll=f[0].ll}catch(e){return}}
   if(r.hist){showCoord(r.ll);map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),13)});res.innerHTML='';return}
   if(r.addr){res.innerHTML='';goAddress(r);return}
   if(r.bb&&hav(r.bb[0],r.bb[1])>0.05)map.fitBounds(r.bb,{maxZoom:15,padding:40,animate:false});else map.jumpTo({center:r.ll,zoom:Math.max(map.getZoom(),15)});res.innerHTML=''});
+ };
+ P.forEach((p,i)=>p.then(v=>{V[i]={status:'fulfilled',value:v}},err=>{V[i]={status:'rejected',reason:err}}).finally(()=>{
+  if(--left===0){clearTimeout(dT);draw(true);return}
+  // first useful answer (Photon, or Nominatim on Enter): show it right away, then refresh at most every 0.4 s
+  if(V[0].status!=='pending'||V[1].status!=='pending'){if(!dT)dT=setTimeout(()=>{dT=0;if(left)draw(false)},dT===0&&!draw.shown?0:400);draw.shown=1}
+ }));
 }
 $('#search').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#q').value.trim(),$('#results'))};
 $('#psf').onsubmit=e=>{e.preventDefault();clearTimeout(liveT);placeSearch($('#pq').value.trim(),$('#presults'))};
