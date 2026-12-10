@@ -74,7 +74,8 @@ li button{padding:3px 8px;font-size:12px}
 .tctl button{padding:2px 8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .rh{font-weight:600;margin:12px 0 2px}
-.rzg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:6px 0}.rzc{display:flex;align-items:center;gap:4px;font-size:12px}.rzc span{width:18px;text-align:right;color:var(--mute)}.rzc input{width:100%;min-width:0;padding:3px 4px}.rzc.ch input{border-color:#1d6fd6}.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.rzg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;margin:6px 0}.rzc{display:flex;align-items:center;gap:4px;font-size:12px}.rzc span{width:18px;text-align:right;color:var(--mute)}.rzc input{width:100%;min-width:0;padding:3px 4px}.rzc.ch input{border-color:#1d6fd6}.rlbox{background:var(--soft,#f4f4f4);border-radius:8px;padding:6px 8px;margin:6px 0}.rlbtns{display:flex;gap:4px;margin-top:4px}.rlbtns button{flex:1;padding:4px 6px}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
 .rrow small{color:var(--mute);margin-left:6px;font-size:12px}
 .rrow input{width:64px;padding:4px 6px;font-size:14px}
 .rrow.ch input{border-color:var(--acc)}
@@ -274,7 +275,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10b (lower resolution while moving on big screens)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10c (ranking lists)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -1363,12 +1364,52 @@ function renderLayers(){
 
 /* ---------- hierarchy panel ---------- */
 let hq=0;const reapply=()=>{if(hq)return;hq=requestAnimationFrame(()=>{hq=0;applyLabels();updatePins()})};
+
+/* ---------- saved ranking lists: several complete sets of ranks to switch between ----------
+   A list holds: the type ranks below, and every single label's rank, tier and zoom range (map labels and your own labels).
+   Everything else (wording, colors, hidden labels, tier looks) stays the same whichever list is on. */
+const RL_F=['rank','tier','minz','maxz'];
+function rlS(){return S.rankLists||(S.rankLists={active:null,lists:[]})}
+const rlHas=r=>!!(r.rank||r.tier||(r.minz!==''&&r.minz!=null)||(r.maxz!==''&&r.maxz!=null));
+function rlSnap(){return{rankOv:JSON.parse(JSON.stringify(S.rankOv||{})),
+ rules:S.rules.filter(rlHas).map(r=>{const o={};for(const k of ['lid','scope','sl','id','name','alt','at','shown','ref','props',...RL_F])if(r[k]!==undefined)o[k]=r[k];return o}),
+ pins:Object.fromEntries((S.pins||[]).filter(p=>p.rank||p.tier).map(p=>[p.pid,{rank:p.rank||'',tier:p.tier||''}]))}}
+function rlSaveActive(){const R=rlS(),L=R.lists.find(l=>l.id===R.active);if(L)Object.assign(L,rlSnap())}
+function rlLoad(L){
+ S.rankOv=JSON.parse(JSON.stringify(L.rankOv||{}));
+ for(const r of S.rules){r.rank='';r.tier='';r.minz='';r.maxz=''}
+ for(const e of L.rules||[]){let r=S.rules.find(x=>sameKey(x,e));
+  if(!r){r={text:'',hidden:false,refText:'',refHidden:false,color:'',size:1,...e};S.rules.push(r)}
+  for(const k of RL_F)r[k]=e[k]??''}
+ S.rules=S.rules.filter(r=>r.text||r.hidden||r.refText||r.refHidden||r.color||(r.size&&r.size!==1)||rlHas(r));
+ for(const p of S.pins||[]){const e=(L.pins||{})[p.pid];p.rank=e?e.rank:'';p.tier=e?e.tier:''}
+}
+function rlEnsure(){const R=rlS();if(!R.lists.length){R.lists.push({id:'rl'+Date.now().toString(36),name:'My ranks',...rlSnap()});R.active=R.lists[0].id}return R}
+function rlSwitch(id){const R=rlEnsure();if(id===R.active)return;rlSaveActive();const L=R.lists.find(l=>l.id===id);if(!L)return;R.active=id;rlLoad(L);
+ if(S.rankMode==='pop')S.rankMode='mine';commit();if(typeof updatePins==='function')updatePins();reapply();renderRanks();renderHier()}
+function rlBlock(){const R=rlS(),many=R.lists.length;
+ return`<div class="rlbox"><label class="muted" for="rlSel" style="margin:0">Ranking list</label><select id="rlSel" aria-label="Ranking list" style="width:100%;margin-top:2px">${many?R.lists.map(l=>`<option value="${l.id}"${l.id===R.active?' selected':''}>${esc(l.name)}</option>`).join(''):'<option>My ranks</option>'}</select><div class="rlbtns">
+  <button id="rlNew" title="New list from the map's default ranks">New</button><button id="rlDup" title="Copy this list">Copy</button><button id="rlRen" title="Rename this list" ${many?'':'disabled'}>Rename</button><button id="rlDel" class="danger" title="Delete this list" ${many>1?'':'disabled'}>Delete</button></div>
+  <p class="muted" style="margin:2px 0 0;font-size:11.5px">Each list keeps its own type ranks and every label's rank, tier and zoom range. Switching swaps them all at once (Undo works).</p></div>`}
+function rlWire(){
+ const name=(d)=>{const v=prompt('Name for this ranking list:',d);return v&&v.trim()?v.trim().slice(0,60):null};
+ $('#rlSel').onchange=e=>rlSwitch(e.target.value);
+ $('#rlNew').onclick=()=>{const n=name('List '+(rlS().lists.length+1));if(!n)return;const R=rlEnsure();rlSaveActive();
+  const L={id:'rl'+Date.now().toString(36),name:n,rankOv:{},rules:[],pins:{}};R.lists.push(L);R.active=null;rlSwitch(L.id)};
+ $('#rlDup').onclick=()=>{const R=rlEnsure();rlSaveActive();const cur=R.lists.find(l=>l.id===R.active),n=name((cur?cur.name:'My ranks')+' (copy)');if(!n)return;
+  const L={...JSON.parse(JSON.stringify(rlSnap())),id:'rl'+Date.now().toString(36),name:n};R.lists.push(L);R.active=L.id;save();renderRanks()};
+ $('#rlRen').onclick=()=>{const R=rlEnsure(),L=R.lists.find(l=>l.id===R.active);if(!L)return;const n=name(L.name);if(!n)return;L.name=n;save();renderRanks()};
+ $('#rlDel').onclick=()=>{const R=rlEnsure();if(R.lists.length<2)return;const L=R.lists.find(l=>l.id===R.active);if(!L||!confirm(`Delete the ranking list “${L.name}”? The map switches to the next list.`))return;
+  R.lists=R.lists.filter(l=>l!==L);const nx=R.lists[0];R.active=null;rlLoad(nx);R.active=nx.id;commit();reapply();renderRanks();renderHier()};
+}
+
 function renderRanks(){
  const present=new Set(Object.values(ORIG).map(L=>L['source-layer']));
  const dens=S.density;
  const pop=S.rankMode==='pop';
  $('#ranks').innerHTML=`<p class="muted">Every label has a rank from 1 (most important) to 20. Lower ranks win when labels collide. Change one label's rank from its editor, or a whole type below.</p>
  <div class="seg" style="margin:4px 0"><button data-rmode="mine" aria-pressed="${!pop}">My ranks</button><button data-rmode="pop" aria-pressed="${pop}">Popularity</button></div>
+ ${rlBlock()}
  <p class="muted">${pop?'Popularity: places, roads, parks, peaks and other labels that Wikipedia covers are ranked by how widely known they are (how many language editions have an article). Labels it doesn\'t know keep your ranks below. Ranks you set on a single label still win.':'Your ranks: the types and sizes set below.'}</p>
  <label class="chk"><input type="checkbox" id="rshow" ${S.showRanks?'checked':''}> Show rank numbers on the map</label>
  <label class="muted">Declutter <output id="rdo">${dens?dens:'Off'}</output><input type="range" id="rd" min="0" max="10" step="1" value="${dens}"></label>
@@ -1383,6 +1424,7 @@ function renderRanks(){
  function row(sl,key,label,val,note,changed){return`<div class="rrow${changed?' ch':''}"><span>${esc(label)}<small>${esc(note)}</small></span><input type="number" min="1" max="20" step="1" value="${val}" data-sl="${esc(sl)}" data-k="${esc(key)}" aria-label="${esc(label)} rank"></div>`}
  const R=$('#ranks');
  $('#ranks').querySelectorAll('[data-rmode]').forEach(b=>b.onclick=()=>setRankMode(b.dataset.rmode));
+ rlWire();
  $('#rshow').onchange=e=>{S.showRanks=e.target.checked;save();reapply()};
  $('#rd').oninput=e=>{S.density=+e.target.value;$('#rdo').textContent=S.density||'Off';save();reapply()};
  $('#rd').onchange=renderRanks;
@@ -2757,7 +2799,7 @@ function syLoad(g,remote,meta){
 }
 const SY_PARTS=[['pins','your labels'],['shapes','shapes'],['places','saved places'],['rules','changed map labels'],['colors','colors'],['hidden','shown/hidden layers'],
  ['style','base map'],['lang','language'],['time','historical mode'],['roads','roads'],['solidRoads','roads'],['shields','roads'],['terrain','terrain'],['units','units'],
- ['tiers','label hierarchy'],['autoTiers','label hierarchy'],['rankOv','label ranks'],['rankPx','label ranks'],['showRanks','label ranks'],['density','label density'],['layerScale','label sizes'],
+ ['tiers','label hierarchy'],['autoTiers','label hierarchy'],['rankOv','label ranks'],['rankLists','ranking lists'],['rankPx','label ranks'],['showRanks','label ranks'],['density','label density'],['layerScale','label sizes'],
  ['sat','satellite'],['img','imagery'],['wb','imagery'],['hist','imagery'],['hideShapes','shapes']];
 function syDiff(a,b){const out=new Set();const keys=new Set([...Object.keys(a),...Object.keys(b)]);
  for(const k of keys){if(k==='view'||k==='tierV')continue;if(JSON.stringify(a[k])!==JSON.stringify(b[k]))out.add((SY_PARTS.find(p=>p[0]===k)||[0,'other settings'])[1])}
