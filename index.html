@@ -274,7 +274,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10a (faster repeat loads, lighter while moving)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10b (lower resolution while moving on big screens)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -376,14 +376,14 @@ map.addControl(new maplibregl.ScaleControl(),'bottom-right');
 // measure frame times while the map moves (only then); in Auto, lower the ratio if most moves are slow
 const PERF={on:false,t:0,d:[],slow:[]};
 function perfFrame(){const n=performance.now();if(PERF.t)PERF.d.push(n-PERF.t);PERF.t=n}
-map.on('movestart',()=>{if(qualPref()!=='auto'||map.getPixelRatio()<=1)return;PERF.d=[];PERF.t=0;PERF.on=true;map.on('render',perfFrame)});
+map.on('movestart',()=>{if(qualPref()!=='auto'||map.getPixelRatio()<=1||lmActive())return;PERF.d=[];PERF.t=0;PERF.on=true;map.on('render',perfFrame)});
 map.on('moveend',()=>{if(!PERF.on)return;PERF.on=false;map.off('render',perfFrame);
  const d=PERF.d.filter(x=>x<500).sort((a,b)=>a-b);if(d.length<12)return;const med=d[d.length>>1];
  PERF.slow.push(med>26);if(PERF.slow.length>4)PERF.slow.shift();
  if(PERF.slow.length>=3&&PERF.slow.filter(Boolean).length>=3){const r=Math.max(1,+(map.getPixelRatio()-0.5).toFixed(2));
   PERF.slow=[];map.setPixelRatio(r);try{localStorage.setItem(QK+'.auto',r)}catch(e){}}});
 // re-check when the map changes size (entering/leaving the preview, rotating a phone, resizing the window)
-let qRT=0;map.on('resize',()=>{clearTimeout(qRT);qRT=setTimeout(()=>{if(qualPref()!=='auto'||window.__picBusy)return;const r=startRatio();if(Math.abs(r-map.getPixelRatio())>0.05)map.setPixelRatio(r)},300)});
+let qRT=0;map.on('resize',()=>{clearTimeout(qRT);qRT=setTimeout(()=>{if(qualPref()!=='auto'||window.__picBusy||LM.on)return;const r=startRatio();if(Math.abs(r-map.getPixelRatio())>0.05)map.setPixelRatio(r)},300)});
 function setQuality(m){try{localStorage.setItem(QK+'.mode',m);localStorage.removeItem(QK+'.auto')}catch(e){}PERF.slow=[];map.setPixelRatio(startRatio())}
 // 3D buildings only when the map is tilted; flat (much cheaper) when looking straight down
 function flatBuildings(){
@@ -399,12 +399,15 @@ function lmActive(){const m=S.lighten||'auto';if(m==='off')return false;if(m==='
 function lmHide(){if(LM.on||!lmActive())return;const st=map.getStyle();if(!st)return;LM.on=true;
  for(const l of st.layers){if(!(l.type==='hillshade'||/^(xt-housenum|xt-nad|xt-osm)/.test(l.id)||l.id.startsWith('ul-')))continue;
   if((l.layout||{}).visibility!=='none'){LM.hid.push(l.id);map.setLayoutProperty(l.id,'visibility','none')}}
- if(map.getPitch()>=20){LM.flat=true;flatBuildings.force=true;flatBuildings();flatBuildings.force=false}}
-function lmShow(){if(!LM.on)return;LM.on=false;for(const id of LM.hid)if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');LM.hid=[];if(LM.flat){LM.flat=false;flatBuildings()}}
+ if(map.getPitch()>=20){LM.flat=true;flatBuildings.force=true;flatBuildings();flatBuildings.force=false}
+ // draw at a lower resolution while moving (motion hides the softness); full sharpness returns when the map stops
+ const pr=map.getPixelRatio(),c=map.getCanvas(),px=c.width*c.height/(pr*pr);
+ if(!window.__picBusy){const t=Math.max(0.5,Math.min(pr,Math.sqrt(1.2e6/px)));if(t<pr-0.05){LM.pr=pr;map.setPixelRatio(+t.toFixed(2))}}}
+function lmShow(){if(!LM.on)return;LM.on=false;if(LM.pr){map.setPixelRatio(LM.pr);LM.pr=0}for(const id of LM.hid)if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');LM.hid=[];if(LM.flat){LM.flat=false;flatBuildings()}}
 map.on('movestart',()=>{clearTimeout(LM.t);LM.t0=performance.now()});
 map.on('move',()=>{if(!LM.on&&LM.t0&&performance.now()-LM.t0>120&&map.isMoving())lmHide()}); // only once a move lasts a moment (not for a quick nudge)
 map.on('moveend',()=>{clearTimeout(LM.t);LM.t0=0;LM.t=setTimeout(()=>{if(!map.isMoving())lmShow()},180)});
-map.on('style.load',()=>{LM.on=false;LM.hid=[];LM.flat=false});
+map.on('style.load',()=>{if(LM.pr){map.setPixelRatio(LM.pr);LM.pr=0}LM.on=false;LM.hid=[];LM.flat=false});
 let viewT=0;map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};
  clearTimeout(viewT);viewT=setTimeout(()=>{if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},1500)}); // just the view: no undo step or sync check
 let styled=false;
