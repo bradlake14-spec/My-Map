@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My Map</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta name="theme-color" content="#1d6fd6">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -236,6 +237,7 @@ body.pv #coordbox{bottom:64px}
   <details><summary>Base map &amp; language</summary><div>
    <label class="muted" for="sty">Base style</label><select id="sty"></select>
    <label class="muted" for="qual">Smoothness</label><select id="qual"><option value="auto">Auto (sharper when the device keeps up)</option><option value="sharp">Sharpest</option><option value="balanced">Balanced</option><option value="fast">Fastest (softer text)</option></select>
+   <label class="muted" for="lighten">While the map is moving</label><select id="lighten"><option value="auto">Lighten it on big screens</option><option value="always">Always lighten it</option><option value="off">Keep everything showing</option></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="solid"> Solid roads at every zoom</label>
    <div id="satopts" hidden></div>
    <div id="terrain"></div>
@@ -272,7 +274,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-09c (My layers)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10a (faster repeat loads, lighter while moving)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
@@ -386,10 +388,23 @@ function setQuality(m){try{localStorage.setItem(QK+'.mode',m);localStorage.remov
 // 3D buildings only when the map is tilted; flat (much cheaper) when looking straight down
 function flatBuildings(){
  const st=map.getStyle();if(!st)return;const ex=st.layers.find(l=>l.type==='fill-extrusion'&&l['source-layer']==='building'),fl=st.layers.find(l=>l.type==='fill'&&l['source-layer']==='building');
- if(!ex||!fl)return;const tilt=map.getPitch()>=20,o=ORIG[ex.id]||ex,of=ORIG[fl.id]||fl;
+ if(!ex||!fl)return;const tilt=!flatBuildings.force&&map.getPitch()>=20,o=ORIG[ex.id]||ex,of=ORIG[fl.id]||fl;
  try{map.setLayerZoomRange(ex.id,tilt?(o.minzoom??0):24,24);map.setLayerZoomRange(fl.id,of.minzoom??0,tilt?(of.maxzoom??24):24)}catch(e){}
 }
 map.on('pitchend',flatBuildings);
+/* lighten the map while it moves: the costliest extras (house numbers, live-place labels, hillshading, your own layers)
+   step aside during a pan/zoom and 3D buildings go flat; all come back as soon as the map stops */
+const LM={hid:[],t:0,on:false,flat:false};
+function lmActive(){const m=S.lighten||'auto';if(m==='off')return false;if(m==='always')return true;const c=map.getCanvas();return c.width*c.height>=1.8e6}
+function lmHide(){if(LM.on||!lmActive())return;const st=map.getStyle();if(!st)return;LM.on=true;
+ for(const l of st.layers){if(!(l.type==='hillshade'||/^(xt-housenum|xt-nad|xt-osm)/.test(l.id)||l.id.startsWith('ul-')))continue;
+  if((l.layout||{}).visibility!=='none'){LM.hid.push(l.id);map.setLayoutProperty(l.id,'visibility','none')}}
+ if(map.getPitch()>=20){LM.flat=true;flatBuildings.force=true;flatBuildings();flatBuildings.force=false}}
+function lmShow(){if(!LM.on)return;LM.on=false;for(const id of LM.hid)if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');LM.hid=[];if(LM.flat){LM.flat=false;flatBuildings()}}
+map.on('movestart',()=>{clearTimeout(LM.t);LM.t0=performance.now()});
+map.on('move',()=>{if(!LM.on&&LM.t0&&performance.now()-LM.t0>120&&map.isMoving())lmHide()}); // only once a move lasts a moment (not for a quick nudge)
+map.on('moveend',()=>{clearTimeout(LM.t);LM.t0=0;LM.t=setTimeout(()=>{if(!map.isMoving())lmShow()},180)});
+map.on('style.load',()=>{LM.on=false;LM.hid=[];LM.flat=false});
 let viewT=0;map.on('moveend',()=>{const c=map.getCenter();S.view={c:[c.lng,c.lat],z:map.getZoom(),b:map.getBearing(),p:map.getPitch()};
  clearTimeout(viewT);viewT=setTimeout(()=>{if(PREVIEW)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},1500)}); // just the view: no undo step or sync check
 let styled=false;
@@ -1423,6 +1438,7 @@ $('#sty').innerHTML=Object.entries(STYLES).map(([k,[n]])=>`<option value="${k}">
 $('#sty').value=S.style;$('#lang').value=S.lang;
 $('#sty').onchange=e=>{S.style=e.target.value;save();map.setStyle(STYLES[S.style][1],{diff:false})};
 $('#qual').value=qualPref();$('#qual').onchange=e=>setQuality(e.target.value);
+$('#lighten').value=S.lighten||'auto';$('#lighten').onchange=e=>{S.lighten=e.target.value;save();if(e.target.value==='off')lmShow()};
 $('#solid').onchange=e=>{S.solidRoads=e.target.checked;save();applyRoads()};
 $('#lang').onchange=e=>{S.lang=e.target.value;save();applyLabels()};
 $('#addpin').onclick=()=>{closeEd();setMode('add');if(innerWidth<=700)$('#side').classList.add('min')};
