@@ -179,6 +179,7 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 .frl{list-style:none;padding:0;margin:6px 0}.frl li{display:block!important;padding:5px 0;border-bottom:1px solid var(--line)}.frl .t{display:block;cursor:pointer}.frl small{display:block;color:#c92a2a}
 .frb{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}.frb button{padding:2px 7px;min-height:0;font-size:12px}.frb button.on{background:var(--acc);color:#fff}
 .frh{width:14px;height:14px;border-radius:3px;background:#e8590c;border:2px solid #fff;box-shadow:0 1px 4px #0008;cursor:move}
+#clbar{position:absolute;left:10px;bottom:var(--clb,52px);z-index:4;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 30px 6px 10px;font-size:12px;line-height:1.5;width:min(330px,calc(100% - 20px));box-sizing:border-box}#clbar[hidden]{display:none}#clEv{width:100%;font-size:12.5px;padding:4px}#clX{position:absolute;top:3px;right:3px;border:0;background:none;padding:2px 7px;min-height:0;color:var(--mute)}body.pv #clbar{bottom:110px}@media(max-width:700px){#clbar{bottom:auto;top:calc(var(--tlb,58px) + 4px);left:10px;width:calc(100% - 70px)}}
 #xtchip{position:absolute;left:50%;transform:translateX(-50%);top:var(--tlb,58px);z-index:3;background:var(--bg);box-shadow:0 1px 4px #0003;border-radius:12px;padding:3px 10px;font-size:12px;color:var(--mute);pointer-events:none}#xtchip[hidden]{display:none}#usbar{position:absolute;right:10px;bottom:var(--usb,62px);z-index:4;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;width:min(380px,calc(100% - 20px));box-sizing:border-box}#usbar .usr+.usr{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}.ush{display:flex;gap:8px;align-items:center;margin-bottom:3px}.ush .muted{margin-left:auto}#usbar .tbrow{margin-top:3px}#usbar button{padding:3px 8px;min-height:30px;flex:none}#usbar input[type=range]{flex:1;min-width:50px;margin:0}#usTYi{width:70px;flex:none;text-align:center;padding:4px}#usDate{flex:1;min-width:0;padding:4px}#usClock{width:auto;padding:4px}.seg{display:inline-flex}.seg button{border-radius:0!important;min-height:26px!important;padding:2px 10px!important}.seg button:first-child{border-radius:6px 0 0 6px!important}.seg button:last-child{border-radius:0 6px 6px 0!important;margin-left:-1px}.seg button[aria-pressed=true]{background:#1d6fd6;color:#fff;border-color:#1d6fd6}#usRadS:empty{display:none}#usbar{padding-right:30px}#usMin{position:absolute;top:3px;right:3px;border:0!important;background:none!important;padding:2px 7px!important;min-height:0!important;font-size:14px;color:var(--mute)}#usbar.min .tbrow,#usbar.min #usPastR,#usbar.min .ush label{display:none!important}#usbar.min .ush{margin:0}#usbar [hidden]{display:none!important}
 .radleg{display:inline-block;width:70px;height:7px;margin-left:6px;border-radius:3px;vertical-align:1px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
 body.pv #usbar{bottom:var(--usb,92px)}@media(max-width:700px){#usbar{bottom:auto!important;top:var(--tlb,58px);right:10px}}
@@ -263,15 +264,15 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-09a (search never gets stuck)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-09b (climatology layer)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
-  <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tSV" title="Street view: show streets with photos, tap one to look around" aria-pressed="false">Street view</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
+  <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tClim" title="Climatology: days per year of rain, snow, heat, storms and more" aria-pressed="false">Climate</button><button id="tSV" title="Street view: show streets with photos, tap one to look around" aria-pressed="false">Street view</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <div id="svp" hidden role="dialog" aria-label="Street view"><div class="svh"><span class="seg" id="svTabs"><button data-sv="mly">Mapillary</button><button data-sv="pmx">Panoramax</button><button data-sv="ggl">Google</button></span><span id="svDate" class="muted"></span><button id="svX" aria-label="Close street view" title="Close">✕</button></div><div id="svBody"></div></div><div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="xhair" aria-hidden="true"></div><div id="coordbox" hidden><button id="coordMode" title="Coordinates: switch between clicking the map and following the map center (crosshair)" aria-label="Switch coordinate mode">⌖</button><button id="coords" title="Copy coordinates"></button><button id="coordPin" hidden title="Drop the red dot at the crosshair (and open its info)" aria-label="Drop a pin at the crosshair">📍</button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
   <div id="wbchip" hidden><button id="wbX" aria-label="Turn off historical imagery" title="Turn off historical imagery">✕</button><div id="wbSrc"></div><div class="wbrow"><button id="wbOlder" aria-label="Older imagery" title="Older">◀</button><select id="wbSel" aria-label="Imagery date"></select><button id="wbNewer" aria-label="Newer imagery" title="Newer">▶</button></div><div id="wbInfo"></div></div>
-  <div id="xtchip" hidden>Loading more places…</div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
+  <div id="xtchip" hidden>Loading more places…</div><div id="clbar" hidden role="region" aria-label="Climatology layer"><button id="clX" aria-label="Turn off the climatology layer" title="Turn off">✕</button><div class="ush"><b>Climatology</b><span id="clS" class="muted"></span></div><select id="clEv" aria-label="Which event to show"></select><div class="tbrow" style="display:flex;gap:6px;align-items:center;margin-top:4px"><label class="muted" for="clOp">Opacity</label><input type="range" id="clOp" min="0.15" max="1" step="0.05" style="flex:1"></div><div id="clLeg" style="margin-top:4px"></div><div id="clSrc" class="muted" style="margin-top:2px;font-size:11px"></div></div><div id="usbar" hidden><button id="usMin" aria-label="Shrink these controls" title="Shrink / expand">▾</button><div id="usTopoR" class="usr" hidden><div class="ush"><b>Old topo</b><span id="usTopoS" class="muted"></span></div><div class="tbrow"><button id="usTB" aria-label="Earlier edition year" title="One year earlier (Shift: 10 years)">◀</button><input type="range" id="usTY" min="1879" max="2007" step="1" aria-label="Topo map year"><button id="usTF" aria-label="Later edition year" title="One year later (Shift: 10 years)">▶</button><input id="usTYi" aria-label="Topo map year" title="A year from 1879 to 2006, or leave empty for the newest editions" placeholder="Newest" autocomplete="off"></div></div>
   <div id="usRadR" class="usr" hidden><div class="ush"><b>Radar</b><span class="seg"><button id="usLive" aria-pressed="true">Live</button><button id="usPast" aria-pressed="false">Past</button></span><label class="chk" style="margin:0"><input type="checkbox" id="usLoop"> Loop hour</label></div>
   <div id="usPastR" hidden><div class="tbrow"><button id="usDB" aria-label="Day before" title="Day before (Shift: a year)">◀</button><input type="date" id="usDate" min="1995-01-01" aria-label="Radar date"><button id="usDF" aria-label="Day after" title="Day after (Shift: a year)">▶</button><input type="time" id="usClock" step="300" aria-label="Radar time of day"><span id="usTz" class="muted"></span></div>
   <div class="tbrow"><button id="usCB" aria-label="5 minutes earlier" title="5 minutes earlier (Shift: 1 hour)">◀</button><input type="range" id="usClkR" min="0" max="1435" step="5" aria-label="Radar time of day slider" title="Drag through the day"><button id="usCF" aria-label="5 minutes later" title="5 minutes later (Shift: 1 hour)">▶</button></div></div>
@@ -1093,7 +1094,7 @@ map.on('style.load',()=>{
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();try{addClimLayers()}catch(e){console.warn('climatology',e)}applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -2588,6 +2589,227 @@ Object.assign(INFO_SECT,{
  }});
 function fmtMa(a){return a>=1000?nf(a/1000,2)+' billion years':a>=1?nf(a,a<10?1:0)+' million years':a>=0.001?nf(a*1000)+' thousand years':'recent'}
 
+/* ================= climatology layer: days per year of weather & natural events =================
+   Each family of events has its own source:
+   - weather (rain, snow, heat, cold, wind…): NASA POWER daily data 2011–2020 at grid points, counted here
+   - US severe storms (tornado, hail, damaging wind): NOAA SPC report database 1995–2024
+   - lightning: NASA LIS/OTD satellite flash-rate climatology (image tiles)
+   - tropical cyclones: IBTrACS best tracks 1981–2016;  earthquakes: USGS catalog 1976–2025
+   - thunder / fog / hail / freezing rain seen at airports: IEM METAR archive 2016–2025
+   Everything downloaded is kept on this device, so an area is slow only the first time. */
+function clS(){return S.clim||(S.clim={on:false,ev:'wet',op:0.65})}
+const CLP={ // colour ramps, light → strong
+ blue:['#f0f9ff','#c6e3f7','#8cc4ea','#4f9bd6','#2166ac','#163f7a','#0b1f4a'],
+ ice:['#f7fbff','#d7e6f7','#a9c8ec','#7aa4dc','#5f74c8','#5b46a8','#3d1d78'],
+ heat:['#fff7e6','#fee3a8','#fdbd6a','#f98b3c','#e2501f','#b4240f','#7a0808'],
+ humid:['#f4fbf1','#cdebc0','#94d091','#56b26f','#24895a','#0e6346','#063d2e'],
+ wind:['#f6f6f6','#d6dee9','#a9bbd4','#7a92bb','#576b9f','#3b4580','#221f5c'],
+ brown:['#fdf8ec','#f1dfb4','#dcbd7c','#c0954b','#9a6b2a','#6e4515','#40250a'],
+ storm:['#fbf4fb','#ecd0ea','#d6a3d6','#bb73c0','#9a48a6','#732488','#460a5e'],
+ quake:['#fff5eb','#fdd5b0','#fba574','#f2703f','#d33f1e','#a1200f','#5f0a05']};
+const F2=c=>Math.round(c*9/5+32);
+// [key, label, group, source, scale max, ramp, note]
+const CL_EV=[
+ ['wet','Rain / precipitation days (≥ 1 mm)','Rain & snow','pw',250,'blue'],
+ ['heavy','Heavy precipitation days (≥ 10 mm)','Rain & snow','pw',60,'blue'],
+ ['vheavy','Very heavy precipitation days (≥ 25 mm)','Rain & snow','pw',20,'blue'],
+ ['dry','Dry days (< 1 mm)','Rain & snow','pw',365,'brown'],
+ ['snowfall','Snowfall days (≥ 1 cm new snow)','Rain & snow','pw',120,'ice'],
+ ['snowcover','Snow-on-the-ground days (≥ 2.5 cm)','Rain & snow','pw',300,'ice'],
+ ['frost','Frost days (low below 0 °C / 32 °F)','Cold','pw',300,'ice'],
+ ['ice','Ice days (high below 0 °C / 32 °F)','Cold','pw',250,'ice'],
+ ['vcold','Bitter-cold days (low ≤ −18 °C / 0 °F)','Cold','pw',150,'ice'],
+ ['thaw','Freeze–thaw days (crosses 0 °C / 32 °F)','Cold','pw',150,'ice'],
+ ['hot','Hot days (high ≥ 30 °C / 86 °F)','Heat & humidity','pw',250,'heat'],
+ ['vhot','Very hot days (high ≥ 35 °C / 95 °F)','Heat & humidity','pw',150,'heat'],
+ ['xhot','Extreme-heat days (high ≥ 40 °C / 104 °F)','Heat & humidity','pw',60,'heat'],
+ ['warmn','Warm nights (low ≥ 20 °C / 68 °F)','Heat & humidity','pw',300,'heat'],
+ ['muggy','Muggy days (dew point ≥ 18 °C / 65 °F)','Heat & humidity','pw',300,'humid'],
+ ['windy','Windy days (wind ≥ 39 km/h / 24 mph)','Wind','pw',150,'wind'],
+ ['tor','Tornado days within 25 mi (US)','Severe storms (US)','spc',3,'storm'],
+ ['sigtor','Strong-tornado days (EF2+) within 25 mi (US)','Severe storms (US)','spc',0.6,'storm'],
+ ['hail','Hail days (≥ 1 in) within 25 mi (US)','Severe storms (US)','spc',10,'storm'],
+ ['bighail','Large-hail days (≥ 2 in) within 25 mi (US)','Severe storms (US)','spc',2,'storm'],
+ ['wind','Damaging-wind days (≥ 50 kt) within 25 mi (US)','Severe storms (US)','spc',12,'storm'],
+ ['sigwind','Severe-wind days (≥ 65 kt) within 25 mi (US)','Severe storms (US)','spc',1,'storm'],
+ ['ltg','Lightning flash rate (worldwide)','Storms & hazards','gibs',0,''],
+ ['tc','Tropical cyclone days within 150 km','Storms & hazards','tc',8,'storm'],
+ ['quake','Earthquake days (M4.5+) within 100 km','Storms & hazards','eq',3,'quake'],
+ ['m_ts','Thunderstorm days (airports)','Seen at airports','met',100,'storm'],
+ ['m_fog','Fog days (airports)','Seen at airports','met',80,'wind'],
+ ['m_hail','Hail days (airports)','Seen at airports','met',4,'storm'],
+ ['m_fzra','Freezing-rain days (airports)','Seen at airports','met',15,'ice'],
+ ['m_snow','Snow-falling days (airports)','Seen at airports','met',100,'ice'],
+ ['m_dust','Dust / sand / haze days (airports)','Seen at airports','met',100,'brown']];
+const CLEV=Object.fromEntries(CL_EV.map(e=>[e[0],{k:e[0],label:e[1],grp:e[2],src:e[3],max:e[4],ramp:e[5]}]));
+const CL={pw:new Map(),pwBusy:0,pwQ:[],pwFail:0,spc:new Map(),tc:new Map(),eq:new Map(),met:new Map(),busy:new Set(),seq:0,status:'',err:''};
+const CL_SRC={pw:'NASA POWER (MERRA-2) daily data, 2011–2020',spc:'NOAA Storm Prediction Center reports, 1995–2024',gibs:'NASA LIS/OTD satellites, 1995–2014 (flashes per km² per year)',tc:'IBTrACS best tracks, 1981–2016',eq:'USGS earthquake catalog, 1976–2025',met:'Airport weather reports (IEM), 2016–2025'};
+const CL_US=[[-125,24,-66,50],[-170,51,-129,72],[-161,18.5,-154,22.5]];
+const inUSbox=(w,s,e,n)=>CL_US.some(b=>w<b[2]&&e>b[0]&&s<b[3]&&n>b[1]);
+
+/* ----- grid ----- */
+function clGrid(maxCells,sizes){const b=map.getBounds(),W=Math.max(-180,b.getWest()),E=Math.min(180,b.getEast()),Sx=Math.max(-85,b.getSouth()),N=Math.min(85,b.getNorth());
+ let s=sizes[0];for(const c of sizes){const n=Math.ceil((E-W)/c+1)*Math.ceil((N-Sx)/c+1);if(n<=maxCells)s=c;else break}
+ const out=[];for(let i=Math.floor(W/s);i*s<E;i++)for(let j=Math.floor(Sx/s);j*s<N;j++){const lon=(i+0.5)*s,lat=(j+0.5)*s;if(lat>89||lat<-89)continue;out.push({s,lon,lat,w:i*s,e:(i+1)*s,so:j*s,n:(j+1)*s})}
+ out.sort((a,b)=>hav([a.lon,a.lat],[map.getCenter().lng,map.getCenter().lat])-hav([b.lon,b.lat],[map.getCenter().lng,map.getCenter().lat]));
+ return out}
+const clPoly=(c,v,x)=>({type:'Feature',properties:{v,...x},geometry:{type:'Polygon',coordinates:[[[c.w,c.so],[c.e,c.so],[c.e,c.n],[c.w,c.n],[c.w,c.so]]]}});
+
+/* ----- weather grid (NASA POWER daily, counted on this device) ----- */
+function pwCount(T){ // T: {x:[],n:[],p:[],sn:[],sd:[],w:[],d:[]} daily arrays; returns days per year for each event
+ const N=T.x.length,Y=N/365.2425,c={wet:0,heavy:0,vheavy:0,dry:0,snowfall:0,snowcover:0,frost:0,ice:0,vcold:0,thaw:0,hot:0,vhot:0,xhot:0,warmn:0,muggy:0,windy:0};let ok=0;
+ for(let i=0;i<N;i++){const x=T.x[i],n=T.n[i],p=T.p[i];if(x==null||n==null)continue;ok++;
+  if(p!=null){if(p>=1)c.wet++;else c.dry++;if(p>=10)c.heavy++;if(p>=25)c.vheavy++}
+  if(T.sn[i]!=null&&T.sn[i]>=1)c.snowfall++;if(T.sd[i]!=null&&T.sd[i]>=2.5)c.snowcover++;
+  if(n<0)c.frost++;if(x<0)c.ice++;if(n<=-17.8)c.vcold++;if(x>0&&n<0)c.thaw++;if(x>=30)c.hot++;if(x>=35)c.vhot++;if(x>=40)c.xhot++;if(n>=20)c.warmn++;
+  if(T.d[i]!=null&&T.d[i]>=18.3)c.muggy++;if(T.w[i]!=null&&T.w[i]>=39)c.windy++}
+ const y=ok/365.2425||Y;for(const k in c)c[k]=Math.round(c[k]/y*10)/10;return c}
+async function pwPoint(lat,lon){
+ const key=`clpw/${lat.toFixed(2)}/${lon.toFixed(2)}`;
+ return xcache(key,365*3,async()=>{
+  try{ // NASA POWER: free, no daily allowance, ~0.5° grid
+   const r=await fetch(`https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,PRECTOTCORR,PRECSNOLAND,SNODP,WS10M_MAX,T2MDEW&community=AG&longitude=${lon.toFixed(3)}&latitude=${lat.toFixed(3)}&start=20110101&end=20201231&format=JSON`);
+   if(!r.ok)throw new Error('POWER '+r.status);const j=await r.json(),P=j.properties&&j.properties.parameter;if(!P||!P.T2M_MAX)throw new Error('POWER: no data');
+   const ks=Object.keys(P.T2M_MAX),g=(n,f=1)=>ks.map(k=>{const v=P[n]&&P[n][k];return v==null||v<=-998?null:v*f});
+   // POWER snowfall is mm of water a day (≈ 1 cm of snow per mm); wind m/s → km/h
+   return pwCount({x:g('T2M_MAX'),n:g('T2M_MIN'),p:g('PRECTOTCORR'),sn:g('PRECSNOLAND'),sd:g('SNODP'),w:g('WS10M_MAX',3.6),d:g('T2MDEW')});
+  }catch(e){ // backup: Open-Meteo (ERA5), 5 years to go easy on its free daily allowance
+   CL.pwFail++;
+   const r=await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&start_date=2016-01-01&end_date=2020-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,dew_point_2m_mean`);
+   if(!r.ok)throw e;const j=await r.json(),d=j.daily;if(!d)throw e;
+   return pwCount({x:d.temperature_2m_max,n:d.temperature_2m_min,p:d.precipitation_sum,sn:d.snowfall_sum,sd:d.time.map(()=>null),w:d.wind_speed_10m_max,d:d.dew_point_2m_mean});
+  }
+ });
+}
+function pwCells(){return clGrid(80,[8,4,2,1,0.5])}
+
+/* ----- point-event sources: SPC reports, tropical cyclone tracks, earthquakes — downloaded in fixed squares ----- */
+const CL_PT={
+ spc:{tile:5,years:[1995,2024],r:40,
+  async get(w,s,e,n){const out={tor:[],hail:[],wind:[]};
+   for(const [k,L] of [['tor',4],['hail',6],['wind',8]]){let off=0;
+    for(let pg=0;pg<40;pg++){const j=await ijson(`https://imagery.pasda.psu.edu/arcgis/rest/services/pasda/NationalWeatherService/MapServer/${L}/query?f=json&where=yr%3E%3D1995%20AND%20yr%3C%3D2024&geometry=${w},${s},${e},${n}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=yr,mo,dy,slat,slon,mag&returnGeometry=false&resultOffset=${off}&resultRecordCount=2000`,864e5*30);
+     if(j.error)throw new Error(j.error.message||'SPC query failed');const F=j.features||[];
+     for(const f of F){const a=f.attributes;if(a.slat==null||a.slon==null)continue;out[k].push([+(+a.slat).toFixed(3),+(+a.slon).toFixed(3),Date.UTC(a.yr,a.mo-1,a.dy)/864e5|0,+a.mag||0])}
+     if(!j.exceededTransferLimit||!F.length)break;off+=F.length}}
+   return out}},
+ tc:{tile:10,years:[1981,2016],r:150,
+  async get(w,s,e,n){const meta=await ijson(TCURL.replace(/\/query$/,'')+'?f=json',864e5*7),Fs=(meta.fields||[]).map(f=>f.name),pick=re=>Fs.find(x=>re.test(x)),tF=pick(/^iso_?time$/i)||pick(/time/i);
+   const out=[];let off=0;
+   for(let pg=0;pg<40;pg++){const j=await ijson(`${TCURL}?f=json&where=1%3D1&geometry=${w},${s},${e},${n}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=${tF}&returnGeometry=true&outSR=4326&resultOffset=${off}&resultRecordCount=2000`,864e5*30);
+    if(j.error)throw new Error(j.error.message||'storm query failed');const F=j.features||[];
+    for(const f of F){const tv=f.attributes[tF],ds=typeof tv==='number'?new Date(tv).toISOString().slice(0,10):String(tv).slice(0,10),y=+ds.slice(0,4);if(!(y>=1981&&y<=2016)||!f.geometry)continue;
+     out.push([+f.geometry.y.toFixed(2),+f.geometry.x.toFixed(2),Date.parse(ds)/864e5|0,0])}
+    if(!j.exceededTransferLimit||!F.length)break;off+=F.length}
+   return{tc:out}}},
+ eq:{tile:10,years:[1976,2025],r:100,
+  async get(w,s,e,n){const j=await ijson(`https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minmagnitude=4.5&starttime=1976-01-01&endtime=2025-12-31&minlatitude=${s}&maxlatitude=${n}&minlongitude=${w}&maxlongitude=${e}&limit=20000`,864e5*30);
+   return{quake:(j.features||[]).map(f=>[+f.geometry.coordinates[1].toFixed(2),+f.geometry.coordinates[0].toFixed(2),f.properties.time/864e5|0,f.properties.mag])}}}};
+const CL_SRCOF={tor:'spc',sigtor:'spc',hail:'spc',bighail:'spc',wind:'spc',sigwind:'spc',tc:'tc',quake:'eq'};
+const CL_FILT={tor:['tor',()=>true],sigtor:['tor',m=>m>=2],hail:['hail',m=>m>=1],bighail:['hail',m=>m>=2],wind:['wind',m=>m>=50],sigwind:['wind',m=>m>=65],tc:['tc',()=>true],quake:['quake',()=>true]};
+function ptTiles(src){const t=CL_PT[src].tile,b=map.getBounds(),out=[];
+ for(let x=Math.floor(Math.max(-180,b.getWest())/t);x*t<Math.min(180,b.getEast());x++)for(let y=Math.floor(Math.max(-85,b.getSouth())/t);y*t<Math.min(85,b.getNorth());y++){
+  const w=x*t,s=y*t,e=w+t,n=s+t;if(src==='spc'&&!inUSbox(w,s,e,n))continue;out.push({key:`clpt/${src}/${w}/${s}`,w,s,e,n})}
+ return out}
+async function ptLoad(src){
+ const T=ptTiles(src).filter(t=>!CL[src].has(t.key)&&!CL.busy.has(t.key));if(T.length>30)return'zoom';
+ for(const t of T){CL.busy.add(t.key);clStatus();try{const v=await xcache(t.key,src==='eq'?30:180,()=>CL_PT[src].get(t.w,t.s,t.e,t.n));CL[src].set(t.key,v)}catch(e){CL.err=String(e.message||e);CL[src].set(t.key,null)}finally{CL.busy.delete(t.key)}clDraw()}
+}
+function ptCount(src,ev,cells){
+ const P=CL_PT[src],[set,ok]=CL_FILT[ev],Y=P.years[1]-P.years[0]+1,r=P.r,pts=[];
+ for(const v of CL[src].values())if(v&&v[set])for(const p of v[set])if(ok(p[3]))pts.push(p);
+ // bucket the reports by 1° squares, then for each cell centre count the different days with a report within r km
+ const B=new Map();for(const p of pts){const k=Math.floor(p[0])+'/'+Math.floor(p[1]);let a=B.get(k);if(!a)B.set(k,a=[]);a.push(p)}
+ const dl=r/111,feats=[];
+ for(const c of cells){const days=new Set(),dlon=dl/Math.max(0.2,Math.cos(c.lat*Math.PI/180));
+  for(let a=Math.floor(c.lat-dl);a<=Math.floor(c.lat+dl);a++)for(let o=Math.floor(c.lon-dlon);o<=Math.floor(c.lon+dlon);o++){const L=B.get(a+'/'+o);if(!L)continue;
+   for(const p of L){if(Math.abs(p[0]-c.lat)>dl||Math.abs(p[1]-c.lon)>dlon)continue;if(hav([p[1],p[0]],[c.lon,c.lat])<=r)days.add(p[2])}}
+  feats.push(clPoly(c,Math.round(days.size/Y*100)/100,{n:days.size}))}
+ return feats}
+
+/* ----- airport-observed days (dots) ----- */
+async function metLoad(){
+ if(map.getZoom()<5)return'zoom';const c=map.getCenter(),b=map.getBounds();
+ let st;try{st=(await iemStations(c.lat,c.lng)).filter(s=>b.contains(s.ll)&&(!s.b||s.b<='2016-01-01')&&(!s.e||s.e>='2025-12-01'))}catch(e){CL.err='airport list: '+e.message;return}
+ for(const s of st.slice(0,10)){if(CL.met.has(s.id)||CL.busy.has('met/'+s.id))continue;CL.busy.add('met/'+s.id);clStatus();
+  try{const m=await metarClim(s.ll[1],s.ll[0]);CL.met.set(s.id,m&&m.id===s.id?{...m,ll:s.ll}:null);if(m&&m.id!==s.id&&!CL.met.has(m.id))CL.met.set(m.id,{...m,ll:s.ll})}catch(e){CL.met.set(s.id,null);CL.err=String(e.message||e)}
+  finally{CL.busy.delete('met/'+s.id)}clDraw()}
+}
+
+/* ----- drawing ----- */
+function clRampExpr(E){const R=CLP[E.ramp]||CLP.blue,m=E.max||1,st=[0,0.04,0.15,0.32,0.52,0.75,1];
+ return['interpolate',['linear'],['get','v'],...st.flatMap((f,i)=>[+(f*m).toFixed(4),R[i]])]}
+function clStatus(){const el=$('#clS');if(!el)return;const n=CL.busy.size+CL.pwBusy;
+ el.textContent=n?`Loading ${n} area${n>1?'s':''}… (first time only)`:CL.status||'';}
+let clDT=0;
+function clDraw(){clearTimeout(clDT);clDT=setTimeout(clDrawNow,120)}
+function clDrawNow(){
+ const C=clS(),E=CLEV[C.ev]||CLEV.wet,src=map.getSource('xt-clim'),src2=map.getSource('xt-climpt');if(!src)return;
+ const on=C.on;for(const id of ['xt-clim','xt-climpt','xt-climptl'])if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on&&E.src!=='gibs'?'visible':'none');
+ if(map.getLayer('xt-climltg'))map.setLayoutProperty('xt-climltg','visibility',on&&E.src==='gibs'?'visible':'none');
+ if(!on){clStatus();return}
+ CL.status='';let feats=[],pts=[];
+ if(E.src==='pw'){const cells=pwCells();for(const c of cells){const v=CL.pw.get(c.lat.toFixed(2)+'/'+c.lon.toFixed(2));if(v)feats.push(clPoly(c,v[E.k]))}
+  if(cells.length&&cells[0].s>=4)CL.status='Zoom in for more detail.'}
+ else if(E.src==='spc'||E.src==='tc'||E.src==='eq'){const s=CL_SRCOF[E.k];const b=map.getBounds();
+  if(s==='spc'&&!inUSbox(b.getWest(),b.getSouth(),b.getEast(),b.getNorth()))CL.status='US only — move the map over the United States.';
+  const cells=clGrid(700,[2,1,0.5,0.25]).filter(c=>s!=='spc'||inUSbox(c.w,c.so,c.e,c.n));
+  const T=ptTiles(s);if(T.length>30)CL.status='Zoom in to load this.';else if(T.some(t=>!CL[s].has(t.key)))CL.status=CL.status||'';
+  // only cells whose surrounding squares are all loaded
+  const done=T.filter(t=>CL[s].has(t.key));if(done.length)feats=ptCount(s,E.k,cells.filter(c=>done.some(t=>c.lon>=t.w&&c.lon<t.e&&c.lat>=t.s&&c.lat<t.n)))}
+ else if(E.src==='met'){const k=E.k.slice(2);if(map.getZoom()<5)CL.status='Zoom in to see airports.';
+  for(const m of CL.met.values())if(m&&m.ll)pts.push({type:'Feature',properties:{v:Math.round(m.per[k]*10)/10,id:m.id,name:m.name||''},geometry:{type:'Point',coordinates:m.ll}})}
+ src.setData({type:'FeatureCollection',features:feats});src2.setData({type:'FeatureCollection',features:pts});
+ const col=clRampExpr(E);map.setPaintProperty('xt-clim','fill-color',col);map.setPaintProperty('xt-clim','fill-opacity',C.op);map.setPaintProperty('xt-climpt','circle-color',col);
+ if(map.getLayer('xt-climltg'))map.setPaintProperty('xt-climltg','raster-opacity',Math.min(1,C.op+0.15));
+ clLegend();clStatus();
+}
+function clLegend(){const C=clS(),E=CLEV[C.ev],el=$('#clLeg');if(!el)return;
+ if(E.src==='gibs'){el.innerHTML=`<div class="muted">Colour shows flashes per km² per year (NASA scale: dark blue fewest → red / white most). Thunderstorm <i>days</i> aren't available as a worldwide map — use “Thunderstorm days (airports)”.</div>`;return}
+ const R=CLP[E.ramp];el.innerHTML=`<div style="height:10px;border-radius:3px;background:linear-gradient(90deg,${R.join(',')})"></div><div style="display:flex;justify-content:space-between" class="muted"><span>0</span><span>${E.max/2}</span><span>${E.max}+ days/yr</span></div>`}
+
+/* ----- layers, bar and loading ----- */
+function addClimLayers(){
+ const st=map.getStyle();if(!st||map.getSource('xt-clim'))return;const before=(st.layers.find(l=>l.type==='symbol')||{}).id,E=CLEV[clS().ev]||CLEV.wet;
+ map.addSource('xt-clim',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'xt-clim',type:'fill',source:'xt-clim',layout:{visibility:'none'},paint:{'fill-color':clRampExpr(E),'fill-opacity':clS().op,'fill-antialias':false}},before);
+ map.addSource('xt-climpt',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'xt-climpt',type:'circle',source:'xt-climpt',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],5,9,10,16],'circle-color':clRampExpr(E),'circle-stroke-color':'#333','circle-stroke-width':1}});
+ map.addLayer({id:'xt-climptl',type:'symbol',source:'xt-climpt',layout:{visibility:'none','text-field':['to-string',['round',['get','v']]],'text-font':['literal',['Noto Sans Bold']],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':1.5}});
+ map.addSource('xt-climltg',{type:'raster',tileSize:256,maxzoom:7,attribution:'Lightning: NASA LIS/OTD via GIBS',
+  tiles:['https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=LIS_High_Resolution_Full_Climatology_Combined_Flash_Rate_Climatology&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE']});
+ map.addLayer({id:'xt-climltg',type:'raster',source:'xt-climltg',layout:{visibility:'none'},paint:{'raster-opacity':0.8,'raster-resampling':'nearest'}},before);
+ clDraw();if(clS().on)clLoad();
+}
+async function clLoad(){
+ const C=clS();if(!C.on)return;const E=CLEV[C.ev]||CLEV.wet,q=++CL.seq;CL.err='';
+ if(E.src==='pw'){
+  const cells=pwCells().slice(0,90).filter(c=>!CL.pw.has(c.lat.toFixed(2)+'/'+c.lon.toFixed(2)));CL.pwQ=cells;
+  const worker=async()=>{while(CL.pwQ.length&&q===CL.seq){const c=CL.pwQ.shift(),k=c.lat.toFixed(2)+'/'+c.lon.toFixed(2);if(CL.pw.has(k))continue;CL.pwBusy++;clStatus();
+   try{CL.pw.set(k,await pwPoint(c.lat,c.lon))}catch(e){CL.err=String(e.message||e)}finally{CL.pwBusy--}clDraw()}};
+  await Promise.all([worker(),worker(),worker()]);
+ }else if(E.src==='met')await metLoad();
+ else if(CL_SRCOF[E.k])await ptLoad(CL_SRCOF[E.k]);
+ clDraw();if(CL.err&&!CL.busy.size&&!CL.pwBusy){const el=$('#clS');if(el)el.textContent='Some areas couldn’t load: '+CL.err}
+}
+function clBar(){const C=clS(),bar=$('#clbar');bar.hidden=!C.on;$('#tClim').classList.toggle('on',!!C.on);$('#tClim').setAttribute('aria-pressed',!!C.on);
+ if(!C.on)return;const E=CLEV[C.ev]||CLEV.wet;$('#clEv').value=E.k;$('#clOp').value=C.op;$('#clSrc').textContent=CL_SRC[E.src]||'';clLegend()}
+function clInit(){
+ const sel=$('#clEv'),groups=[...new Set(CL_EV.map(e=>e[2]))];
+ sel.innerHTML=groups.map(g=>`<optgroup label="${esc(g)}">${CL_EV.filter(e=>e[2]===g).map(e=>`<option value="${e[0]}">${esc(e[1])}</option>`).join('')}</optgroup>`).join('');
+ $('#tClim').onclick=()=>{const C=clS();C.on=!C.on;save();clBar();clDraw();if(C.on)clLoad()};
+ $('#clX').onclick=()=>{clS().on=false;save();clBar();clDraw()};
+ sel.onchange=()=>{clS().ev=sel.value;save();clBar();clDraw();clLoad()};
+ $('#clOp').oninput=e=>{clS().op=+e.target.value;save();clDraw()};
+ let t=0;map.on('moveend',()=>{if(!clS().on)return;clDraw();clearTimeout(t);t=setTimeout(clLoad,600)});
+ // tap a square or airport to read its value
+ map.on('click',e=>{if(!clS().on)return;const E=CLEV[clS().ev];if(E.src==='gibs')return;
+  const f=map.queryRenderedFeatures(e.point,{layers:['xt-climpt','xt-clim']})[0];if(!f)return;const p=f.properties;
+  new maplibregl.Popup({closeButton:true,maxWidth:'260px'}).setLngLat(e.lngLat).setHTML(`<b>${nf(p.v,p.v<10?1:0)}</b> days a year<div class="muted" style="font-size:12px">${esc(E.label)}${p.id?` · ${esc(p.id)} ${esc(p.name||'')}`:''}<br>${esc(CL_SRC[E.src])}</div>`).addTo(map)});
+ clBar();
+}
+
+try{clInit()}catch(e){console.warn('climatology',e)}
 $('#schist').onchange=e=>{S.searchHist=e.target.checked;save()};
 let rdown=null;
 map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p:map.getPitch()}});
