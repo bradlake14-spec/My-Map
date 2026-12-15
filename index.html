@@ -189,6 +189,12 @@ body.tm #wbchip{bottom:var(--wbb,104px)!important}
 #ulLegMin{float:right;border:0;background:none;padding:0 2px;min-height:0;font-size:12px;color:var(--mute)}.ulh{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #e8590c;box-shadow:0 1px 3px #0006;cursor:grab}
 .ulpt{border-collapse:collapse;font-size:12px;margin-top:4px}.ulpt th{text-align:left;color:var(--mute);font-weight:500;padding:1px 8px 1px 0;vertical-align:top}.ulpt td{padding:1px 0;word-break:break-word}
 body.pv #ullegend{bottom:64px}@media(max-width:700px){#ullegend{bottom:96px;max-width:170px}}
+.rtl{list-style:none;padding:0;margin:6px 0 0}#rtP .rtl li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;border-top:1px solid var(--line);padding:5px 0}.rtl .rts{font-size:11.5px;width:100%;padding-left:22px}
+#rtP .rtl input[type=checkbox]{flex:none;width:auto;margin:0}#rtP .rtl label.chk{display:flex!important;align-items:center;justify-content:flex-start!important;gap:4px}
+.rtst{list-style:none;padding:0;margin:4px 0}#rtP .rtst li{display:block;border-top:1px solid var(--line);padding:4px 0}#rtP .rtst .ulr{display:flex;align-items:center;gap:6px}#rtP .rtst .ulr input{width:auto}.rtst .ulr input[data-sname]{flex:1;min-width:0}.rtn{flex:none;width:20px;height:20px;border-radius:50%;border:2.5px solid;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.rtleg{display:flex;align-items:center;gap:6px;margin:4px 0 0 26px;font-size:12px;flex-wrap:wrap}.rtleg select{width:auto;font-size:12px;padding:2px 4px}#rtP .rtwhen{margin:3px 0 0 26px;width:calc(100% - 26px);box-sizing:border-box;font-size:12px}.rterr{color:#c92a2a}
+.rtsug{display:flex;flex-direction:column}.rtsug button{text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:5px 4px;font-size:12.5px}
+.rtdir ol{padding-left:22px;font-size:12.5px}.rtdir .rtlh{list-style:none;margin:6px 0 2px -18px;font-weight:600}
 #xtchip{position:absolute;left:50%;transform:translateX(-50%);top:var(--tlb,58px);z-index:3;background:var(--bg);box-shadow:0 1px 4px #0003;border-radius:12px;padding:3px 10px;font-size:12px;color:var(--mute);pointer-events:none}#xtchip[hidden]{display:none}#usbar{position:absolute;right:10px;bottom:var(--usb,62px);z-index:4;background:var(--bg);box-shadow:0 2px 8px #0004;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.5;width:min(380px,calc(100% - 20px));box-sizing:border-box}#usbar .usr+.usr{border-top:1px solid var(--line);margin-top:5px;padding-top:5px}.ush{display:flex;gap:8px;align-items:center;margin-bottom:3px}.ush .muted{margin-left:auto}#usbar .tbrow{margin-top:3px}#usbar button{padding:3px 8px;min-height:30px;flex:none}#usbar input[type=range]{flex:1;min-width:50px;margin:0}#usTYi{width:70px;flex:none;text-align:center;padding:4px}#usDate{flex:1;min-width:0;padding:4px}#usClock{width:auto;padding:4px}.seg{display:inline-flex}.seg button{border-radius:0!important;min-height:26px!important;padding:2px 10px!important}.seg button:first-child{border-radius:6px 0 0 6px!important}.seg button:last-child{border-radius:0 6px 6px 0!important;margin-left:-1px}.seg button[aria-pressed=true]{background:#1d6fd6;color:#fff;border-color:#1d6fd6}#usRadS:empty{display:none}#usbar{padding-right:30px}#usMin{position:absolute;top:3px;right:3px;border:0!important;background:none!important;padding:2px 7px!important;min-height:0!important;font-size:14px;color:var(--mute)}#usbar.min .tbrow,#usbar.min #usPastR,#usbar.min .ush label{display:none!important}#usbar.min .ush{margin:0}#usbar [hidden]{display:none!important}
 .radleg{display:inline-block;width:70px;height:7px;margin-left:6px;border-radius:3px;vertical-align:1px;background:linear-gradient(90deg,#04e9e7,#019ff4,#02fd02,#01c501,#fdf802,#fd9500,#fd0000,#bc0000,#f800fd)}
 body.pv #usbar{bottom:var(--usb,92px)}@media(max-width:700px){#usbar{bottom:auto!important;top:var(--tlb,58px);right:10px}}
@@ -249,6 +255,7 @@ body.pv #coordbox{bottom:64px}
   </div></details>
   <details id="usD"><summary>US maps &amp; radar</summary><div id="usov"></div></details>
   <details id="svD"><summary>Street view</summary><div id="svopt"></div></details>
+  <details id="rtD"><summary>Routes <span id="nrt"></span></summary><div id="rtP"></div></details>
   <details id="ulD"><summary>My layers <span id="nul"></span></summary><div id="ulP"></div></details>
   <details id="framesD"><summary>Old aerial photos <span id="nframes"></span></summary><div id="frames"></div></details>
   <details id="timeD"><summary>Historical mode <span id="ntime"></span></summary><div id="timeP"></div></details>
@@ -275,10 +282,10 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-10c (ranking lists)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-14a (routes)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
-  <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button>
+  <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button><button id="tRoute" title="Directions and trips: make a route between places">Route</button>
   <button id="tTopo" title="Old USGS topographic maps (US)" aria-pressed="false">Old topo</button><button id="tRadar" title="Live weather radar (US)" aria-pressed="false">Radar</button><button id="tSV" title="Street view: show streets with photos, tap one to look around" aria-pressed="false">Street view</button><button id="tTime" title="Historical mode: set one date for the whole map" aria-pressed="false">Time</button><button id="tHist" hidden title="Show or hide historical imagery dates" aria-pressed="true">Dates</button><button id="tImg" title="Save a picture of the map">Picture</button><button id="tUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="tRedo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button></div>
   <div id="svp" hidden role="dialog" aria-label="Street view"><div class="svh"><span class="seg" id="svTabs"><button data-sv="mly">Mapillary</button><button data-sv="pmx">Panoramax</button><button data-sv="ggl">Google</button></span><span id="svDate" class="muted"></span><button id="svX" aria-label="Close street view" title="Close">✕</button></div><div id="svBody"></div></div><div id="infocard" hidden role="dialog" aria-label="About this spot"></div><div id="xhair" aria-hidden="true"></div><div id="coordbox" hidden><button id="coordMode" title="Coordinates: switch between clicking the map and following the map center (crosshair)" aria-label="Switch coordinate mode">⌖</button><button id="coords" title="Copy coordinates"></button><button id="coordPin" hidden title="Drop the red dot at the crosshair (and open its info)" aria-label="Drop a pin at the crosshair">📍</button><button id="coordInfo" hidden title="Weather, elevation and more for this spot" aria-label="Info about this spot">ⓘ</button><button id="coordX" hidden title="Remove the red dot and free the coordinates" aria-label="Remove the red dot and free the coordinates">✕</button></div>
   <div id="cmp" hidden><div id="cmpmap"></div><div id="cmpbar" tabindex="0" role="slider" aria-label="Compare divider"><span id="cmpL"></span><i></i><span id="cmpR"></span></div></div>
@@ -1121,7 +1128,7 @@ map.on('style.load',()=>{
  if(ORIG['xt-osm'])ORIG['xt-osm']['source-layer']='osm_extra';
  if(ORIG['xt-nad'])ORIG['xt-nad']['source-layer']='housenumber';
  try{flatBuildings()}catch(e){}
- addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();try{ulApply()}catch(e){console.warn('my layers',e)}applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
+ addSat();addTerrain();addShapeLayers();addPinLayers();addToolLayers();addTime();addFrameLayers();addUSLayers();addSVLayers();try{addRouteLayers()}catch(e){console.warn('routes',e)}try{ulApply()}catch(e){console.warn('my layers',e)}applyAll();renderLayers();renderSat();map.once('idle',()=>{MAPICON={};renderLists();xtLoad();nadLoad();if(S.rankMode==='pop'){POP.sig={};popLoad()}});renderHier();renderRanks();renderRoads();wbRefresh();
 });
 
 /* ---------- picking ---------- */
@@ -1140,6 +1147,7 @@ map.on('click',e=>{
  if(mode==='add'){addPin(e.lngLat);return}
  if(mode==='line'||mode==='area'){addDraftPoint(e);return}
  if(mode==='measure'){meas.push([e.lngLat.lng,e.lngLat.lat]);updTools();updMode();return}
+ if(mode==='route'){routeClick(e);updMode();return}
  if(justDragged)return;
  if(svS().on&&!mode){const h=svAt(e.point);if(h){openSV(h.ll,h.src,h.id);return}}
  const pf=pinAt(e.point);if(pf){openPin(pf.properties.pid);return}
@@ -1244,6 +1252,7 @@ function updMode(){
  if(!mode)return;
  const t=$('#modetxt'),b=$('#modebtns');
  if(mode==='add'){t.textContent='Click the map to place your label';b.innerHTML='<button data-a="x">Cancel</button>'}
+ else if(mode==='route'){const r=rtGet(RT.open),n=r?r.stops.length:0;t.textContent=n?`${n} stop${n>1?'s':''} · click a label, one of your labels or any spot to add stop ${n+1}`:'Click a label, one of your labels or any spot for the first stop';b.innerHTML=`${n?'<button data-a="rtback">Undo stop</button>':''}<button data-a="x" class="pri">Done</button>`}
  else if(mode==='line'||mode==='area'){
   const n=draft.length,need=mode==='line'?2:3;
   t.textContent=n?`${n} point${n>1?'s':''} · ${n<need?'add '+(need-n)+' more':(matchMedia('(hover:none)').matches?'double-tap':'double-click')+' or Finish'}`:`Click the map to start your ${mode==='line'?'line':'area'}`;
@@ -1257,7 +1266,8 @@ function updMode(){
  b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>modeAction(x.dataset.a));
 }
 function modeAction(a){
- if(a==='x'){setMode(null);return}
+ if(a==='rtback'){const r=rtGet(RT.open);if(r&&r.stops.length){r.stops.pop();r.legs.length=Math.max(0,r.stops.length-1);save();rtDraw();renderRT()}updMode();return}
+ if(a==='x'){const was=mode;setMode(null);if(was==='route')renderRT();return}
  if(a==='back'){(mode==='measure'?meas:draft).pop();updTools();updMode();return}
  if(a==='clr'){meas=[];updTools();updMode();return}
  if(a==='ok'){finishDraw();return}
@@ -2799,7 +2809,7 @@ function syLoad(g,remote,meta){
 }
 const SY_PARTS=[['pins','your labels'],['shapes','shapes'],['places','saved places'],['rules','changed map labels'],['colors','colors'],['hidden','shown/hidden layers'],
  ['style','base map'],['lang','language'],['time','historical mode'],['roads','roads'],['solidRoads','roads'],['shields','roads'],['terrain','terrain'],['units','units'],
- ['tiers','label hierarchy'],['autoTiers','label hierarchy'],['rankOv','label ranks'],['rankLists','ranking lists'],['rankPx','label ranks'],['showRanks','label ranks'],['density','label density'],['layerScale','label sizes'],
+ ['tiers','label hierarchy'],['autoTiers','label hierarchy'],['rankOv','label ranks'],['rankLists','ranking lists'],['routes','routes'],['rankPx','label ranks'],['showRanks','label ranks'],['density','label density'],['layerScale','label sizes'],
  ['sat','satellite'],['img','imagery'],['wb','imagery'],['hist','imagery'],['hideShapes','shapes']];
 function syDiff(a,b){const out=new Set();const keys=new Set([...Object.keys(a),...Object.keys(b)]);
  for(const k of keys){if(k==='view'||k==='tierV')continue;if(JSON.stringify(a[k])!==JSON.stringify(b[k]))out.add((SY_PARTS.find(p=>p[0]===k)||[0,'other settings'])[1])}
@@ -3797,6 +3807,195 @@ function ulInit(){
 }
 
 try{ulInit()}catch(e){console.warn('my layers',e)}
+/* ================= Routes: directions, or trips you took =================
+   A route is a list of stops (any map label, one of your labels, a search result or plain coordinates) joined by legs.
+   Each leg has its own way of travel: road, walking, cycling (OpenStreetMap routing via FOSSGIS / OSRM), rail (BRouter),
+   sea (shortest path over a world shipping-lane network, computed here), air (great-circle arc) or a straight line. */
+const RT={open:null,busy:new Set(),marnet:null,sug:[],msg:''};
+const RT_MODES={road:['🚗','Road'],walk:['🚶','Walking'],bike:['🚲','Cycling'],rail:['🚆','Rail'],sea:['🚢','Sea'],air:['✈️','Air'],line:['📏','Straight line']};
+const rtL=()=>S.routes||(S.routes=[]);
+const rtGet=id=>rtL().find(r=>r.rid===id);
+const rtId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const RT_COL=['#e8590c','#1c7ed6','#2f9e44','#ae3ec9','#c2255c','#0c8599','#f08c00','#5f3dc4'];
+function rtNew(kind){const r={rid:rtId(),name:kind==='trip'?'My trip':'Directions',kind:kind||'dir',date:'',date2:'',note:'',color:RT_COL[rtL().length%RT_COL.length],width:4,mode:'road',on:true,stops:[],legs:[]};
+ rtL().unshift(r);RT.open=r.rid;save();rtDraw();renderRT();return r}
+const fmtDur=s=>{if(s==null)return'';const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60?m%60+' min':'')};
+
+/* ----- geometry helpers ----- */
+function gcArc(a,b,n){ // great-circle points from a to b, longitudes kept continuous across the date line
+ const r=Math.PI/180,[l1,p1]=[a[0]*r,a[1]*r],[l2,p2]=[b[0]*r,b[1]*r];
+ const d=2*Math.asin(Math.sqrt(Math.sin((p2-p1)/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin((l2-l1)/2)**2));if(d<1e-9)return[a,b];
+ n=n||Math.max(8,Math.min(256,Math.ceil(d/r)));const out=[];
+ for(let i=0;i<=n;i++){const f=i/n,A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d),x=A*Math.cos(p1)*Math.cos(l1)+B*Math.cos(p2)*Math.cos(l2),y=A*Math.cos(p1)*Math.sin(l1)+B*Math.cos(p2)*Math.sin(l2),z=A*Math.sin(p1)+B*Math.sin(p2);
+  out.push([Math.atan2(y,x)/r,Math.atan2(z,Math.sqrt(x*x+y*y))/r])}
+ return unwrapLon(out)}
+function unwrapLon(c){for(let i=1;i<c.length;i++){while(c[i][0]-c[i-1][0]>180)c[i]=[c[i][0]-360,c[i][1]];while(c[i][0]-c[i-1][0]<-180)c[i]=[c[i][0]+360,c[i][1]]}return c}
+function simplify(pts,tol){if(pts.length<3)return pts;const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+ while(st.length){const [a,b]=st.pop();let mx=0,ix=-1;const [x1,y1]=pts[a],[x2,y2]=pts[b],dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
+  for(let i=a+1;i<b;i++){const [x,y]=pts[i];let t=L?((x-x1)*dx+(y-y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));const ex=x1+t*dx-x,ey=y1+t*dy-y,d=ex*ex+ey*ey;if(d>mx){mx=d;ix=i}}
+  if(mx>tol*tol&&ix>0){keep[ix]=1;st.push([a,ix],[ix,b])}}
+ return pts.filter((p,i)=>keep[i]).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])}
+
+/* ----- sea routing: Dijkstra over the Eurostat/Oak Ridge shipping-lane network (~600 KB, loaded once) ----- */
+async function marnet(){if(RT.marnet)return RT.marnet;
+ const j=await xcache('rt/marnet',365,async()=>{const r=await fetch('https://cdn.jsdelivr.net/npm/searoute-js@0.1.0/data/marnet_densified.json');if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+ const key=p=>p[0].toFixed(4)+','+p[1].toFixed(4),N=new Map(),P=[],adj=[];
+ const node=p=>{const k=key(p);let i=N.get(k);if(i==null){i=P.length;N.set(k,i);P.push(p);adj.push([])}return i};
+ const link=(a,b,w)=>{adj[a].push([b,w]);adj[b].push([a,w])};
+ for(const f of j.features){const g=f.geometry,lines=g.type==='MultiLineString'?g.coordinates:[g.coordinates];
+  for(const L of lines)for(let i=1;i<L.length;i++){const a=node(L[i-1]),b=node(L[i]);link(a,b,hav(L[i-1],L[i]))}}
+ // join the two sides of the date line
+ const east=P.map((p,i)=>[p,i]).filter(([p])=>p[0]>=179.999),west=P.map((p,i)=>[p,i]).filter(([p])=>p[0]<=-179.999);
+ for(const [p,i] of east)for(const [q,k] of west)if(Math.abs(p[1]-q[1])<0.01)link(i,k,0);
+ return RT.marnet={P,adj}}
+async function seaRoute(a,b){const {P,adj}=await marnet(),near=p=>{let bi=0,bd=1e9;for(let i=0;i<P.length;i++){const d=hav(P[i],p);if(d<bd){bd=d;bi=i}}return bi};
+ const s=near(a),t=near(b),D=new Float64Array(P.length).fill(Infinity),prev=new Int32Array(P.length).fill(-1),H=[[0,s]];D[s]=0;
+ const push=x=>{H.push(x);let i=H.length-1;while(i){const q=(i-1)>>1;if(H[q][0]<=H[i][0])break;[H[q],H[i]]=[H[i],H[q]];i=q}};
+ const pop=()=>{const top=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let m=i;const L=2*i+1,R=L+1;if(L<H.length&&H[L][0]<H[m][0])m=L;if(R<H.length&&H[R][0]<H[m][0])m=R;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return top};
+ while(H.length){const [d,u]=pop();if(u===t)break;if(d>D[u])continue;for(const [v,w] of adj[u]){const nd=d+w;if(nd<D[v]){D[v]=nd;prev[v]=u;push([nd,v])}}}
+ if(D[t]===Infinity)throw new Error('no sea route between these points');
+ const path=[];for(let u=t;u!==-1;u=prev[u])path.push(P[u]);path.reverse();
+ return{geom:unwrapLon([a,...path,b]),km:D[t]+hav(a,P[s])+hav(P[t],b)}}
+
+/* ----- one leg ----- */
+async function rtLeg(mode,a,b){
+ const ll=`${a[0].toFixed(5)},${a[1].toFixed(5)};${b[0].toFixed(5)},${b[1].toFixed(5)}`;
+ if(mode==='air')return{geom:gcArc(a,b),km:hav(a,b),sec:hav(a,b)/800*3600+1800};
+ if(mode==='line')return{geom:unwrapLon([a,b]),km:hav(a,b)};
+ if(mode==='sea'){const r=await seaRoute(a,b);return{geom:simplify(r.geom,0.01),km:r.km,sec:r.km/30*3600}}
+ if(mode==='rail'){const j=await ijson(`https://brouter.de/brouter?lonlats=${a[0].toFixed(5)},${a[1].toFixed(5)}|${b[0].toFixed(5)},${b[1].toFixed(5)}&profile=rail&alternativeidx=0&format=geojson`,864e5*7);
+  const f=j.features&&j.features[0];if(!f)throw new Error('no rail route');const p=f.properties||{};
+  return{geom:simplify(f.geometry.coordinates.map(c=>[c[0],c[1]]),0.0002),km:+p['track-length']/1000||lineKm(f.geometry.coordinates),sec:+p['total-time']||null}}
+ const prof={road:'car',walk:'foot',bike:'bike'}[mode]||'car';
+ let j;try{j=await ijson(`https://routing.openstreetmap.de/routed-${prof}/route/v1/driving/${ll}?overview=full&geometries=geojson&steps=true`,864e5)}
+ catch(e){if(prof!=='car')throw e;j=await ijson(`https://router.project-osrm.org/route/v1/driving/${ll}?overview=full&geometries=geojson&steps=true`,864e5)}
+ if(j.code&&j.code!=='Ok'||!j.routes||!j.routes[0])throw new Error(j.message||'no route found');const R=j.routes[0];
+ const steps=(R.legs||[]).flatMap(l=>l.steps||[]).filter(s=>s.maneuver).map(s=>[rtStepText(s),Math.round(s.distance)]).filter(s=>s[0]);
+ return{geom:simplify(R.geometry.coordinates,0.00008),km:R.distance/1000,sec:R.duration,steps}}
+function rtStepText(s){const m=s.maneuver,t=m.type,mod=m.modifier||'',road=s.name||s.ref||'';const on=road?` onto ${road}`:'';
+ if(t==='depart')return`Head ${['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round((m.bearing_after||0)/45)%8]}${road?' on '+road:''}`;
+ if(t==='arrive')return'Arrive'+(mod&&mod!=='straight'?` (on the ${mod})`:'');
+ if(t==='roundabout'||t==='rotary')return`At the roundabout, take exit ${m.exit||''}${on}`;
+ if(t==='merge')return`Merge${mod?' '+mod:''}${on}`;if(t==='on ramp')return`Take the ramp${mod?' on the '+mod:''}${on}`;if(t==='off ramp')return`Take the exit${mod?' on the '+mod:''}${on}`;
+ if(t==='fork')return`Keep ${mod.replace('slight ','')}${on}`;if(t==='end of road')return`At the end of the road, turn ${mod}${on}`;
+ if(t==='continue'||t==='new name')return mod&&mod!=='straight'?`Continue ${mod}${on}`:(road?`Continue on ${road}`:'');
+ if(t==='turn')return mod==='straight'?`Go straight${on}`:mod==='uturn'?'Make a U-turn':`Turn ${mod}${on}`;
+ return`${t[0].toUpperCase()+t.slice(1)}${mod?' '+mod:''}${on}`}
+
+/* compute any missing legs of a route (legs remember the stops and mode they were made for) */
+async function rtCompute(r){
+ const n=Math.max(0,r.stops.length-1);r.legs.length=Math.min(r.legs.length,n);
+ for(let i=0;i<n;i++){const a=r.stops[i].ll,b=r.stops[i+1].ll,L=r.legs[i]||(r.legs[i]={mode:i?(r.legs[i-1]||{}).mode||r.mode:r.mode}),k=L.mode+'|'+a.join(',')+'|'+b.join(',');
+  if(L.k===k&&(L.geom||L.err))continue;const bk=r.rid+'/'+i;if(RT.busy.has(bk))continue;RT.busy.add(bk);L.err='';
+  try{const v=await rtLeg(L.mode,a,b);Object.assign(L,{k,geom:v.geom,km:v.km,sec:v.sec??null,steps:v.steps||null,err:''})}
+  catch(e){Object.assign(L,{k,geom:unwrapLon([a.slice(),b.slice()]),km:hav(a,b),sec:null,steps:null,err:String(e.message||e)})}
+  finally{RT.busy.delete(bk)}rtDraw();if(RT.open===r.rid)renderRT()}
+ save();rtDraw();if(RT.open===r.rid||!RT.open)renderRT()}
+
+/* ----- drawing on the map ----- */
+function addRouteLayers(){
+ if(map.getSource('xt-routes'))return;const before=(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id;
+ map.addSource('xt-routes',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addSource('xt-rstops',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ const W=['interpolate',['linear'],['zoom'],3,['*',0.6,['get','w']],10,['get','w'],16,['*',1.6,['get','w']]];
+ map.addLayer({id:'xt-rt-case',type:'line',source:'xt-routes',filter:['!=',['get','m'],'air'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],3,['+',3,['*',0.6,['get','w']]],10,['+',3,['get','w']],16,['+',3,['*',1.6,['get','w']]]],'line-opacity':0.85}},before);
+ for(const [id,f,dash] of [['xt-rt-solid',['match',['get','m'],['road','walk','bike','line'],true,false],null],['xt-rt-rail',['==',['get','m'],'rail'],[2.5,1.2]],['xt-rt-sea',['==',['get','m'],'sea'],[1,1.6]],['xt-rt-air',['==',['get','m'],'air'],[2,2]]]){
+  const L={id,type:'line',source:'xt-routes',filter:f,layout:{'line-join':'round','line-cap':id==='xt-rt-sea'?'round':'butt'},paint:{'line-color':['get','c'],'line-width':W,'line-opacity':['case',['get','err'],0.55,0.95]}};
+  if(dash)L.paint['line-dasharray']=dash;map.addLayer(L,before)}
+ map.addLayer({id:'xt-rt-arrow',type:'symbol',source:'xt-routes',minzoom:4,layout:{'symbol-placement':'line','symbol-spacing':120,'text-field':'›','text-font':['literal',['Noto Sans Bold']],'text-size':['interpolate',['linear'],['zoom'],4,14,14,22],'text-keep-upright':false,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':['get','c'],'text-halo-color':'#fff','text-halo-width':1.5}},before);
+ map.addLayer({id:'xt-rt-stop',type:'circle',source:'xt-rstops',paint:{'circle-radius':['case',['get','end'],7,5],'circle-color':['case',['get','end'],['get','c'],'#fff'],'circle-stroke-color':['get','c'],'circle-stroke-width':2.5}});
+ map.addLayer({id:'xt-rt-stoptx',type:'symbol',source:'xt-rstops',layout:{'text-field':['get','t'],'text-font':['literal',['Noto Sans Bold']],'text-size':12,'text-offset':[0,1.2],'text-anchor':'top','text-optional':true,'text-max-width':10},paint:{'text-color':'#222','text-halo-color':'#fff','text-halo-width':1.6}});
+ rtDraw();
+}
+function rtDraw(){const s1=map.getSource('xt-routes'),s2=map.getSource('xt-rstops');if(!s1||!s2)return;const lines=[],pts=[];
+ for(const r of rtL()){if(!r.on&&RT.open!==r.rid)continue;const sel=RT.open===r.rid;
+  r.legs.forEach((L,i)=>{if(L&&L.geom&&i<r.stops.length-1)lines.push({type:'Feature',properties:{rid:r.rid,m:L.mode,c:r.color,w:+r.width+(sel?1:0),err:!!L.err},geometry:{type:'LineString',coordinates:L.geom}})});
+  r.stops.forEach((s,i)=>pts.push({type:'Feature',properties:{rid:r.rid,i,c:r.color,end:i===0||i===r.stops.length-1,t:(r.stops.length>2&&sel?(i+1)+'. ':'')+(s.name||'')+(s.when?'\n'+s.when:'')},geometry:{type:'Point',coordinates:s.ll}}))}
+ s1.setData({type:'FeatureCollection',features:lines});s2.setData({type:'FeatureCollection',features:pts})}
+
+/* ----- adding stops ----- */
+function rtAddStop(st){const r=rtGet(RT.open);if(!r)return;r.stops.push(st);save();rtDraw();renderRT();rtCompute(r)}
+function routeClick(e){const r=rtGet(RT.open);if(!r){setMode(null);return}
+ const pf=pinAt(e.point);if(pf){const p=S.pins.find(x=>x.pid===pf.properties.pid);if(p){rtAddStop({name:p.text||'My label',ll:[p.c[0],p.c[1]],src:'pin'});return}}
+ const f=labelAt(e.point);
+ if(f){const p=f.properties||{},g=f.geometry,ll=g&&g.type==='Point'?g.coordinates.slice():[e.lngLat.lng,e.lngLat.lat];rtAddStop({name:shownText(p)||p.name||p.ref||'',ll:[+ll[0].toFixed(6),+ll[1].toFixed(6)],src:'label'});return}
+ rtAddStop({name:'',ll:[+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)],src:'coord'});
+}
+let rtSugT=0;
+function rtSearch(q){clearTimeout(rtSugT);if(q.trim().length<2){RT.sug=[];rtSugDraw();return}
+ rtSugT=setTimeout(async()=>{try{const c=map.getCenter(),j=await ijson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${c.lat}&lon=${c.lng}`,36e5);
+  RT.sug=(j.features||[]).map(f=>{const p=f.properties;return{name:p.name||[p.housenumber,p.street].filter(Boolean).join(' ')||q,sub:[p.city&&p.city!==p.name?p.city:'',p.state,p.country].filter(Boolean).join(', '),ll:f.geometry.coordinates}});rtSugDraw()}catch(e){RT.sug=[];rtSugDraw()}},300)}
+function rtSugDraw(){const el=$('#rtSug');if(!el)return;el.innerHTML=RT.sug.map((s,i)=>`<button data-sug="${i}"><b>${esc(s.name)}</b> <span class="muted">${esc(s.sub)}</span></button>`).join('')}
+
+/* ----- export ----- */
+function rtExport(r,fmt){const coords=r.legs.flatMap((L,i)=>L&&L.geom?(i?L.geom.slice(1):L.geom):[]);let txt,type,ext;
+ if(fmt==='gpx'){txt=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="My Map" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(r.name)}</name>${r.date&&/^\d{4}-\d\d-\d\d$/.test(r.date)?`<time>${r.date}T00:00:00Z</time>`:''}</metadata>\n${r.stops.map(s=>`<wpt lat="${s.ll[1]}" lon="${s.ll[0]}"><name>${esc(s.name||'')}</name></wpt>`).join('\n')}\n<trk><name>${esc(r.name)}</name><trkseg>${coords.map(c=>`<trkpt lat="${c[1]}" lon="${c[0]}"/>`).join('')}</trkseg></trk>\n</gpx>`;type='application/gpx+xml';ext='gpx'}
+ else{txt=JSON.stringify({type:'FeatureCollection',features:[...r.legs.map((L,i)=>L&&L.geom?{type:'Feature',properties:{route:r.name,date:r.date||null,leg:i+1,mode:L.mode,km:L.km&&+L.km.toFixed(2)},geometry:{type:'LineString',coordinates:L.geom}}:null).filter(Boolean),...r.stops.map((s,i)=>({type:'Feature',properties:{route:r.name,stop:i+1,name:s.name||'',when:s.when||''},geometry:{type:'Point',coordinates:s.ll}}))]});type='application/geo+json';ext='geojson'}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=(r.name||'route').replace(/[^\w\- ]+/g,'').trim()+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function rtFit(r){const c=r.legs.flatMap(L=>L&&L.geom||[]).concat(r.stops.map(s=>s.ll));if(!c.length)return;const xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);
+ if(c.length===1){map.easeTo({center:c[0],zoom:Math.max(map.getZoom(),10)});return}map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15})}
+
+/* ----- panel ----- */
+function rtTotals(r){let km=0,sec=0,ok=true;for(const L of r.legs){if(!L)continue;km+=L.km||0;if(L.sec==null)ok=false;else sec+=L.sec}return{km,sec:ok&&r.legs.length?sec:null}}
+function renderRT(){const el=$('#rtP');if(!el)return;const LS=rtL();$('#nrt').textContent=LS.length?`(${LS.length})`:'';const r=rtGet(RT.open);
+ const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${t}</option>`;
+ if(!r){const sorted=[...LS].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  el.innerHTML=`<p class="muted">Plan directions, or log a trip you took on any date. Stops can be any label on the map, one of your labels, a search result or a spot you click; each leg can go by road, walking, cycling, rail, sea or air.</p>
+  <div class="btns"><button id="rtNewD" class="pri">New directions</button><button id="rtNewT">Log a trip</button></div>
+  <ul class="rtl">${sorted.map(x=>{const t=rtTotals(x);return`<li data-rid="${x.rid}"><label class="chk" style="margin:0;flex:1;min-width:0"><input type="checkbox" data-on ${x.on?'checked':''}><span class="ulsw" style="background:${esc(x.color)}"></span><span class="uln">${esc(x.name)}</span></label>
+   <span class="muted rts">${x.kind==='trip'&&x.date?esc(x.date)+' · ':''}${x.stops.length} stops${t.km?' · '+fmtDist(t.km):''}</span><span class="ulb"><button data-zoom title="Zoom to it">⌖</button><button data-edit title="Edit">✎</button></span></li>`}).join('')}</ul>`;
+  $('#rtNewD').onclick=()=>{rtNew('dir');setMode('route')};$('#rtNewT').onclick=()=>{rtNew('trip');setMode('route')};return}
+ const t=rtTotals(r),busy=[...RT.busy].some(k=>k.startsWith(r.rid+'/'));
+ el.innerHTML=`<div class="btns" style="margin-top:0"><button id="rtBack">← All routes</button><button id="rtZoom">Zoom to</button></div>
+ <label>Name<input id="rtName" value="${esc(r.name)}"></label>
+ <div class="seg" style="margin:6px 0"><button data-kind="dir" aria-pressed="${r.kind!=='trip'}">Directions</button><button data-kind="trip" aria-pressed="${r.kind==='trip'}">A trip I took</button></div>
+ ${r.kind==='trip'?`<div class="two"><label>Date<input id="rtDate" value="${esc(r.date||'')}" placeholder="YYYY-MM-DD (any year)"></label><label>Until<input id="rtDate2" value="${esc(r.date2||'')}" placeholder="optional"></label></div>
+  <label>Notes<textarea id="rtNote" rows="2">${esc(r.note||'')}</textarea></label>`:''}
+ <div class="two"><label>Colour<input type="color" id="rtCol" value="${esc(r.color)}"></label><label>Width<input type="range" id="rtW" min="1.5" max="9" step="0.5" value="${r.width}"></label></div>
+ <p class="rh" style="margin-top:10px">Stops</p>
+ <div class="btns" style="margin-top:0"><button id="rtPick" class="${mode==='route'?'on':''}">${mode==='route'?'Done adding stops':'Add stops on the map'}</button>${r.stops.length>1?'<button id="rtRev">Reverse</button>':''}</div>
+ <input id="rtQ" type="search" placeholder="Or search for a place to add…" style="width:100%;margin-top:4px" autocomplete="off"><div id="rtSug" class="rtsug"></div>
+ <ol class="rtst">${r.stops.map((s,i)=>{const L=r.legs[i];return`<li data-i="${i}"><div class="ulr"><span class="rtn" style="border-color:${esc(r.color)}">${i+1}</span><input data-sname value="${esc(s.name||'')}" placeholder="${s.ll[1].toFixed(4)}, ${s.ll[0].toFixed(4)}" aria-label="Stop name">
+   <span class="ulb"><button data-up ${i?'':'disabled'} title="Move up">↑</button><button data-down ${i<r.stops.length-1?'':'disabled'} title="Move down">↓</button><button data-del title="Remove stop">✕</button></span></div>
+   ${r.kind==='trip'?`<input data-when class="rtwhen" value="${esc(s.when||'')}" placeholder="when (e.g. 2019-07-04 14:30)" aria-label="When you were there">`:''}
+   ${i<r.stops.length-1?`<div class="rtleg"><select data-lm aria-label="Travel to the next stop by">${Object.entries(RT_MODES).map(([k,[ic,t]])=>opt(k,ic+' '+t,L?L.mode:r.mode)).join('')}</select>
+    <span class="muted">${L&&L.k&&!RT.busy.has(r.rid+'/'+i)?`${fmtDist(L.km||0)}${L.sec?' · '+fmtDur(L.sec):''}${L.err?` · <span class="rterr" title="${esc(L.err)}">straight line (${esc(L.err)})</span>`:''}`:'routing…'}</span></div>`:''}</li>`}).join('')}</ol>
+ ${r.stops.length<2?`<p class="muted">${r.stops.length?'Add one more stop to make a route.':'Click labels or spots on the map (or search) to add stops in order.'}</p>`:`<p><b>${fmtDist(t.km)}</b>${t.sec?' · about '+fmtDur(t.sec):''}${busy?' · <span class="muted">routing…</span>':''}</p>`}
+ ${r.kind!=='trip'&&r.legs.some(L=>L&&L.steps&&L.steps.length)?`<details class="rtdir"><summary>Turn-by-turn directions</summary><ol>${r.legs.map((L,i)=>L&&L.steps?`<li class="rtlh">${esc(r.stops[i].name||'Stop '+(i+1))} → ${esc(r.stops[i+1].name||'Stop '+(i+2))}</li>`+L.steps.map(s=>`<li>${esc(s[0])}${s[1]>0?` <span class="muted">${fmtDist(s[1]/1000)}</span>`:''}</li>`).join(''):'').join('')}</ol></details>`:''}
+ <div class="btns"><button id="rtGpx" ${r.stops.length>1?'':'disabled'}>Download GPX</button><button id="rtGeo" ${r.stops.length>1?'':'disabled'}>GeoJSON</button><button id="rtDel" class="danger">Delete route</button></div>`;
+ const up=(f)=>{f();save();rtDraw();renderRT();rtCompute(r)};
+ $('#rtBack').onclick=()=>{if(mode==='route')setMode(null);RT.open=null;rtDraw();renderRT()};$('#rtZoom').onclick=()=>rtFit(r);
+ $('#rtName').onchange=e=>{r.name=e.target.value.trim()||r.name;save();renderRT()};
+ el.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{r.kind=b.dataset.kind;save();renderRT()});
+ if($('#rtDate')){$('#rtDate').onchange=e=>{r.date=e.target.value.trim();save()};$('#rtDate2').onchange=e=>{r.date2=e.target.value.trim();save()};$('#rtNote').onchange=e=>{r.note=e.target.value;save()}}
+ $('#rtCol').oninput=e=>{r.color=e.target.value;rtDraw()};$('#rtCol').onchange=()=>{save();renderRT()};$('#rtW').oninput=e=>{r.width=+e.target.value;rtDraw()};$('#rtW').onchange=()=>save();
+ $('#rtPick').onclick=()=>{setMode(mode==='route'?null:'route');renderRT();if(mode==='route'&&innerWidth<=700)$('#side').classList.add('min')};
+ if($('#rtRev'))$('#rtRev').onclick=()=>up(()=>{r.stops.reverse();r.legs=r.legs.reverse().map(L=>L&&{mode:L.mode})});
+ $('#rtQ').oninput=e=>rtSearch(e.target.value);
+ $('#rtSug').onclick=e=>{const b=e.target.closest('[data-sug]');if(!b)return;const s=RT.sug[+b.dataset.sug];RT.sug=[];$('#rtQ').value='';rtAddStop({name:s.name,ll:s.ll,src:'search'})};
+ el.querySelectorAll('.rtst li').forEach(li=>{const i=+li.dataset.i;
+  li.querySelector('[data-sname]').onchange=e=>{r.stops[i].name=e.target.value.trim();save();rtDraw()};
+  const w=li.querySelector('[data-when]');if(w)w.onchange=e=>{r.stops[i].when=e.target.value.trim();save();rtDraw()};
+  li.querySelector('[data-up]').onclick=()=>up(()=>{[r.stops[i-1],r.stops[i]]=[r.stops[i],r.stops[i-1]]});
+  li.querySelector('[data-down]').onclick=()=>up(()=>{[r.stops[i+1],r.stops[i]]=[r.stops[i],r.stops[i+1]]});
+  li.querySelector('[data-del]').onclick=()=>up(()=>{const old=r.legs;r.stops.splice(i,1);r.legs=r.stops.slice(1).map((_,j)=>j<i-1?old[j]:j===i-1?{mode:(old[i-1]||old[i]||{mode:r.mode}).mode}:old[j+1]||{mode:r.mode})});
+  const lm=li.querySelector('[data-lm]');if(lm)lm.onchange=e=>up(()=>{r.legs[i]={mode:e.target.value};r.mode=e.target.value})});
+ $('#rtGpx').onclick=()=>rtExport(r,'gpx');$('#rtGeo').onclick=()=>rtExport(r,'geo');
+ $('#rtDel').onclick=()=>{if(!confirm(`Delete the route “${r.name}”?`))return;if(mode==='route')setMode(null);S.routes=rtL().filter(x=>x!==r);RT.open=null;save();rtDraw();renderRT()};
+}
+function rtInit(){
+ const el=$('#rtP');
+ el.addEventListener('click',e=>{const li=e.target.closest('.rtl li');if(!li)return;const r=rtGet(li.dataset.rid);if(!r)return;
+  if(e.target.closest('[data-zoom]'))rtFit(r);else if(e.target.closest('[data-edit]')){RT.open=r.rid;rtDraw();renderRT();rtFit(r)}});
+ el.addEventListener('change',e=>{if(!e.target.matches('.rtl [data-on]'))return;const r=rtGet(e.target.closest('li').dataset.rid);r.on=e.target.checked;save();rtDraw()});
+ // tap a route on the map to open it
+ map.on('click',e=>{if(mode)return;const ids=['xt-rt-solid','xt-rt-rail','xt-rt-sea','xt-rt-air','xt-rt-stop'].filter(i=>map.getLayer(i));if(!ids.length)return;
+  const f=map.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:ids})[0];if(!f)return;const r=rtGet(f.properties.rid);if(!r)return;
+  RT.open=r.rid;rtDraw();renderRT();const d=$('#rtD');if(d&&!d.open)d.open=true;if(innerWidth<=700)$('#side').classList.remove('min')});
+ renderRT();for(const r of rtL())if(r.legs.some((L,i)=>i<r.stops.length-1&&(!L||!L.geom)))rtCompute(r);
+}
+
+try{rtInit();$('#tRoute').onclick=()=>{const d=$('#rtD');d.open=true;if(innerWidth<=700)$('#side').classList.remove('min');$('#side').classList.remove('min');d.scrollIntoView({block:'start'});if(!RT.open)renderRT()}}catch(e){console.warn('routes',e)}
 for(const ev of['dragover','drop'])$('#map').addEventListener(ev,e=>{if(PREVIEW||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop')importFiles([...e.dataTransfer.files])});
 /* ================= US overlays: old USGS topo maps (follow the map date) + live weather radar ================= */
 const TOPO_SVC='https://historical1.arcgis.com/arcgis/rest/services/USA_Historical_Topo_Maps/ImageServer';
