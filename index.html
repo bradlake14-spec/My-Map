@@ -18,6 +18,10 @@
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{display:grid;grid-template-columns:340px 1fr;height:100vh}
+@media(min-width:701px){body.sideoff:not(.pv) #app{grid-template-columns:1fr}body.sideoff #side{display:none}}
+#sideTab{position:absolute;left:0;top:50%;z-index:3;transform:translateY(-50%);border:1px solid var(--line);border-left:0;border-radius:0 8px 8px 0;background:var(--bg);padding:14px 4px;min-height:0;font-size:13px;line-height:1;color:var(--mute);box-shadow:1px 1px 4px #0002}#sideTab:hover{color:var(--ink)}@media(max-width:700px){#sideTab{display:none}}body.pv #sideTab{display:none}
+#ctxm{position:fixed;z-index:50;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 16px #0003;padding:4px;min-width:200px;font-size:13px}#ctxm[hidden]{display:none}#ctxm button{display:flex;gap:8px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:5px;min-height:0;align-items:center}#ctxm button:hover,#ctxm button:focus{background:var(--panel)}#ctxm button>span{width:18px;text-align:center;flex:none}#ctxm .cth{padding:4px 8px 2px;font-size:11.5px;color:var(--mute);border-bottom:1px solid var(--line);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}#ctxm hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+#keys{position:fixed;inset:0;z-index:60;background:#0006;display:flex;align-items:center;justify-content:center}#keys[hidden]{display:none}#keys>div{background:var(--bg);border-radius:12px;padding:16px 20px;max-width:420px;width:calc(100% - 40px);box-shadow:0 8px 30px #0005}#keys table{width:100%;border-collapse:collapse;font-size:13.5px}#keys td{padding:4px 0;border-bottom:1px solid var(--line)}#keys kbd{display:inline-block;min-width:22px;text-align:center;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font:12px ui-monospace,Consolas,monospace;background:var(--panel)}
 #map{height:100%}
 #side{overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
@@ -244,6 +248,7 @@ body.pv #coordbox{bottom:64px}
   <details><summary>Base map &amp; language</summary><div>
    <label class="muted" for="sty">Base style</label><select id="sty"></select>
    <label class="muted" for="qual">Smoothness</label><select id="qual"><option value="auto">Auto (sharper when the device keeps up)</option><option value="sharp">Sharpest</option><option value="balanced">Balanced</option><option value="fast">Fastest (softer text)</option></select>
+   <label class="chk" style="margin:8px 0 2px"><input type="checkbox" id="ctxOn"> Right-click (or long-press) opens a menu</label>
    <label class="muted" for="lighten">While the map is moving</label><select id="lighten"><option value="auto">Lighten it on big screens</option><option value="always">Always lighten it</option><option value="off">Keep everything showing</option></select>
    <label class="chk" style="margin-top:8px"><input type="checkbox" id="solid"> Solid roads at every zoom</label>
    <div id="satopts" hidden></div>
@@ -282,7 +287,7 @@ body.pv #coordbox{bottom:64px}
    <textarea id="pvin" rows="3" placeholder="Paste a map code, link or JSON here"></textarea>
    <div class="btns"><button id="pvload">Open as preview</button></div>
   </div></details>
-  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-14a (routes)</div>
+  <div class="foot">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · satellite imagery by Esri<br>Version 2026-12-15a (panel tab, fullscreen, right-click menu, shortcuts)</div>
  </aside>
  <div id="map"><div id="psearch"><form id="psf" role="search"><input type="search" id="pq" placeholder="Search a place or coordinates…" aria-label="Search a place or coordinates"><button>Go</button></form><div id="presults"></div></div><div id="tools" role="toolbar" aria-label="Map tools">
   <button id="tHide" title="Hide the map buttons" aria-label="Hide the map buttons" aria-expanded="true">⌃</button>  <button data-m="add" title="Add your own label">+ Label</button><button data-m="line" title="Draw a line or route">Line</button><button data-m="area" title="Draw an area">Area</button><button data-m="measure" title="Measure distance and area">Measure</button><button id="tRoute" title="Directions and trips: make a route between places">Route</button>
@@ -1235,7 +1240,7 @@ function openLabel(s,prev){
  };
  if(r.scope)$('#ldel').onclick=()=>{S.rules=S.rules.filter(x=>x!==r);commit();closeEd()};
  {const t=$('#lt')||$('#lref');t.focus();t.setSelectionRange(t.value.length,t.value.length)}
- if(innerWidth<=700)$('#side').classList.remove('min');
+ sideShow();
 }
 const closeEd=()=>{ed.innerHTML=''};
 function commit(){save();applyLabels();renderLists()}
@@ -1338,7 +1343,7 @@ function openPin(pid){
  $('#edx').onclick=closeEd;$('#pok').onclick=closeEd;
  $('#pdel').onclick=()=>{S.pins=S.pins.filter(x=>x!==p);updatePins();save();renderLists();closeEd()};
  refresh();$('#pt').select();
- if(innerWidth<=700)$('#side').classList.remove('min');
+ sideShow();
 }
 
 /* ---------- side panel lists ---------- */
@@ -1889,8 +1894,6 @@ $('#pvexit').onclick=()=>leavePreview(false);
 let fsCtl=null;
 function previewUI(on){ // preview: full-screen map, floating search, no editing panel
  document.body.classList.toggle('pv',on);
- if(on&&!fsCtl){fsCtl=new maplibregl.FullscreenControl({container:document.body});map.addControl(fsCtl,'top-right')}
- else if(!on&&fsCtl){try{map.removeControl(fsCtl)}catch(e){}fsCtl=null}
  if(on){closeEd();setMode(null)}
  setTimeout(()=>map.resize(),60);
 }
@@ -2020,7 +2023,7 @@ function openShape(sid){
  $('#edx').onclick=close;$('#sok').onclick=close;
  $('#sgo').onclick=()=>fitTo(x.c);
  $('#sdel').onclick=()=>{S.shapes=S.shapes.filter(y=>y!==x);close();updateShapes();save();renderShapes()};
- if(innerWidth<=700)$('#side').classList.remove('min');
+ sideShow();
 }
 function fitTo(c){if(!c.length)return;const xs=c.map(q=>q[0]),ys=c.map(q=>q[1]);map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:60,maxZoom:15,animate:false})}
 function renderShapes(){
@@ -2674,7 +2677,7 @@ map.on('mousedown',e=>{if(e.originalEvent.button===2)rdown={b:map.getBearing(),p
 map.on('contextmenu',e=>{ // ignore the right-drag that rotates the map
  e.originalEvent.preventDefault();
  if(rdown&&(Math.abs(map.getBearing()-rdown.b)>0.5||Math.abs(map.getPitch()-rdown.p)>0.5)){rdown=null;return}
- rdown=null;lockCoords([e.lngLat.lng,e.lngLat.lat]);
+ rdown=null;if(S.ctxMenu!==false){ctxOpen(e);return}lockCoords([e.lngLat.lng,e.lngLat.lat]);
 });
 $('#coords').onclick=()=>{if(coordLL){const t=coordLL.map(v=>v.toFixed(5)).join(', ');copyText(t,'Coordinates copied: '+t,$('#lnmsg'))}};
 
@@ -3995,7 +3998,81 @@ function rtInit(){
  renderRT();for(const r of rtL())if(r.legs.some((L,i)=>i<r.stops.length-1&&(!L||!L.geom)))rtCompute(r);
 }
 
-try{rtInit();$('#tRoute').onclick=()=>{const d=$('#rtD');d.open=true;if(innerWidth<=700)$('#side').classList.remove('min');$('#side').classList.remove('min');d.scrollIntoView({block:'start'});if(!RT.open)renderRT()}}catch(e){console.warn('routes',e)}
+try{rtInit();$('#tRoute').onclick=()=>{const d=$('#rtD');d.open=true;sideShow();$('#side').classList.remove('min');d.scrollIntoView({block:'start'});if(!RT.open)renderRT()}}catch(e){console.warn('routes',e)}
+
+/* ---------- panel tab (desktop), fullscreen, right-click menu, keyboard shortcuts ---------- */
+function sideShow(){if(innerWidth<=700)$('#side').classList.remove('min');else if(document.body.classList.contains('sideoff'))sideToggle(false)}
+function sideToggle(off){off=off??!document.body.classList.contains('sideoff');document.body.classList.toggle('sideoff',off);
+ try{localStorage.setItem('myOsmMap.sideOff',off?'1':'')}catch(e){}const t=$('#sideTab');if(t){t.textContent=off?'»':'«';t.title=off?'Show the panel (P)':'Hide the panel (P)';t.setAttribute('aria-label',t.title);t.setAttribute('aria-expanded',!off)}
+ setTimeout(()=>map.resize(),30)}
+(()=>{const t=document.createElement('button');t.id='sideTab';$('#map').appendChild(t);t.onclick=()=>sideToggle();
+ let off=false;try{off=localStorage.getItem('myOsmMap.sideOff')==='1'}catch(e){}sideToggle(off)})();
+if(!fsCtl){fsCtl=new maplibregl.FullscreenControl({container:document.body});map.addControl(fsCtl,'top-right')}
+function toggleFS(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.body.requestFullscreen)document.body.requestFullscreen().catch(()=>{})}
+
+/* right-click menu */
+const ctx=document.createElement('div');ctx.id='ctxm';ctx.hidden=true;ctx.setAttribute('role','menu');document.body.appendChild(ctx);
+let ctxAt=null;
+function ctxClose(){ctx.hidden=true;ctxAt=null}
+function ctxOpen(e){
+ const ll=[+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)],f=labelAt(e.point),nm=f?shownText(f.properties||{}):'',r=rtGet(RT.open);
+ ctxAt={ll,name:nm,lab:f&&f.geometry&&f.geometry.type==='Point'?f.geometry.coordinates.map(v=>+v.toFixed(6)):null};
+ const it=(a,ic,t,on=true)=>on?`<button role="menuitem" data-c="${a}"><span>${ic}</span>${t}</button>`:'';
+ ctx.innerHTML=`<div class="cth">${nm?esc(nm)+' · ':''}${ll[1].toFixed(5)}, ${ll[0].toFixed(5)}</div>
+ ${it('dot','📍','Drop the red dot here')}${it('info','ⓘ',"What's here")}${it('copy','⧉','Copy coordinates')}<hr>
+ ${it('rtadd','➕',`Add ${nm?'“'+esc(nm)+'”':'this spot'} to “${esc(r?r.name:'')}”`,!PREVIEW&&!!r)}${it('rtnew','🚗',`Directions from ${nm?'“'+esc(nm)+'”':'here'}`,!PREVIEW)}
+ ${it('pin','🏷️','Add a label here',!PREVIEW)}${it('meas','📏','Measure from here')}${it('sv','📷','Street view here')}`;
+ ctx.hidden=false;const x=e.originalEvent&&(e.originalEvent.clientX??(e.originalEvent.touches&&e.originalEvent.touches[0]&&e.originalEvent.touches[0].clientX)),
+  y=e.originalEvent&&(e.originalEvent.clientY??(e.originalEvent.touches&&e.originalEvent.touches[0]&&e.originalEvent.touches[0].clientY));
+ const r0=$('#map').getBoundingClientRect(),px=x??(r0.left+e.point.x),py=y??(r0.top+e.point.y),w=ctx.offsetWidth,h=ctx.offsetHeight;
+ ctx.style.left=Math.max(4,Math.min(px,innerWidth-w-6))+'px';ctx.style.top=Math.max(4,Math.min(py,innerHeight-h-6))+'px';
+ (ctx.querySelector('button')||{}).focus&&ctx.querySelector('button').focus({preventScroll:true});
+}
+ctx.onclick=e=>{const b=e.target.closest('[data-c]');if(!b||!ctxAt)return;const {ll,name,lab}=ctxAt,stopLL=lab||ll;ctxClose();
+ const c=b.dataset.c;
+ if(c==='dot')lockCoords(ll);
+ else if(c==='info'){lockCoords(ll);openInfo()}
+ else if(c==='copy'){const t=ll[1].toFixed(5)+', '+ll[0].toFixed(5);copyText(t,'Coordinates copied: '+t,$('#lnmsg'))}
+ else if(c==='rtadd'){rtAddStop({name,ll:stopLL,src:name?'label':'coord'});sideShow();const d=$('#rtD');if(d)d.open=true}
+ else if(c==='rtnew'){const r=rtNew('dir');rtAddStop({name,ll:stopLL,src:name?'label':'coord'});sideShow();const d=$('#rtD');if(d)d.open=true;setMode('route')}
+ else if(c==='pin')addPin({lng:ll[0],lat:ll[1]});
+ else if(c==='meas'){setMode('measure');meas=[ll];updTools();updMode()}
+ else if(c==='sv')openSV(ll);
+};
+ctx.addEventListener('keydown',e=>{const B=[...ctx.querySelectorAll('button')],i=B.indexOf(document.activeElement);
+ if(e.key==='Escape'){e.stopPropagation();ctxClose()}else if(e.key==='ArrowDown'){e.preventDefault();(B[i+1]||B[0]).focus()}else if(e.key==='ArrowUp'){e.preventDefault();(B[i-1]||B[B.length-1]).focus()}});
+document.addEventListener('pointerdown',e=>{if(!ctx.hidden&&!ctx.contains(e.target))ctxClose()},true);
+map.on('movestart',()=>{if(!ctx.hidden)ctxClose()});
+// long-press on touch screens
+(()=>{let t=0,st=null;const c=map.getCanvasContainer();
+ c.addEventListener('touchstart',e=>{clearTimeout(t);if(e.touches.length!==1||S.ctxMenu===false)return;const p=e.touches[0];st=[p.clientX,p.clientY];
+  t=setTimeout(()=>{const r=c.getBoundingClientRect(),pt=new maplibregl.Point(st[0]-r.left,st[1]-r.top);justDragged=true;setTimeout(()=>justDragged=false,400);ctxOpen({point:pt,lngLat:map.unproject(pt),originalEvent:{clientX:st[0],clientY:st[1]}})},550)},{passive:true});
+ c.addEventListener('touchmove',e=>{if(!st)return;const p=e.touches[0];if(Math.hypot(p.clientX-st[0],p.clientY-st[1])>10)clearTimeout(t)},{passive:true});
+ c.addEventListener('touchend',()=>clearTimeout(t),{passive:true});c.addEventListener('touchcancel',()=>clearTimeout(t),{passive:true})})();
+$('#ctxOn').checked=S.ctxMenu!==false;$('#ctxOn').onchange=e=>{S.ctxMenu=e.target.checked;save()};
+
+/* keyboard shortcuts (single keys, not while typing) */
+const KEYS=[['/','Search'],['P','Show / hide the panel'],['F','Fullscreen'],['H','Show / hide the map buttons'],['L','Add a label'],['M','Measure'],['R','New route (directions)'],['I',"What's here (info card)"],['Esc','Cancel / close'],['Ctrl Z / Ctrl Y','Undo / redo'],['?','This list']];
+function keysHelp(){let d=$('#keys');if(!d){d=document.createElement('div');d.id='keys';d.onclick=e=>{if(e.target===d||e.target.closest('[data-kx]'))d.hidden=true};document.body.appendChild(d)}
+ d.innerHTML=`<div role="dialog" aria-label="Keyboard shortcuts"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>Keyboard shortcuts</b><button data-kx aria-label="Close">✕</button></div><table>${KEYS.filter(([k])=>!PREVIEW||'/FHIMEsc?'.includes(k)||k==='Esc').map(([k,t])=>`<tr><td>${k.split(' / ').map(x=>x.split(' ').map(y=>`<kbd>${y}</kbd>`).join(' ')).join(' / ')}</td><td>${t}</td></tr>`).join('')}</table></div>`;d.hidden=false;d.querySelector('[data-kx]').focus()}
+document.addEventListener('keydown',e=>{
+ const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable;
+ if(typing||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(e.key==='Escape'){if($('#keys')&&!$('#keys').hidden)$('#keys').hidden=true;if(!ctx.hidden)ctxClose();return}
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ const go=f=>{e.preventDefault();f()};
+ if(k==='/')go(()=>{const q=PREVIEW&&$('#pq')&&$('#pq').offsetParent?$('#pq'):$('#q');if(!PREVIEW)sideShow();q.focus();q.select()});
+ else if(k==='?')go(keysHelp);
+ else if(k==='f')go(toggleFS);
+ else if(k==='h')go(()=>$('#tHide').click());
+ else if(k==='i')go(()=>{if(!coordLock){const c=map.getCenter();lockCoords([c.lng,c.lat])}openInfo()});
+ else if(k==='m')go(()=>setMode(mode==='measure'?null:'measure'));
+ else if(PREVIEW)return;
+ else if(k==='p')go(()=>{if(innerWidth<=700)$('#side').classList.toggle('min');else sideToggle()});
+ else if(k==='l')go(()=>{closeEd();setMode(mode==='add'?null:'add')});
+ else if(k==='r')go(()=>{rtNew('dir');sideShow();const d=$('#rtD');if(d)d.open=true;setMode('route')});
+});
+
 for(const ev of['dragover','drop'])$('#map').addEventListener(ev,e=>{if(PREVIEW||!e.dataTransfer||![...e.dataTransfer.types].includes('Files'))return;e.preventDefault();if(ev==='drop')importFiles([...e.dataTransfer.files])});
 /* ================= US overlays: old USGS topo maps (follow the map date) + live weather radar ================= */
 const TOPO_SVC='https://historical1.arcgis.com/arcgis/rest/services/USA_Historical_Topo_Maps/ImageServer';
